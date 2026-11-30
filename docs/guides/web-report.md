@@ -38,9 +38,13 @@ python3 -B -m bloodhound_report --scope scope.json
 
 加上 `--deployments deploy.json` 即可使用部署環境與時間查詢。JSON 使用陣列，每筆含 `environment`、含時區的 `from`、選填的 `until` 及 `snapshots` 清單。時間區間包含起點，止於結束時間之前。同時間重疊的紀錄會合併其快照識別碼，保留平行版本。每個識別碼都須列於 `scope.json`。
 
-網頁伺服器監聽本機迴路位址。每個執行個體以部署方預先授權的單一讀者範圍運作。`SnapshotAdapter` 以這個範圍呼叫 `bloodhound.analysis.analyze`，由引擎提供路徑、判定與涵蓋率。
+網頁伺服器監聽本機迴路位址。單一讀者模式使用部署方預先授權的範圍，站點模式依登入讀者篩選快照。`SnapshotAdapter` 以可讀範圍呼叫 `bloodhound.analysis.analyze`，由引擎提供路徑、判定與涵蓋率。
 
-## 選用 AI 判讀
+## 站點背景 AI 判讀
+
+依[背景判讀指南](gateway.md)設定站點身分、版本權限及 Corgi Gateway。讀者產生固定報告後，可在路徑下送件並使用同一個報告網址查閱最新狀態。
+
+## 本機模型判讀
 
 ```sh
 python3 -B -m bloodhound_report --scope scope.json \
@@ -58,7 +62,7 @@ python3 -B -m bloodhound_report --scope scope.json \
 }
 ```
 
-每則說明與驗證建議都須引用本次節錄，通過檢查後即可點回報告來源。AI 判讀附於原路徑下方。省略 `--model-command` 即停用 AI。模型無法啟動、逾時、缺少授權證據或引用無效時，頁面會顯示狀態並保留固定分析。`--model-timeout` 預設為 5 秒。
+每則說明與驗證建議都須引用本次節錄，通過檢查後即可點回報告來源。AI 判讀附於原路徑下方。本機單一讀者模式省略 `--model-command` 即停用 AI。模型無法啟動、逾時、缺少授權證據或引用無效時，頁面會顯示狀態並保留固定分析。`--model-timeout` 預設為 5 秒。
 
 ## 驗證
 
@@ -68,3 +72,5 @@ sh fixtures/bh-01/verify.sh
 ```
 
 匯入分析引擎與 Dogstack 契約後，第一個指令會一起執行真實引擎的 A–E 合成重播。模型測試使用本機替身，驗證逐路徑授權、版本綁定、無效引用與模型失敗。
+
+包含背景判讀的公開 A–H 局部驗收與量測指令見 [BH-10 fixtures](../../fixtures/bh-10/README.md)。

@@ -41,6 +41,14 @@ public final class SourceModel {
     }
 
     public static void main(String[] args) throws Exception {
+        // The synthetic benchmark uses the same source launcher and compiler as extraction.
+        if (args.length > 0 && args[0].equals("--measure-launch")) {
+            return;
+        }
+        boolean measureParse = args.length > 0 && args[0].equals("--measure-parse");
+        if (measureParse) {
+            args = Arrays.copyOfRange(args, 1, args.length);
+        }
         var compiler = ToolProvider.getSystemJavaCompiler();
         var diagnostics = new DiagnosticCollector<JavaFileObject>();
         try (var files = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
@@ -48,8 +56,12 @@ public final class SourceModel {
             var options = List.of("--release", "17", "-proc:none", "-classpath", args[1], "-sourcepath", args[2]);
             var task = (JavacTask) compiler.getTask(null, files, diagnostics, options, null, sources);
             var units = new ArrayList<CompilationUnitTree>();
+            long parseStart = measureParse ? System.nanoTime() : 0;
             task.parse().forEach(units::add);
             task.analyze();
+            if (measureParse) {
+                System.err.println(System.nanoTime() - parseStart);
+            }
             var model = new SourceModel(Path.of(args[0]), task);
             for (var unit : units) {
                 for (var declaration : unit.getTypeDecls()) {

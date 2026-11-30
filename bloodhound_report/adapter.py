@@ -1,11 +1,12 @@
 """Translate a web investigation to the existing Bloodhound analysis contract."""
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
+from .access import SnapshotVersion
 from .report import operation_label
 
 
@@ -93,6 +94,17 @@ class SnapshotAdapter:
         self.snapshots = dict(snapshots)
         self.engine = engine
         self.deployments = deployments
+
+    def restrict(self, readable: frozenset[SnapshotVersion]) -> "SnapshotAdapter":
+        snapshots = {
+            name: snapshot for name, snapshot in self.snapshots.items()
+            if SnapshotVersion.of(name, snapshot) in readable
+        }
+        deployments = tuple(
+            replace(scope, snapshots=tuple(name for name in scope.snapshots if name in snapshots))
+            for scope in self.deployments
+        )
+        return SnapshotAdapter(snapshots, self.engine, deployments)
 
     def analyze(self, selection: Selection, change: dict) -> dict:
         handles = selection.snapshots

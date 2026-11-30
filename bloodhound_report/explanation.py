@@ -57,6 +57,18 @@ def explain(
 ) -> Explanation:
     if model is None:
         return Explanation("disabled")
+    packet = evidence_packet(path, change, grants)
+    if not packet["evidence"]:
+        return Explanation("no_evidence")
+    try:
+        reply = model.complete(packet)
+    except Exception:
+        # A provider failure must leave the deterministic report available.
+        return Explanation("unavailable")
+    return validate_reply(reply, packet)
+
+
+def evidence_packet(path: ReportPath, change: dict, grants: ExcerptGrants) -> dict:
     evidence = []
     for ref in path.evidence:
         excerpt = grants.read(ref)
@@ -64,21 +76,17 @@ def explain(
             evidence.append({"id": ref.id, "excerpt": excerpt})
         if len(evidence) == 8:
             break
-    if not evidence:
-        return Explanation("no_evidence")
-    packet = {
+    return {
         "path": {"id": path.id, "status": path.row["status"]},
         "change": {
             name: change[name] for name in ("kind", "direction", "field", "value") if name in change
         },
         "evidence": evidence,
     }
-    allowed = {item["id"] for item in evidence}
-    try:
-        reply = model.complete(packet)
-    except Exception:
-        # A provider failure must leave the deterministic report available.
-        return Explanation("unavailable")
+
+
+def validate_reply(reply: object, packet: dict) -> Explanation:
+    allowed = {item["id"] for item in packet["evidence"]}
     if (not isinstance(reply, dict) or set(reply) != {"explanation", "verification"}
             or not isinstance(reply["verification"], list)
             or not 1 <= len(reply["verification"]) <= 5):

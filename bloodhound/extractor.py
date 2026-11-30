@@ -1183,6 +1183,11 @@ def extract_java_snapshots(root: Path, config: dict, snapshot_ids: Iterable[str]
             raise ValueError(f"找不到 Java 擷取設定 {snapshot_id!r}")
     java = config.get("java", {})
     model = read_sources(Path(root), config["sources"], classpath=java.get("classpath", []), sourcepath=java.get("sourcepath", []))
+    return _build_java_snapshots(config, ids, commit=commit, model=model)
+
+
+def _build_java_snapshots(config: dict, ids: Iterable[str], *, commit: str, model: dict) -> dict[str, dict]:
+    profiles = config["snapshots"]
     fallback_file = model["files"][0]
     snapshots = {}
     for snapshot_id in ids:

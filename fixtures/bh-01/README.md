@@ -47,6 +47,8 @@ B 保留 A 的兩筆影響，C 保留 A 的直接影響並延伸至入口。C �
 
 `relay@2.0.0` 加入 `entry.response.item.location → relay.response.item.location`，與原本 `relay → entry` 的傳遞形成迴圈。反查回到相同快照、操作、方向、欄位及變更條件時，保留回邊證據並停止展開該狀態。預期查詢有限結束，兩條原始來源路徑仍可回查。重播以 `callback=true` 呼叫入口，relay 回呼時帶 `callback=false`，因此實際請求只回呼一次。證據見 [CallbackRelayService.item](src/example/bloodhound/bh01/CallbackRelayService.java) 與 [EntryService.item](src/example/bloodhound/bh01/EntryService.java)。
 
+`summary.response.region → entry.response.region → relay@2.0.0` 的回呼路徑可排除。入口將欄位投影為 `region`，回呼只解讀並回傳 `item`。[EntryService.java:14](src/example/bloodhound/bh01/EntryService.java#L14) · [CallbackRelayService.java:15](src/example/bloodhound/bh01/CallbackRelayService.java#L15)
+
 ### D 失敗輸入
 
 以這筆 `GET /catalog/v1/items/lantern-1` 的回應重播，預期在 `StrictCatalogSdk.decode` 拋出 `IllegalArgumentException`。對照組使用 `AVAILABLE`，`sdk-title` 成功回傳 `{"title":"Paper Lantern"}`。

@@ -7,15 +7,11 @@ from string import Template
 
 from .evidence import EvidenceRef
 from .explanation import Claim, Explanation
-from .investigation import DIRECTIONS, KINDS
+from .investigation import DIRECTIONS, FORM_FIELDS, KINDS
 from .report import Report, ReportPath, STATUSES, operation_label
 
 
 _PAGE = Template(Path(__file__).with_name("page.html").read_text(encoding="utf-8"))
-_FIELDS = (
-    "provider", "protocol", "operation", "version", "kind", "direction", "field",
-    "enum_value", "example_response", "detail", "scope", "snapshots", "environment", "at",
-)
 _STOP = {
     "conditional_branch": "條件分支",
     "consumer_output": "消費端對外輸出",
@@ -48,6 +44,18 @@ _MODEL = {
     "no_evidence": "此路徑缺少獲准提供給模型的證據。",
     "unavailable": "模型目前無法使用。",
     "invalid": "模型回覆缺少有效的證據引用。",
+    "pending": "等待背景送件。",
+    "submitted": "已送件，等待同步狀態。",
+    "queued": "背景任務排隊中。",
+    "running": "背景任務執行中。",
+    "waiting_input": "背景任務等待補件。",
+    "cancelling": "背景任務取消中。",
+    "cancelled": "背景任務已取消。",
+    "failed": "背景任務執行失敗。",
+    "rejected": "Gateway 拒絕送件。",
+    "retrying": "Gateway 連線或憑證暫時不可用，將自動重試。",
+    "restricted": "目前無權查看此判讀。",
+    "result_pending": "任務已完成，等待宿主結果。",
 }
 _ORDER = {"affected": 0, "unknown": 1, "excluded": 2}
 
@@ -63,10 +71,11 @@ def page(
     model_enabled: bool = False,
     report: Report | None = None,
     error: str = "",
-    path_id: str = "",
-    ai: Explanation | None = None,
+    explanations: dict[str, Explanation] | None = None,
+    saved_id: str | None = None,
+    model_status: str | None = None,
 ) -> str:
-    values = {key: _text(fields.get(key, "")) for key in _FIELDS}
+    values = {key: _text(fields.get(key, "")) for key in FORM_FIELDS}
     values.update(
         demo_label='<span class="demo-label">公開合成資料</span>' if demo else "",
         kinds=_options(KINDS, fields.get("kind", "remove")),
@@ -74,7 +83,7 @@ def page(
         detail_open="open" if fields.get("detail", "").strip() else "",
         snapshots_checked="checked" if fields.get("scope") != "deployment" else "",
         deployment_checked="checked" if fields.get("scope") == "deployment" else "",
-        report=_report(fields, report, error, model_enabled, path_id, ai),
+        report=_report(fields, report, error, model_enabled, explanations or {}, saved_id, model_status),
     )
     return _PAGE.substitute(values)
 
@@ -86,8 +95,8 @@ def _options(options: dict, selected: str) -> str:
     )
 
 
-def _report(fields, report, error, model_enabled, path_id, ai):
-    focus = "" if error or ai else " tabindex=\"-1\" data-focus"
+def _report(fields, report, error, model_enabled, explanations, saved_id, model_status):
+    focus = "" if error or explanations else " tabindex=\"-1\" data-focus"
     title = f'<h2 id="report-title"{focus if report else ""}>影響報告</h2>'
     error_notice = (
         f'<p class="notice error" role="alert" tabindex="-1" data-focus>{_text(error)}</p>'
@@ -104,7 +113,7 @@ def _report(fields, report, error, model_enabled, path_id, ai):
           </div>"""
 
     status = report.resolution["status"]
-    context = _context(fields, omit_operation=status == "ambiguous")
+    context = _context(fields, omit_operation=status == "ambiguous", saved_id=saved_id)
     resolution = _resolution(report.resolution)
     change = report.analysis["change"]
     operation = report.resolution.get("operation")
@@ -114,12 +123,15 @@ def _report(fields, report, error, model_enabled, path_id, ai):
     kind = KINDS[change["kind"]]
     if "field" in change:
         kind += f" · {DIRECTIONS[change['direction']]} {_field(change['field'])}"
-    model_status = ai.status if ai else ("optional" if model_enabled else "disabled")
-    if model_status in ("invalid", "no_evidence"):
-        model_status = "optional"
+    if model_status is None:
+        model_status = "optional" if model_enabled else "disabled"
+        if not saved_id and len(explanations) == 1:
+            state = next(iter(explanations.values())).status
+            if state not in ("invalid", "no_evidence"):
+                model_status = state
     groups = sorted(report.groups.items(), key=lambda item: min(_ORDER[p.row["status"]] for p in item[1]))
     path_groups = "".join(
-        _group(report, group, paths, model_enabled and status == "resolved", path_id, ai)
+        _group(report, group, paths, model_enabled and status == "resolved", explanations, bool(saved_id))
         for group, paths in groups
     )
     if not path_groups and status == "resolved":
@@ -128,12 +140,16 @@ def _report(fields, report, error, model_enabled, path_id, ai):
         '<p class="notice">追蹤達到分析上限，部分候選路徑尚待確認。</p>'
         if report.truncated else ""
     )
+    permalink = (
+        f'<p><a href="/reports/{_text(saved_id)}">開啟保存的報告與最新判讀狀態</a></p>' if saved_id else ""
+    )
     return f"""
       <header class="report-header">
         <div>{title}<p class="operation"><code>{_text(label)}</code>{version_label}</p></div>
         <p class="model-status">{_text(_MODEL[model_status])}</p>
       </header>
       <p class="query-summary"><code>{_text(change['providerSnapshot'])}</code> · {_text(kind)}</p>
+      {permalink}
       {error_notice}
       {context}
       {resolution}
@@ -144,11 +160,13 @@ def _report(fields, report, error, model_enabled, path_id, ai):
       {path_groups}"""
 
 
-def _context(fields: dict[str, str], *, omit_operation: bool) -> str:
+def _context(fields: dict[str, str], *, omit_operation: bool, saved_id: str | None) -> str:
     inputs = "".join(
         f'<input type="hidden" name="{key}" value="{_text(fields[key])}">'
-        for key in _FIELDS if key in fields and (key != "operation" or not omit_operation)
+        for key in FORM_FIELDS if key in fields and (key != "operation" or not omit_operation)
     )
+    if saved_id:
+        inputs += f'<input type="hidden" name="report_id" value="{_text(saved_id)}">'
     return f'<form id="report-context" method="post" action="/report">{inputs}</form>'
 
 
@@ -217,13 +235,13 @@ def _coverage(report: Report) -> str:
       </section>"""
 
 
-def _group(report, group, paths, model_enabled, path_id, ai):
+def _group(report, group, paths, model_enabled, explanations, background):
     snapshot, operation = group
     label = report.labels.get(group, operation or "快照層級")
     version = report.snapshots[snapshot].get("commit", "")
     commit = f'<span class="commit" title="{_text(version)}">{_text(version[:12])}</span>' if version else ""
     rendered = "".join(
-        _path(path, report, model_enabled, ai if path.id == path_id else None) for path in paths
+        _path(path, report, model_enabled, explanations.get(path.id), background) for path in paths
     )
     return f"""<section class="consumer">
         <header class="consumer-header">
@@ -235,7 +253,7 @@ def _group(report, group, paths, model_enabled, path_id, ai):
       </section>"""
 
 
-def _path(path: ReportPath, report: Report, model_enabled: bool, ai: Explanation | None) -> str:
+def _path(path: ReportPath, report: Report, model_enabled: bool, ai: Explanation | None, background: bool) -> str:
     row = path.row
     status = row["status"]
     stop = _STOP.get(row["stop"], row["stop"])
@@ -260,7 +278,7 @@ def _path(path: ReportPath, report: Report, model_enabled: bool, ai: Explanation
             f"{item['snapshot']} · {item['operation']}" for item in row["provider_candidates"]
         )
         extra += f"<p>候選提供端 <code>{_text(candidates)}</code></p>"
-    action = _ai_section(path.id, ai, anchors, model_enabled and bool(path.evidence))
+    action = _ai_section(path.id, ai, anchors, model_enabled and bool(path.evidence), background)
     return f"""<article class="path" id="{path.id}">
         <header class="path-header">
           <span class="judgment {status}">{STATUSES[status]}</span>
@@ -334,7 +352,7 @@ def _source_list(refs: tuple[EvidenceRef, ...], anchors: dict, path_id: str) -> 
     return f'<ul class="sources" aria-label="證據來源">{"".join(items)}</ul>'
 
 
-def _ai_section(path_id: str, ai: Explanation | None, anchors: dict, show_action: bool) -> str:
+def _ai_section(path_id: str, ai: Explanation | None, anchors: dict, show_action: bool, background: bool) -> str:
     if ai is None and not show_action:
         return ""
     content = ""
@@ -347,9 +365,9 @@ def _ai_section(path_id: str, ai: Explanation | None, anchors: dict, show_action
           </div>"""
     elif ai:
         content = f'<p class="ai-state" role="status">{_text(_MODEL[ai.status])}</p>'
-    focus = ' tabindex="-1" data-focus' if ai else ""
+    focus = ' tabindex="-1" data-focus' if ai and not background else ""
     button = ""
-    if show_action and (not ai or not ai.explanation):
+    if show_action and (not ai or (not background and not ai.explanation)):
         button = f"""<button class="secondary" type="submit" form="report-context"
                      formaction="/explain" name="path_id" value="{path_id}">產生 AI 判讀</button>"""
     return f"""<section class="ai">

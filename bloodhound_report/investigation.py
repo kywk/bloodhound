@@ -15,6 +15,10 @@ KINDS = {
     "retire": "下架操作",
 }
 DIRECTIONS = {"request": "請求", "response": "回應"}
+FORM_FIELDS = (
+    "provider", "protocol", "operation", "version", "kind", "direction", "field",
+    "enum_value", "example_response", "detail", "scope", "snapshots", "environment", "at",
+)
 
 
 @dataclass(frozen=True)

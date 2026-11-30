@@ -15,7 +15,9 @@ from tempfile import TemporaryDirectory
 Field = tuple[str | None, ...]
 
 
-def read_sources(root: Path, sources: list[str], *, classpath: Sequence[str] = (), sourcepath: Sequence[str] = ()) -> dict:
+def _source_invocation(
+    root: Path, sources: list[str], *, classpath: Sequence[str] = (), sourcepath: Sequence[str] = (),
+) -> tuple[list[str], list[str]]:
     root = root.resolve(strict=True)
     if not sources or not isinstance(sources, list):
         raise ValueError("sources 必須列出儲存庫內的 Java 原始碼路徑")
@@ -35,15 +37,23 @@ def read_sources(root: Path, sources: list[str], *, classpath: Sequence[str] = (
     bridge = Path(__file__).with_name("java") / "SourceModel.java"
     class_search = os.pathsep.join(str((root / path).resolve(strict=True)) for path in classpath) or "."
     source_search = os.pathsep.join(str((root / path).resolve(strict=True)) for path in sourcepath) or "."
+    source_files = sorted(files)
+    command = ["java", "--source", "17", str(bridge.resolve()), str(root), class_search, source_search,
+               *source_files]
+    return command, [Path(file).relative_to(root).as_posix() for file in source_files]
+
+
+def read_sources(root: Path, sources: list[str], *, classpath: Sequence[str] = (), sourcepath: Sequence[str] = ()) -> dict:
+    command, files = _source_invocation(root, sources, classpath=classpath, sourcepath=sourcepath)
     with TemporaryDirectory(prefix="bloodhound-java-") as scratch:
         run = subprocess.run(
-            ["java", "--source", "17", str(bridge.resolve()), str(root), class_search, source_search, *sorted(files)],
+            command,
             cwd=scratch, capture_output=True, text=True, encoding="utf-8", check=False,
         )
     if run.returncode:
         raise ValueError(f"JDK 無法讀取 Java 語法樹\n{run.stderr.strip()}")
     model = json.loads(run.stdout)
-    model["files"] = [Path(file).relative_to(root).as_posix() for file in sorted(files)]
+    model["files"] = files
     return model
 
 
