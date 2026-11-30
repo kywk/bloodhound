@@ -1,0 +1,20 @@
+{
+  "change": {
+    "providerSnapshot": "catalog@1.0.0",
+    "operation": "GET /catalog/v1/items/{itemId}",
+    "direction": "response",
+    "field": "location",
+    "kind": "remove"
+  },
+  "commonSnapshots": [
+    {"id": "catalog@1.0.0", "indexed": true},
+    {"id": "sdk-proxy@1.0.0", "indexed": true, "sdkOperationMapping": null},
+    {"id": "archive@1.0.0", "indexed": false}
+  ],
+  "summarySelections": [
+    ["summary@1.0.0"],
+    ["summary@2.0.0"],
+    ["summary@1.0.0", "summary@2.0.0"]
+  ],
+  "modelAvailability": [true, false]
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API 欄位影響分析 · Bloodhound</title>
+  <link rel="stylesheet" href="/assets/report.css">
+  <script src="/assets/report.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Bloodhound</a>
+      $demo_label
+    </div>
+  </header>
+  <main class="container" id="main">
+    <header class="intro">
+      <h1>API 欄位影響分析</h1>
+      <p>在指定的服務快照中追查欄位的使用、傳遞與解析行為。</p>
+    </header>
+    <div class="workspace">
+      <section class="input-panel" aria-labelledby="input-title">
+        <h2 id="input-title">變更輸入</h2>
+        <p class="hint">標記 * 的欄位為必填。</p>
+        <form id="investigation" method="post" action="/report">
+          <fieldset>
+            <legend>提供端操作</legend>
+            <div class="fields identity">
+              <div class="field">
+                <label for="provider">提供端快照 <span aria-hidden="true">*</span></label>
+                <input id="provider" name="provider" value="$provider" maxlength="512" required
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="protocol">協定 <span aria-hidden="true">*</span></label>
+                <input id="protocol" name="protocol" value="$protocol" maxlength="64" required
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="version">API 版本</label>
+                <input id="version" name="version" value="$version" maxlength="128"
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+              </div>
+            </div>
+            <div class="field">
+              <label for="operation">操作名稱或識別碼 <span aria-hidden="true">*</span></label>
+              <input id="operation" name="operation" value="$operation" maxlength="512" required
+                     aria-describedby="operation-hint" autocomplete="off" autocapitalize="none" spellcheck="false">
+              <small class="hint" id="operation-hint">HTTP 操作可輸入方法與路徑，例如 GET /items/{id}。</small>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>變更內容</legend>
+            <noscript><p class="hint">下架操作可省略欄位。新增列舉值時請填寫對應的值。</p></noscript>
+            <div class="field">
+              <label for="kind">變更種類 <span aria-hidden="true">*</span></label>
+              <select id="kind" name="kind" required>$kinds</select>
+            </div>
+            <div id="field-change">
+              <div class="fields pair">
+                <div class="field">
+                  <label for="direction">欄位方向 <span aria-hidden="true">*</span></label>
+                  <select id="direction" name="direction">$directions</select>
+                </div>
+                <div class="field">
+                  <label for="field">欄位路徑 <span aria-hidden="true">*</span></label>
+                  <input id="field" name="field" value="$field" maxlength="512"
+                         autocomplete="off" autocapitalize="none" spellcheck="false">
+                </div>
+              </div>
+              <p class="hint">路徑可用點分隔，也可填入 JSON 陣列。</p>
+            </div>
+            <div id="enum-change">
+              <div class="field">
+                <label for="enum-value">新增的列舉值 <span aria-hidden="true">*</span></label>
+                <input id="enum-value" name="enum_value" value="$enum_value" maxlength="512"
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="example-response">重播用回應（JSON）</label>
+                <textarea id="example-response" name="example_response" rows="3" maxlength="8192">$example_response</textarea>
+              </div>
+            </div>
+            <details class="change-detail" $detail_open>
+              <summary>變更說明（選填）</summary>
+              <div class="field">
+                <label for="detail" class="visually-hidden">變更說明</label>
+                <textarea id="detail" name="detail" rows="2" maxlength="2048">$detail</textarea>
+              </div>
+            </details>
+          </fieldset>
+          <fieldset>
+            <legend>查詢範圍</legend>
+            <div class="choices">
+              <label><input type="radio" name="scope" value="snapshots" $snapshots_checked>指定快照</label>
+              <label><input type="radio" name="scope" value="deployment" $deployment_checked>部署環境與時間</label>
+            </div>
+            <div class="field" id="snapshot-scope">
+              <label for="snapshots">快照清單 <span aria-hidden="true">*</span></label>
+              <textarea id="snapshots" name="snapshots" rows="2" maxlength="8192"
+                        aria-describedby="snapshots-hint" autocomplete="off" autocapitalize="none" spellcheck="false">$snapshots</textarea>
+              <small class="hint" id="snapshots-hint">以逗號分隔識別碼，並包含提供端快照。</small>
+            </div>
+            <div id="deployment-scope">
+              <div class="field">
+                <label for="environment">部署環境 <span aria-hidden="true">*</span></label>
+                <input id="environment" name="environment" value="$environment" maxlength="128"
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="at">查詢時間 <span aria-hidden="true">*</span></label>
+                <input id="at" name="at" value="$at" maxlength="64" aria-describedby="at-hint" autocomplete="off">
+                <small class="hint" id="at-hint">請含時區，例如 2026-11-30T16:00:00+08:00。</small>
+              </div>
+            </div>
+          </fieldset>
+          <button class="primary" type="submit">產生影響報告</button>
+        </form>
+      </section>
+      <section class="report-panel" aria-labelledby="report-title">
+        $report
+      </section>
+    </div>
+  </main>
+</body>
+</html>

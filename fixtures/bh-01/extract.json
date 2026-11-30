@@ -1,0 +1,219 @@
+{
+  "repo": "example/bloodhound-fixtures",
+  "sources": ["fixtures/bh-01/src"],
+  "http_clients": {
+    "example.bloodhound.bh01.JsonHttpClient#get(java.lang.String)": {
+      "method": "GET",
+      "response": "decoded_map"
+    }
+  },
+  "operations": [
+    {
+      "id": "catalog.item",
+      "provider": "catalog",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/catalog/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": [["id"], ["title"], ["location"], ["availability"]]
+    },
+    {
+      "id": "summary.item",
+      "provider": "summary",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/summary/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": [["title"], ["region"]]
+    },
+    {
+      "id": "search.item",
+      "provider": "search",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/search/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": [["matches"]]
+    },
+    {
+      "id": "index.items",
+      "provider": "index",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/index/v1/items",
+      "inputs": [["query", "location"]],
+      "outputs": [["matches"]]
+    },
+    {
+      "id": "title.item",
+      "provider": "title",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/title/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": [["title"]]
+    },
+    {
+      "id": "dynamic.item",
+      "provider": "dynamic",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/dynamic/v1/items/{itemId}",
+      "inputs": [["path", "itemId"], ["query", "field"]],
+      "outputs": [["value"]]
+    },
+    {
+      "id": "entry.item",
+      "provider": "entry",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/entry/v1/items/{itemId}",
+      "inputs": [["path", "itemId"], ["query", "callback"]],
+      "outputs": [
+        ["region"], ["item"], ["item", "id"], ["item", "title"],
+        ["item", "location"], ["item", "availability"]
+      ]
+    },
+    {
+      "id": "relay.item",
+      "provider": "relay",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/relay/v1/items/{itemId}",
+      "inputs": [["path", "itemId"], ["query", "callback"]],
+      "outputs": [
+        ["item"], ["item", "id"], ["item", "title"], ["item", "location"],
+        ["item", "availability"]
+      ]
+    },
+    {
+      "id": "sdk-title.item",
+      "provider": "sdk-title",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/sdk-title/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": [["title"]]
+    },
+    {
+      "id": "sdk-proxy.item",
+      "provider": "sdk-proxy",
+      "protocol": "http",
+      "version": "v1",
+      "method": "GET",
+      "route": "/sdk-proxy/v1/items/{itemId}",
+      "inputs": [["path", "itemId"]],
+      "outputs": []
+    }
+  ],
+  "snapshots": {
+    "catalog@1.0.0": {
+      "service": "catalog",
+      "handlers": {
+        "catalog.item": {
+          "method": "example.bloodhound.bh01.CatalogService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "summary@1.0.0": {
+      "service": "summary",
+      "handlers": {
+        "summary.item": {
+          "method": "example.bloodhound.bh01.SummaryService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "summary@2.0.0": {
+      "service": "summary",
+      "handlers": {
+        "summary.item": {
+          "method": "example.bloodhound.bh01.SummaryServiceV2#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "search@1.0.0": {
+      "service": "search",
+      "handlers": {
+        "search.item": {
+          "method": "example.bloodhound.bh01.SearchService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "title@1.0.0": {
+      "service": "title",
+      "handlers": {
+        "title.item": {
+          "method": "example.bloodhound.bh01.TitleService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "dynamic@1.0.0": {
+      "service": "dynamic",
+      "handlers": {
+        "dynamic.item": {
+          "method": "example.bloodhound.bh01.DynamicFieldService#item(java.lang.String,java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"], "fieldName": ["query", "field"]}
+        }
+      }
+    },
+    "entry@1.0.0": {
+      "service": "entry",
+      "handlers": {
+        "entry.item": {
+          "method": "example.bloodhound.bh01.EntryService#item(java.lang.String,boolean)",
+          "parameters": {"itemId": ["path", "itemId"], "callback": ["query", "callback"]}
+        }
+      }
+    },
+    "relay@1.0.0": {
+      "service": "relay",
+      "handlers": {
+        "relay.item": {
+          "method": "example.bloodhound.bh01.RelayService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "relay@2.0.0": {
+      "service": "relay",
+      "handlers": {
+        "relay.item": {
+          "method": "example.bloodhound.bh01.CallbackRelayService#item(java.lang.String,boolean)",
+          "parameters": {"itemId": ["path", "itemId"], "callback": ["query", "callback"]}
+        }
+      }
+    },
+    "sdk-title@1.0.0": {
+      "service": "sdk-title",
+      "handlers": {
+        "sdk-title.item": {
+          "method": "example.bloodhound.bh01.SdkTitleService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    },
+    "sdk-proxy@1.0.0": {
+      "service": "sdk-proxy",
+      "handlers": {
+        "sdk-proxy.item": {
+          "method": "example.bloodhound.bh01.UnmappedSdkService#item(java.lang.String)",
+          "parameters": {"itemId": ["path", "itemId"]}
+        }
+      }
+    }
+  }
+}
