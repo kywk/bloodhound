@@ -1,5 +1,7 @@
 # Bloodhound 網頁報告
 
+> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
+
 從儲存庫根目錄以 Python 3.10 以上啟動。執行環境須能匯入 Bloodhound 的 `bloodhound.analysis` 和 Dogstack 的 `dogstack.snapshot`。兩者在另外的工作目錄時，將其根目錄加入 `PYTHONPATH`。
 
 ## 重播公開合成案例

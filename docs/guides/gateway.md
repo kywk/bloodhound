@@ -1,5 +1,7 @@
 # Corgi 背景判讀
 
+> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
+
 報告後端依 Corgi HTTP v1 的消費端契約送件。讀者先取得固定報告，再在指定路徑按「產生 AI 判讀」。送件後可用同一報告網址查看進度及結果，伺服器重啟後仍可繼續追蹤。
 
 ## 站點設定

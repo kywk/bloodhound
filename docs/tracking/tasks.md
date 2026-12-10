@@ -34,3 +34,16 @@
 - BH-08 已配置合成租戶、Project、Workspace、Agent/skill 版本和版本化共讀清單。公開案例驗證兩租戶私有證據隔離，CI 待核准時執行固定分析。正式登記、共讀授權及身分來源待站點驗收。[消費端設定](../guides/gateway.md#站點設定)
 - BH-09 已接通報告入口、SQLite 送件、可重開的報告網址及宿主結果驗證。F–H 使用合成 Corgi 回應，覆蓋回應遺失、重啟、重送、撤權、跨租戶及終止降級。正式 Gateway、Agent 和結果寫入端待整合。[宿主結果契約](../guides/gateway.md#agent-輸入與宿主結果)
 - BH-10 已執行一次局部驗收與量測。Java A–E 行為重播及 10 項範圍內測試通過。C 的初次比對因人工標記少列回呼只投影 `item` 的排除路徑而回傳失敗，補列後以同份報告覆核 9 條路徑，漏報與未預期各 0。同次原始結果、C 覆核及量測存於 `local/bh-10-*/`。PM 接續完整整合及目標主機驗收。[公開重播指令](../../fixtures/bh-10/README.md)
+
+## 配合 Dogstack 重建（P3）
+
+依據 `~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md` 與 `~/workspace/dogstack/docs/adr/0002-five-layer-access-control-with-audience.md`。全部任務依賴 Dogstack P1 完成；只用合成資料。
+
+| 任務 | 主責 | 依賴 | 產出與驗收 |
+|---|---|---|---|
+| BH-11 擷取器輸出新格式 | 程式分析 | Dogstack P1 | Java 擷取器改依 Dogstack 外部擷取器規範輸出操作、欄位（含型別）、關聯與證據；登記 Bloodhound 的**消費系統**、**資料集**讀者與**用途**。驗收：A–H 合成服務的產出通過 Dogstack 驗證並以 CLI 匯入；以 CLI 查回案例 A 的消費關聯與證據行號。 |
+| BH-12 查詢改走 Dogstack | 後端 | BH-11 | `bloodhound_report` adapter 與分析器改用 Dogstack Python client，刪除直接讀快照 JSON 與 `scope.json` 的路徑；讀者身分取自 Corgi 工具授權 metadata，過期即拒。驗收：程式中不再讀取快照檔；兩合成租戶交叉讀取被拒；撤銷資料集讀者後下一次查詢即拒；無權限與查無資料回應不可區分。 |
+| BH-13 欄位型別判斷 | 後端、程式分析 | BH-11 | 型別變更與新增列舉值改依 Dogstack 欄位型別判定。驗收：新增至少兩個合成案例（型別相容／不相容），判定與預期一致且附型別證據。 |
+| BH-14 整合驗收 | QA | BH-12、BH-13 | 新增以本機 PostgreSQL＋合成資料集執行的整合測試，重播 A–H 與 BH-13 新案例。驗收：既有測試全綠＋新整合測試通過；`fixtures/bh-10/verify.py` 改用新路徑後通過；devlog 記錄命令、耗時與結果。 |
+
+BH-12 與 BH-13 可平行執行。

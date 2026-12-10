@@ -1,5 +1,7 @@
 # Bloodhound 架構
 
+> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
+
 最小查詢單位是一個已指定版本的操作與欄位。服務層級的呼叫關係用來定位候選，欄位的來源與用途決定是否沿著該消費端對外提供的操作繼續追查。
 
 ```mermaid

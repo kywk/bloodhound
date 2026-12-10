@@ -21,3 +21,18 @@
 ## 2026-12-01 本機整合驗收
 
 Python 3.13 全套 35 項測試與修訂後的 A–H 驗收入口 `fixtures/bh-10/verify.py` 均通過。產品 HTTP client 對真實本機 Corgi 通過送件、重送、查詢與跨 Project 拒讀。正式 CI 身分與私有試點由站點簽認。
+
+## 配合 Dogstack 重建（P3）
+
+Dogstack 改為 PostgreSQL 上的統一實體＋關聯模型與五層存取控管，DS-01 快照契約與 `SnapshotIndex` 不保留、不遷移（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`、`~/workspace/dogstack/docs/adr/0002-five-layer-access-control-with-audience.md`，詞彙見 `~/workspace/dogstack/GLOSSARY.md`）。Bloodhound 隨之改寫，不留破損狀態。
+
+**依賴**：Dogstack P1（新 schema、Row-Level Security、MCP 與 CLI、Python client library、外部擷取器規範與合成 fixtures）完成後開工。
+
+| 步驟 | 內容 | 結束條件 |
+|---|---|---|
+| 1 | Java 擷取器改輸出 Dogstack 新格式（**服務**、**操作**、schema／欄位、**關聯**、**證據**），定位為 Dogstack 外部擷取器規範的一個實作；由 CI 寫入身分寫入自己的**資料集**。 | A–H 合成服務以新擷取器產出的快照可被 Dogstack 驗證並匯入。 |
+| 2 | 報告與分析改經 Dogstack client 查詢，不再直接讀快照 JSON 或 `scope.json`；讀者身分由 Corgi 工具授權 metadata 建立並宣告固定**用途**。 | 授權與版本選擇全由 Dogstack 判定；撤權後報告即無法讀取該證據。 |
+| 3 | 欄位型別納入影響判斷：型別變更與新增列舉值依 Dogstack 欄位型別判定，取代擷取器推測。 | 新增型別變更合成案例，判定不依賴字串推測。 |
+| 4 | 多跳走訪仍在 Bloodhound，但每跳查詢經 Dogstack；以本機 PostgreSQL＋合成資料集重播 A–H。 | 既有測試全綠，新整合測試通過。 |
+
+分工見[任務表](tasks.md#配合-dogstack-重建p3)。

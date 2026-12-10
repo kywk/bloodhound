@@ -1,5 +1,7 @@
 # Bloodhound CLI 與 Python API
 
+> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
+
 Bloodhound 以固定 commit 的 Java 原始碼產生 Dogstack v1 快照，再用指定版本集合分析 API 欄位變更。使用 Python 3.10 以上及 JDK 17 以上。請將 `DOGSTACK_CHECKOUT` 指向含 `dogstack/` 的 Dogstack snapshot v1 工作樹，並從 Bloodhound 儲存庫根目錄執行。`-B` 避免 Python 在 Dogstack 工作樹寫入位元組碼快取。
 
 ## CLI
