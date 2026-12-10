@@ -47,3 +47,5 @@
 | BH-14 整合驗收 | QA | BH-12、BH-13 | 新增以本機 PostgreSQL＋合成資料集執行的整合測試，重播 A–H 與 BH-13 新案例。驗收：既有測試全綠＋新整合測試通過；`fixtures/bh-10/verify.py` 改用新路徑後通過；devlog 記錄命令、耗時與結果。 |
 
 BH-12 與 BH-13 可平行執行。
+
+BH-11、BH-13、BH-14 的本機結果見[PostgreSQL 驗收紀錄](devlog/p3-dogstack-postgresql.md)。BH-12 已接上 Python client，跨服務歷史版本集合待 Dogstack 介面整合。

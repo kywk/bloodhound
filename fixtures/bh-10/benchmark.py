@@ -18,7 +18,7 @@ COMMIT = "a" * 40
 sys.path.insert(0, str(ROOT))
 
 from bloodhound._java import _source_invocation
-from bloodhound_report.demo import DEFAULTS
+from bloodhound_report.demo import DEFAULTS, demo_commit
 
 
 def read_json(path: Path):
@@ -29,10 +29,10 @@ def write_json(path: Path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def _measure(command: list[str], output: Path, cwd: Path) -> tuple[dict, str]:
+def _measure(command: list[str], output: Path, cwd: Path, *, env=None) -> tuple[dict, str]:
     with output.open("wb") as stdout, TemporaryFile(dir=output.parent) as stderr:
         start = perf_counter_ns()
-        with subprocess.Popen(command, cwd=cwd, stdout=stdout, stderr=stderr) as child:
+        with subprocess.Popen(command, cwd=cwd, stdout=stdout, stderr=stderr, env=env) as child:
             _, status, usage = os.wait4(child.pid, 0)
             child.returncode = os.waitstatus_to_exitcode(status)
         elapsed = perf_counter_ns() - start
@@ -53,8 +53,10 @@ def _version(command: list[str]) -> str:
     return subprocess.check_output(command, stderr=subprocess.STDOUT, text=True).strip()
 
 
-def run(directory: Path) -> dict:
+def run(directory: Path) -> tuple[dict, dict]:
     from dogstack import snapshot as dogstack
+    from dogstack_replay import public_database
+    from fixed import replay
 
     config_path = FIXTURE / "extract.json"
     config = read_json(config_path)
@@ -73,18 +75,21 @@ def run(directory: Path) -> dict:
     write_json(model_path, model)
 
     phases = {"java_launch": launch, "java_parse": parse}
-    for phase, output in (
-        ("python_evidence", "snapshots.json"),
-        ("python_query", "multi-hop.json"),
-        ("python_report_evidence", "report-evidence.json"),
-    ):
+
+    def phase(name, output, *, env=None):
         result, elapsed = _measure(
-            [sys.executable, "-B", __file__, phase, str(directory)], directory / output, ROOT,
+            [sys.executable, "-B", __file__, name, str(directory)], directory / output, ROOT, env=env,
         )
         result["phase_ms"] = int(elapsed.splitlines()[-1]) / 1e6
-        phases[phase] = result
+        phases[name] = result
 
+    phase("python_evidence", "snapshots.json")
     snapshots = read_json(directory / "snapshots.json")
+    with public_database(snapshots) as (adapter, refs, _, admin, _):
+        postgres = admin.info.server_version
+        phase("python_query", "multi-hop.json", env={**os.environ, "BLOODHOUND_DEMO_DSN": adapter.dsn})
+        phase("python_report_evidence", "report-evidence.json")
+        cases = replay(directory, adapter)
     dogstack_module = Path(dogstack.__file__).resolve()
     return {
         "environment": {
@@ -93,8 +98,9 @@ def run(directory: Path) -> dict:
             "sqlite": sqlite3.sqlite_version,
             "java": _version(["java", "-version"]),
             "javac": _version(["javac", "-version"]),
-            "dogstack_schema": 1,
-            "dogstack_schema_digest": _sha256(dogstack_module.with_name("snapshot-v1.schema.json")),
+            "postgresql": postgres,
+            "dogstack_schema": 2,
+            "dogstack_schema_digest": _sha256(dogstack_module.with_name("snapshot-v2.schema.json")),
             "dogstack_module_digest": _sha256(dogstack_module),
             "extractor": snapshots["catalog@1.0.0"]["extractor"],
         },
@@ -103,14 +109,13 @@ def run(directory: Path) -> dict:
                 Path(command[3]).relative_to(ROOT).as_posix(), *files,
             )},
             "extraction_config": _sha256(config_path),
-            "snapshot_commit": COMMIT,
-            "snapshot_digests": {key: value["content_digest"] if value else None
-                                 for key, value in snapshots.items()},
+            "snapshot_commits": {key: ref.commit for key, ref in refs.items()},
+            "snapshot_digests": {key: ref.content_digest for key, ref in refs.items()},
             "query": read_json(directory / "multi-hop.json")["change"],
             "query_scope": [row["id"] for row in read_json(directory / "multi-hop.json")["snapshots"]],
         },
         "samples": phases,
-    }
+    }, cases
 
 
 def _phase(phase: str, directory: Path):
@@ -123,17 +128,16 @@ def _phase(phase: str, directory: Path):
         model = read_json(directory / "source-model.json")
         started = perf_counter_ns()
         result = _build_java_snapshots(config, config["snapshots"], commit=COMMIT, model=model)
-        result["archive@1.0.0"] = None
+        for handle, snapshot in result.items():
+            snapshot["commit"] = demo_commit(handle)
     elif phase == "python_query":
-        from bloodhound.analysis import analyze
-        from bloodhound_report.adapter import SnapshotAdapter
+        from bloodhound_report.demo import demo_adapter
         from bloodhound_report.investigation import Investigation
 
-        snapshots = read_json(directory / "snapshots.json")
         query = Investigation.from_form({
             **DEFAULTS, "snapshots": DEFAULTS["snapshots"] + ", entry@1.0.0, relay@2.0.0",
         })
-        adapter = SnapshotAdapter(snapshots, analyze)
+        adapter = demo_adapter(os.environ["BLOODHOUND_DEMO_DSN"])
         started = perf_counter_ns()
         result = adapter.analyze(query.selection, query.change)
     elif phase == "python_report_evidence":

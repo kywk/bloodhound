@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from benchmark import FIXTURE, read_json
-from bloodhound.analysis import analyze
+from bloodhound_report.adapter import Selection
 from bloodhound_report.report import Report
 
 
@@ -74,14 +74,13 @@ def _compare(analysis, annotations):
     }
 
 
-def replay(directory):
-    snapshots = read_json(directory / "snapshots.json")
+def replay(directory, adapter):
     case_e = read_json(FIXTURE / "case-e.json")
     change = case_e["change"]
 
     def case(input_change, annotations, *, model=False):
-        scope = {name: snapshots[name] for name in (CATALOG, *(item["snapshot"] for item in annotations))}
-        return analyze(scope, input_change, model_available=model)
+        handles = tuple(dict.fromkeys((CATALOG, *(item["snapshot"] for item in annotations))))
+        return adapter.analyze(Selection(handles), input_change, model_available=model)
 
     a = [SUMMARY, SEARCH]
     b = [*a, TITLE, DYNAMIC]

@@ -10,6 +10,22 @@
 python3 -B -m bloodhound_report --demo
 ```
 
+也可在本機用[驗收資料庫設定](../../fixtures/bh-10/README.md)建立拋棄式資料庫，並在關閉站點後清理。
+
+```sh
+PYTHONPATH="tests:${PYTHONPATH:+$PYTHONPATH}" python3 -B - <<'PYTHON'
+import os
+import sys
+from bloodhound_report.__main__ import main
+from dogstack_replay import public_database
+
+with public_database() as (adapter, *_):
+    os.environ["BLOODHOUND_DEMO_DSN"] = adapter.dsn
+    sys.argv = ["bloodhound_report", "--demo"]
+    main()
+PYTHON
+```
+
 表單預填案例 B。按「產生影響報告」後，展開「快照範圍」可查閱固定提交與內容摘要。每個消費端操作下會逐條列出路徑、判定、逐跳來源和停止原因。操作名稱有多個符合項目時，選擇候選操作後重新查詢。
 
 | 案例 | 在表單調整的欄位 | 可核對的結果 |

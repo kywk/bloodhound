@@ -1,6 +1,6 @@
 # Bloodhound 實作計畫
 
-目前為規劃階段。以 Dogstack 的 DS-01 快照契約為跨專案輸入；擷取器、查詢引擎及報告介面以同一組合成快照交接。
+初期以 Dogstack DS-01 快照契約交接擷取器、查詢引擎及報告介面。P3 改由 PostgreSQL 上的 Dogstack Python client 讀取服務知識。
 
 | 階段 | 實作順序 | 完成條件 |
 |---|---|---|
