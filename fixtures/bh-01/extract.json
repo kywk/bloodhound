@@ -1,5 +1,6 @@
 {
   "repo": "example/bloodhound-fixtures",
+  "audiences": ["staff"],
   "sources": ["fixtures/bh-01/src"],
   "http_clients": {
     "example.bloodhound.bh01.JsonHttpClient#get(java.lang.String)": {
@@ -14,8 +15,10 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/catalog/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
+      "field_types": {"output": {"availability": "enum:[\"AVAILABLE\",\"SOLD_OUT\"]"}},
       "outputs": [["id"], ["title"], ["location"], ["availability"]]
     },
     {
@@ -24,6 +27,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/summary/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
       "outputs": [["title"], ["region"]]
@@ -34,6 +38,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/search/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
       "outputs": [["matches"]]
@@ -44,6 +49,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/index/v1/items",
       "inputs": [["query", "location"]],
       "outputs": [["matches"]]
@@ -54,6 +60,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/title/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
       "outputs": [["title"]]
@@ -64,6 +71,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/dynamic/v1/items/{itemId}",
       "inputs": [["path", "itemId"], ["query", "field"]],
       "outputs": [["value"]]
@@ -74,6 +82,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/entry/v1/items/{itemId}",
       "inputs": [["path", "itemId"], ["query", "callback"]],
       "outputs": [
@@ -87,6 +96,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/relay/v1/items/{itemId}",
       "inputs": [["path", "itemId"], ["query", "callback"]],
       "outputs": [
@@ -100,6 +110,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/sdk-title/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
       "outputs": [["title"]]
@@ -110,6 +121,7 @@
       "protocol": "http",
       "version": "v1",
       "method": "GET",
+      "effect": "read",
       "route": "/sdk-proxy/v1/items/{itemId}",
       "inputs": [["path", "itemId"]],
       "outputs": []

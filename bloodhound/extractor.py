@@ -1,4 +1,4 @@
-"""Extract Dogstack v1 evidence from configured Java entrypoints."""
+"""Extract Dogstack evidence from configured Java entrypoints."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from dataclasses import dataclass, field, replace
 from itertools import product
 from pathlib import Path
 
-from dogstack.snapshot import build_snapshot
-
 from ._java import (
     UNKNOWN, Bean, Builder, Field, Flow, InstanceType, JavaType, Location, Object, OptionalValue, Reference, Scalar,
     Text, TypeToken, Value, Values,
@@ -18,6 +16,7 @@ from ._java import (
     split_url, text_parts,
 )
 from ._java_config import java_config, validate_java_bindings
+from .snapshot import build_snapshot, field_path
 
 _MAX_BRANCHES = 32
 _MAX_HELPERS = 12
@@ -109,6 +108,8 @@ class Extraction:
         self.next_builder = 0
         self.next_bean = 0
         self.diagnosed_files: set[str] = set()
+        self.locations: dict[str, Location] = {}
+        self.field_sources: dict[tuple, list[tuple[str, Location]]] = {}
 
     def endpoint(self, operation: str, direction: str | None = None, path: Field = ()) -> dict:
         self.touched.add(operation)
@@ -157,8 +158,10 @@ class Extraction:
         symbol = binding["method"]
         method = self.model["methods"].get(symbol)
         if method is None:
-            self.gap("missing_handler", "找不到設定指定的 Java 方法本體", Location(fallback_file, 1, 1, symbol))
+            self.locations[operation] = Location(fallback_file, 1, 1, symbol)
+            self.gap("missing_handler", "找不到設定指定的 Java 方法本體", self.locations[operation])
             return
+        self.locations[operation] = Location(**method["point"], symbol=symbol)
         frame = Frame(symbol, (symbol,))
         parameter_paths = binding.get("parameters", {})
         parameter_names = {parameter["name"] for parameter in method["parameters"]}
@@ -170,6 +173,7 @@ class Extraction:
             if path:
                 self.endpoint(operation, "input", tuple(path))
                 value = Reference(Flow(operation, "input", tuple(path)), parameter.get("type"))
+                self.record_type("input", tuple(path), parameter.get("type"), frame.location(parameter))
             elif parameter.get("type") in _SCALAR_TYPES:
                 value = Scalar()
             frame.values[parameter["key"]] = (value,)
@@ -1036,6 +1040,15 @@ class Extraction:
 
     def return_value(self, value: Value, path: Field, location: Location, frame: Frame,
                      visited: frozenset[int] = frozenset()) -> None:
+        if path:
+            self.endpoint(self.operation, "output", path)
+            if isinstance(value, Reference):
+                name = value.type_name
+            elif isinstance(value, Text):
+                name = "java.lang.String"
+            else:
+                name = {str: "java.lang.String", bool: "boolean", int: "int", float: "double"}.get(type(value))
+            self.record_type("output", path, name, location)
         if isinstance(value, Object):
             for _, wire, values in value.members:
                 for member in values:
@@ -1067,6 +1080,13 @@ class Extraction:
             return
         for flow in dependencies(value):
             self.return_flow(flow, path, location)
+
+    def record_type(self, direction: str, path: Field, name: str | None, location: Location) -> None:
+        if name:
+            values = self.model["enums"].get(name)
+            if values:
+                name = "enum:" + _canonical(sorted(values))
+            self.field_sources.setdefault((self.operation, direction, path), []).append((name, location))
 
     def return_flow(self, flow: Flow, path: Field, location: Location, *, whole_object: bool = False) -> None:
         if not path or not flow.path:
@@ -1150,6 +1170,18 @@ class Extraction:
 
 def _check_configuration(config: dict) -> None:
     operations = {operation["id"]: operation for operation in config["operations"]}
+    if len(operations) != len(config["operations"]):
+        raise ValueError("操作識別碼不可重複")
+    for operation in operations.values():
+        if operation["protocol"] != "http" or not operation.get("method") or not operation.get("route"):
+            raise ValueError("Dogstack 操作須提供 HTTP 方法及路由樣板")
+        declared_types = operation.get("field_types", {})
+        for direction, fields in declared_types.items():
+            if direction not in ("input", "output") or not isinstance(fields, dict):
+                raise ValueError("field_types 須依 input 與 output 宣告")
+            allowed = {field_path(path) for path in operation["inputs" if direction == "input" else "outputs"]}
+            if any(path not in allowed or not isinstance(name, str) or not name for path, name in fields.items()):
+                raise ValueError("field_types 須指向已登記的欄位並提供型別")
     for signature, client in config.get("http_clients", {}).items():
         if client.get("response", "opaque") not in {"decoded_map", "decoded_record", "opaque"}:
             raise ValueError(f"{signature} 的 response 必須為 decoded_map、decoded_record 或 opaque")
@@ -1194,23 +1226,17 @@ def _build_java_snapshots(config: dict, ids: Iterable[str], *, commit: str, mode
         profile = profiles[snapshot_id]
         relevant_config = {**config, "snapshots": {snapshot_id: profile}}
         config_digest = "sha256:" + hashlib.sha256(_canonical(relevant_config).encode("utf-8")).hexdigest()
-        seed = {"schema_version": 1, "service": profile["service"], "repo": config["repo"], "commit": commit,
-                "extractor": {"name": "bloodhound-java", "version": "1.1.0"}, "config_digest": config_digest,
-                "operations": json.loads(_canonical(config["operations"])), "relations": [], "coverage_gaps": []}
-        build_snapshot(seed)
-        extraction = Extraction(model, seed["operations"], config.get("http_clients", {}), config.get("java", {}))
+        operations = json.loads(_canonical(config["operations"]))
+        extraction = Extraction(model, operations, config.get("http_clients", {}), config.get("java", {}))
         for operation, handler in sorted(profile["handlers"].items()):
             extraction.handler(operation, handler, fallback_file)
-        seed["operations"] = [extraction.operations[op] for op in sorted(extraction.touched)]
-        for op in seed["operations"]:
-            op["inputs"].sort(key=_canonical)
-            op["outputs"].sort(key=_canonical)
-        seed["relations"] = [extraction.relations[key] for key in sorted(extraction.relations)]
-        seed["coverage_gaps"] = [extraction.gaps[key] for key in sorted(extraction.gaps)]
-        snapshots[snapshot_id] = build_snapshot(seed)
+        snapshots[snapshot_id] = build_snapshot(
+            extraction, service=profile["service"], repo=config["repo"], commit=commit,
+            config_digest=config_digest, audiences=config.get("audiences", []),
+        )
     return snapshots
 
 
 def extract_java(root: Path, config: dict, snapshot_id: str, *, commit: str, bindings: Path | None = None) -> dict:
-    """Build one verified Dogstack v1 snapshot from configured Java source."""
+    """Build one verified Dogstack snapshot from configured Java source."""
     return extract_java_snapshots(root, config, [snapshot_id], commit=commit, bindings=bindings)[snapshot_id]
