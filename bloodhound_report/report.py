@@ -61,7 +61,7 @@ class Report:
             self.counts[row["status"]] += 1
 
     def source(self, snapshot: str, evidence: dict) -> EvidenceRef:
-        return EvidenceRef.at(self.snapshots[snapshot], evidence)
+        return EvidenceRef.at(self.snapshots[evidence.get("snapshot", snapshot)], evidence)
 
     def gap_source(self, gap: dict) -> EvidenceRef | None:
         evidence = gap.get("evidence")

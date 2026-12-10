@@ -53,7 +53,7 @@
           </fieldset>
           <fieldset>
             <legend>變更內容</legend>
-            <noscript><p class="hint">下架操作可省略欄位。新增列舉值時請填寫對應的值。</p></noscript>
+            <noscript><p class="hint">下架操作可省略欄位。變更型別或新增列舉值時，請填寫對應的輸入。</p></noscript>
             <div class="field">
               <label for="kind">變更種類 <span aria-hidden="true">*</span></label>
               <select id="kind" name="kind" required>$kinds</select>
@@ -71,6 +71,15 @@
                 </div>
               </div>
               <p class="hint">路徑可用點分隔，也可填入 JSON 陣列。</p>
+            </div>
+            <div id="type-change">
+              <div class="field">
+                <label for="new-type">變更後的型別 <span aria-hidden="true">*</span></label>
+                <input id="new-type" name="new_type" value="$new_type" maxlength="1024"
+                       aria-describedby="new-type-hint" autocomplete="off" autocorrect="off"
+                       autocapitalize="none" spellcheck="false">
+                <small class="hint" id="new-type-hint">例如 string、boolean、int32 或 enum:["OPEN","CLOSED"]。</small>
+              </div>
             </div>
             <div id="enum-change">
               <div class="field">

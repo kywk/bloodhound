@@ -26,6 +26,7 @@ _STOP = {
     "request_sink": "後續請求參數",
     "retired_operation": "操作下架",
     "strict_parser": "嚴格解析",
+    "type_check": "型別相容性",
     "unproven_behavior": "行為影響待查",
     "unrelated_projection": "無關欄位投影",
 }

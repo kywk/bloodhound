@@ -258,7 +258,10 @@ class _SnapshotReader:
                                   if ref.kind == "schema_field" and ref.snapshot == self.snapshot
                                   and "@bloodhound-use/" in ref.id), None)
                     if typed is not None:
-                        relation["consumer_type"] = _attributes(typed)["type"]
+                        relation["consumer_type"] = (
+                            _attributes(typed)["type"],
+                            [_local_source(source, read_provenance(source)) for source in typed.evidence],
+                        )
                     relations.append(relation)
 
         outgoing = {

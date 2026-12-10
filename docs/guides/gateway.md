@@ -65,7 +65,7 @@ python3 -B -m bloodhound_report --background-config local/site/background.json
 
 後端呼叫 `POST /v1/tasks`，本體只含 `workspace_id`、`agent_id`、`input` 和 `idempotency_key`。每份固定報告的每條路徑共用一筆送件紀錄。回應遺失或暫時失敗時，以相同請求重送。取得 `task_id` 後，後端以原使用者呼叫 `GET /v1/tasks/{id}`。明確拒絕、失敗及取消會留存狀態。
 
-Bloodhound 的 `input` 使用 `schema_version: 1`，包含 `report_id`、`input_digest`、`path`、`change` 及 `evidence`。`path` 包含路徑 ID 和固定判定。`change` 擷取適用的 `kind`、`direction`、`field` 和 `value`。`evidence` 最多包含八筆 `{id, excerpt}`。
+Bloodhound 的 `input` 使用 `schema_version: 1`，包含 `report_id`、`input_digest`、`path`、`change` 及 `evidence`。`path` 包含路徑 ID 和固定判定。`change` 擷取適用的 `kind`、`direction`、`field`、`value` 和 `new_type`。`evidence` 最多包含八筆 `{id, excerpt}`。
 
 `bloodhound.explain` 1.0.0 依送入的變更、固定判定及節錄說明該路徑，引用實際收到的證據 ID，並提出一至五項可執行的驗證建議。每則說明或建議都附上至少一筆當次證據 ID。宿主將 `excerpt` 當作待判讀資料，模型輸出依[本機判讀 JSON 格式](web-report.md#本機模型判讀)回傳。
 

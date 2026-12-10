@@ -79,7 +79,7 @@ def evidence_packet(path: ReportPath, change: dict, grants: ExcerptGrants) -> di
     return {
         "path": {"id": path.id, "status": path.row["status"]},
         "change": {
-            name: change[name] for name in ("kind", "direction", "field", "value") if name in change
+            name: change[name] for name in ("kind", "direction", "field", "value", "new_type") if name in change
         },
         "evidence": evidence,
     }

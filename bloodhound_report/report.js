@@ -53,6 +53,7 @@ function updateFields() {
   const kind = form.elements.namedItem("kind").value;
   const deployment = form.elements.namedItem("scope").value === "deployment";
   setSection("field-change", kind !== "retire", ["field"]);
+  setSection("type-change", kind === "type_change", ["new_type"]);
   setSection("enum-change", kind === "add_enum_value", ["enum_value"]);
   setSection("snapshot-scope", !deployment, ["snapshots"]);
   setSection("deployment-scope", deployment, ["environment", "at"]);

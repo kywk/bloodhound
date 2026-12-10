@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 import json
 
+from .field_types import ContractType, contract_type
 from .knowledge import Knowledge
 
 
@@ -452,6 +453,8 @@ class _Traversal:
             return self._flow_step(call, state, consumer, use, supporting)
         if behavior == "strict_enum" and relation_kind == "deserialize":
             return self._enum_step(call, state, consumer, use, supporting)
+        if self.kind in ("type_change", "add_enum_value"):
+            return self._type_step(call, state, consumer, use, supporting)
         if self.kind == "remove" and behavior == "presence_check":
             return self._step(
                 call, state, consumer, "affected", "presence_check",
@@ -494,11 +497,13 @@ class _Traversal:
             )
         details = {"sink": sink} if sink else {}
         out = destination or consumer
-        if self.kind == "semantic_change" or (
-            self.kind in ("type_change", "add_enum_value") and use["kind"] == "derive"
-        ) or (
-            state == self.root and state.direction == "input" and self.kind == "add_enum_value"
-        ):
+        if self.kind in ("type_change", "add_enum_value"):
+            accepted = destination if use["kind"] == "forward" else None
+            return self._type_step(
+                call, state, out, use, supporting, accepted=accepted,
+                continuation=destination if state.direction == "output" else None, **details,
+            )
+        if self.kind == "semantic_change":
             return self._step(
                 call, state, out, "unknown", "change_behavior_unproven",
                 "已定位欄位映射，判定此變更的效果仍需變更前後的行為證據",
@@ -559,20 +564,73 @@ class _Traversal:
                 endpoint["snapshot"], endpoint["operation"] = handle, owner_id
         return endpoint, sites[0]
 
+    def _field_type(self, state):
+        operation = self.index.operations[state.snapshot][state.operation]
+        return operation.get("types", {}).get((state.direction, state.path), (None, ()))
+
+    @staticmethod
+    def _attach_type(supporting, state, field):
+        return [*supporting, *({"evidence": dict(source, snapshot=state.snapshot)} for source in field[1])]
+
+    def _type_step(self, call, state, consumer, use, supporting, *, accepted=None, continuation=None, **details):
+        source = self._field_type(state)
+        new_name = self.change.get("new_type") if self.kind == "type_change" else None
+        old_type, new_type = contract_type(source[0]), contract_type(new_name)
+        enum_value = self.change.get("value")
+        if self.kind == "add_enum_value" and old_type and old_type.name == "enum" and isinstance(enum_value, str):
+            new_type = ContractType("enum", old_type.values | {enum_value})
+            new_name = "enum:" + json.dumps(sorted(new_type.values), ensure_ascii=False, separators=(",", ":"))
+        facts = self._attach_type(supporting, state, source)
+        target = use.get("consumer_type") or (self._field_type(accepted) if accepted else (None, ()))
+        if target[1]:
+            facts = self._attach_type(facts, accepted or consumer, target)
+        target_type = contract_type(target[0])
+        types = {"before": source[0], "after": new_name, "consumer": target[0]}
+        status, reason = "unknown", "field_type_unproven"
+        explanation = "已定位欄位使用，型別相容性仍缺少契約證據。"
+        unchanged = old_type is not None and old_type == new_type
+        if unchanged:
+            status, reason = "excluded", "field_type_compatible"
+            explanation = f"變更前後的欄位型別相容（{source[0]} → {new_name}）。"
+        elif old_type is not None and new_type is not None:
+            if state.direction == "input" and call and new_type.accepts(old_type):
+                status, reason = "excluded", "field_type_compatible"
+                explanation = f"新請求型別 {new_name} 接受原有型別 {source[0]} 的值。"
+            elif (state.direction == "output" or call is None) and target_type and target_type.accepts(old_type):
+                if target_type.accepts(new_type):
+                    status, reason = "excluded", "field_type_compatible"
+                    explanation = f"消費端的 {target[0]} 接受變更後的 {new_name}。"
+                else:
+                    status, reason = "affected", "field_type_incompatible"
+                    explanation = f"變更後的 {new_name} 超出消費端 {target[0]} 接受的型別範圍。"
+        stop = "unproven_behavior" if status == "unknown" else "type_check"
+        return self._step(
+            call, state, consumer, status, reason, explanation, stop, use, facts,
+            continuation=continuation if not unchanged and status != "affected" else None,
+            type_evidence=types, **details,
+        )
+
     def _enum_step(self, call, state, consumer, use, supporting):
+        if self.kind == "type_change":
+            return self._type_step(call, state, consumer, use, supporting)
         parameters = _parameters(use)
-        values = parameters.get("enum_values")
+        source, target = self._field_type(state), use.get("consumer_type", (None, ()))
+        provided, accepted = contract_type(source[0]), contract_type(target[0])
         value = self.change.get("value")
         exception = parameters.get("exception")
+        facts = self._attach_type(supporting, state, source)
+        facts = self._attach_type(facts, consumer, target)
+        type_evidence = {"before": source[0], "consumer": target[0], "added": value}
         if (
             self.kind == "add_enum_value" and isinstance(value, str)
-            and isinstance(values, list) and all(isinstance(option, str) for option in values)
+            and provided is not None and accepted is not None
+            and provided.name == accepted.name == "enum"
             and tuple(use["target"]["path"]) == state.path
         ):
-            if value in values:
+            if value in accepted.values:
                 return self._step(
                     call, state, consumer, "excluded", "enum_value_accepted",
-                    "此嚴格解析器已接受指定列舉值", "strict_parser", use, supporting,
+                    "此嚴格解析器已接受指定列舉值", "strict_parser", use, facts, type_evidence=type_evidence,
                 )
             if isinstance(exception, str) and exception:
                 replay = {"value": value, "path": list(state.path)}
@@ -580,13 +638,13 @@ class _Traversal:
                     replay["example_response"] = self.change["example_response"]
                 return self._step(
                     call, state, consumer, "affected", "strict_enum_rejection",
-                    "當指定列舉值進入此嚴格解析器時，解析器會拒絕該值",
-                    "strict_parser", use, supporting, exception=exception, replay=replay,
+                    "當指定列舉值進入此嚴格解析器時，解析器會拒絕該值", "strict_parser", use, facts,
+                    exception=exception, replay=replay, type_evidence=type_evidence,
                 )
         return self._step(
             call, state, consumer, "unknown", "parser_behavior_unproven",
             "已定位嚴格解析位置，這項變更是否會觸發解析錯誤仍待確認",
-            "unproven_behavior", use, supporting,
+            "unproven_behavior", use, facts, type_evidence=type_evidence,
         )
 
     def _step(
@@ -705,6 +763,10 @@ def analyze_knowledge(
         raise ValueError(f"不支援的變更種類 {change['kind']!r}")
     if "version" in change and (not isinstance(change["version"], str) or not change["version"]):
         raise ValueError("version 須為非空的 API 版本字串")
+    if change["kind"] == "type_change" and (
+        not isinstance(change.get("new_type"), str) or not change["new_type"].strip()
+    ):
+        raise ValueError("變更型別須提供 new_type。")
     direction, path = None, ()
     if change["kind"] != "retire":
         direction = _DIRECTIONS.get(change.get("direction")) if isinstance(

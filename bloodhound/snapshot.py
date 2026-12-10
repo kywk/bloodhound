@@ -128,6 +128,10 @@ class _Snapshot:
     def add_relation(self, relation):
         kind, source, target = (relation[key] for key in ("kind", "source", "target"))
         location = relation["evidence"]
+        enum_values = location["parameters"].get("enum_values")
+        if enum_values is not None:
+            location = dict(location, parameters={key: value for key, value in location["parameters"].items()
+                                                  if key != "enum_values"})
         semantic = {"source": self.endpoint(source), "target": self.endpoint(target)}
         if "sink" in location.get("parameters", {}):
             location = dict(location, parameters=dict(location["parameters"]))
@@ -138,7 +142,7 @@ class _Snapshot:
         edge = {"kind": kind, "source": start, "target": end, "evidence_ids": [evidence_id]}
         if kind != "call":
             if start["kind"] == "operation":
-                edge["source"] = self.observation(source["operation"], target, evidence_id, location)
+                edge["source"] = self.observation(source["operation"], target, evidence_id, location, enum_values)
             # The Java trace is consumer → provider. Response values flow in the opposite direction.
             if target["direction"] == "output" or not location["parameters"].get("call_site"):
                 edge["source"], edge["target"] = edge["target"], edge["source"]
@@ -148,15 +152,14 @@ class _Snapshot:
     def endpoint(self, endpoint):
         return dict(endpoint, operation=operation_id(self.operation(endpoint["operation"])))
 
-    def observation(self, owner, target, evidence_id, location):
+    def observation(self, owner, target, evidence_id, location, enum_values):
         """Model a local read, validation or decoder input with no named wire output."""
         operation = self.operation(owner)
         identifier = operation_id(operation)
         path = f"@bloodhound-use/{evidence_id}"
         direction = "input" if target["direction"] == "output" else "output"
         entity_id = field_id(identifier, direction, path)
-        values = location["parameters"].get("enum_values")
-        name = "enum:" + _canonical(sorted(values)) if values else "unknown"
+        name = "enum:" + _canonical(sorted(enum_values)) if enum_values else "unknown"
         evidence = self.add_evidence({key: location[key] for key in ("file", "line", "symbol") if key in location})
         self.entities[entity_id] = _entity(
             "schema_field", entity_id, "本機欄位觀測", [FIELD_KEYWORD], operation.get("audiences", self.audiences),

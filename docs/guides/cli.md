@@ -56,6 +56,7 @@ with connect(reader_dsn) as connection:
 | `operation` | Dogstack 操作 ID、`METHOD /route`，或擷取設定的操作名稱。可用 `version` 限定 API 版本。 |
 | `direction`、`field` | `request` 或 `response`，搭配單一欄位名稱或路徑陣列。查詢參數範例為 `["query", "location"]`。 |
 | `kind` | `remove`、`type_change`、`add_enum_value`、`semantic_change` 或 `retire`。`retire` 查詢整支操作，可省略方向與欄位。 |
+| `new_type` | 型別變更後的 Dogstack 型別，例如 `string`、`boolean`、`int32` 或 `enum:["OPEN","CLOSED"]`。 |
 | `value`、`example_response` | 新增列舉值的值與選填的重播回應。嚴格解析證據能核對該值時，報告會附上重播輸入。 |
 
 `resolution` 記錄操作定位狀態及歧義候選。`results` 可依 `snapshot` 與 `operation` 分組，每列保留個別路徑、`status`、`reason`、`explanation`、`stop`。`affected`、`excluded`、`unknown` 分別對應有影響、已排除、待確認。每個 `hops` 項目有來源、去向、欄位用途與證據。`snapshots` 補上每個版本的 `repo`、`commit` 與內容摘要。`coverage_gaps` 列出索引與擷取缺口。`--max-paths` 計入待確認列，`limits.truncated` 指出報告是否還有未展開的候選。
@@ -115,6 +116,8 @@ JDK 分析會辨識 `+`、`String.format` 的字串及日期引數、`MessageFor
 - `call` 的 `parameters.query` 保留可由來源確定且各執行分支一致的查詢參數值。
 - 讀取、轉傳、衍生、驗證與解析關聯會連結欄位實體。回應從提供端欄位流向消費端欄位。有來源證據的本機讀取或解析也會建成欄位觀測。
 - Dogstack 證據保存來源行號、投影及別名。Bloodhound 的 Java 擷取來源保存呼叫點、覆蓋範圍與傳遞語意。既有欄位宣告可用 `field_types.input` 或 `field_types.output` 明列型別，鍵使用 `query.location` 等欄位路徑。
+
+欄位型別不確定時記為 `unknown`。分析器以固定版本的 `schema_field.type` 對照變更後的型別與消費端有證據支持的型別。列舉值使用 `enum:` 加 JSON 字串陣列。只有 `string` 的欄位，其列舉相容性列為待確認。
 
 ## 驗證
 

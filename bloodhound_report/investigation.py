@@ -17,7 +17,7 @@ KINDS = {
 DIRECTIONS = {"request": "請求", "response": "回應"}
 FORM_FIELDS = (
     "provider", "protocol", "operation", "version", "kind", "direction", "field",
-    "enum_value", "example_response", "detail", "scope", "snapshots", "environment", "at",
+    "new_type", "enum_value", "example_response", "detail", "scope", "snapshots", "environment", "at",
 )
 
 
@@ -59,6 +59,11 @@ class Investigation:
             if direction not in DIRECTIONS or not field:
                 raise InvestigationError("請指定請求或回應及其欄位路徑。")
             change.update(direction=direction, field=_field_path(field))
+        if kind == "type_change":
+            new_type = read("new_type", 1024)
+            if not new_type:
+                raise InvestigationError("請填寫變更後的欄位型別。")
+            change["new_type"] = new_type
         if kind == "add_enum_value":
             value = read("enum_value")
             if not value:
