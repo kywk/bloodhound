@@ -164,6 +164,15 @@
         }
       }
     },
+    "index@1.0.0": {
+      "service": "index",
+      "handlers": {
+        "index.items": {
+          "method": "example.bloodhound.bh01.IndexService#items(java.lang.String)",
+          "parameters": {"location": ["query", "location"]}
+        }
+      }
+    },
     "title@1.0.0": {
       "service": "title",
       "handlers": {

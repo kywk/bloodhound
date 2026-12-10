@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from bloodhound.extractor import extract_java, extract_java_snapshots
+from bloodhound.snapshot import read_provenance
 
 
 SOURCE = """\
@@ -162,19 +163,29 @@ class JavaPilotPatternTests(unittest.TestCase):
             }
             cls.snapshots = extract_java_snapshots(root, config, profiles, commit="c" * 40)
 
+    @staticmethod
+    def facts(snapshot, kind=None):
+        evidence = {item["id"]: item for item in snapshot["evidence"]}
+        for relation in snapshot["relations"]:
+            if kind is None or relation["kind"] == kind:
+                for identifier in relation["evidence_ids"]:
+                    source = evidence[identifier]
+                    details = read_provenance(source)
+                    yield {**details["relation"], "evidence": {**source, **details}}
+
     def relations(self, name, kind):
-        return [relation for relation in self.snapshots[name]["relations"] if relation["kind"] == kind]
+        return list(self.facts(self.snapshots[name], kind))
 
     def test_message_format_resolves_embedded_quoted_key_and_query(self):
         call, = self.relations("formatted", "call")
-        self.assertEqual(call["target"]["operation"], "parcel")
+        self.assertEqual(call["target"]["operation"], "catalog:GET /data/Parcels('{code}')")
         self.assertEqual(call["evidence"]["parameters"]["query"], {"$select": "depot", "$format": "json"})
         field = next(use for use in self.relations("formatted", "forward") if use["target"].get("path") == ["path", "code"])
         self.assertEqual(field["source"]["path"], ["path", "code"])
 
     def test_indexed_date_format_keeps_call_inside_inline_callback(self):
         call, = self.relations("dated", "call")
-        self.assertEqual(call["target"]["operation"], "parcel")
+        self.assertEqual(call["target"]["operation"], "catalog:GET /data/Parcels('{code}')")
         args = [rel["target"].get("path") for rel in self.relations("dated", "forward")]
         self.assertIn(["query", "week"], args)
         self.assertNotIn("unresolved_format", {gap["kind"] for gap in self.snapshots["dated"]["coverage_gaps"]})
@@ -237,10 +248,10 @@ class JavaPilotPatternTests(unittest.TestCase):
 
         for snapshot in (typed, mapped):
             with self.subTest(config_digest=snapshot["config_digest"]):
-                call, = [rel for rel in snapshot["relations"] if rel["kind"] == "call"]
-                self.assertEqual(call["target"]["operation"], "parcel")
+                call, = self.facts(snapshot, "call")
+                self.assertEqual(call["target"]["operation"], "catalog:GET /data/Parcels('{code}')")
                 self.assertEqual(call["evidence"]["parameters"]["query"], {"$select": "depot", "$format": "json"})
-                flow, = [rel for rel in snapshot["relations"] if rel["source"].get("path") == ["hub"]]
+                flow, = [rel for rel in self.facts(snapshot, "forward") if rel["source"].get("path") == ["hub"]]
                 self.assertEqual(flow["target"]["path"], ["body", "depot"])
                 self.assertIn("untyped_builder_argument", {gap["kind"] for gap in snapshot["coverage_gaps"]})
 

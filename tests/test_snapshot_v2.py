@@ -1,32 +1,21 @@
 """Validate the external Java extractor and run one native graph replay."""
 
-from hashlib import sha1
 import json
 import os
 from pathlib import Path
 import unittest
 
-from bloodhound.extractor import extract_java_snapshots
 from dogstack.snapshot import validate_snapshot
 
 from dogstack_replay import (
-    ADMIN_ENV, CONSUMER, DATASET, PROJECT, PURPOSE, ROOT, WORKSPACE, add_consumer, add_service, cli, database,
+    ADMIN_ENV, CONSUMER, DATASET, PROJECT, PURPOSE, ROOT, WORKSPACE, add_consumer, add_service, cli, database, public_snapshots,
 )
-
-
-def synthetic_snapshots():
-    config = json.loads((ROOT / "fixtures/bh-01/extract.json").read_text(encoding="utf-8"))
-    snapshots = extract_java_snapshots(ROOT, config, config["snapshots"], commit="a" * 40)
-    for handle, snapshot in snapshots.items():
-        # A synthetic version handle stands in for the distinct commit each CI would pass.
-        snapshot["commit"] = sha1(handle.encode(), usedforsecurity=False).hexdigest()
-    return snapshots
 
 
 class SnapshotV2Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.snapshots = synthetic_snapshots()
+        cls.snapshots = public_snapshots()
 
     def test_all_public_profiles_validate(self):
         for snapshot in self.snapshots.values():

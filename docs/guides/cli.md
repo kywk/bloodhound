@@ -1,75 +1,59 @@
-# Bloodhound CLI 與 Python API
+# Bloodhound 以固定 commit 的 Java 原始碼產生 Dogstack v2 快照，並從 PostgreSQL 讀取經授權的知識。執行環境使用 Python 3.12、JDK 21 及 Dogstack Python 套件。若用原始碼執行，設定 `PYTHONPATH="$HOME/workspace/dogstack"` 並在已安裝 Dogstack 相依套件的環境執行。
 
-> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
+## 擷取並匯入
 
-Bloodhound 以固定 commit 的 Java 原始碼產生 Dogstack v1 快照，再用指定版本集合分析 API 欄位變更。使用 Python 3.10 以上及 JDK 17 以上。請將 `DOGSTACK_CHECKOUT` 指向含 `dogstack/` 的 Dogstack snapshot v1 工作樹，並從 Bloodhound 儲存庫根目錄執行。`-B` 避免 Python 在 Dogstack 工作樹寫入位元組碼快取。
-
-## CLI
-
-以下重播案例 A。`--commit` 應填入所掃描原始碼的完整 commit ID。
+先由管理者登記資料集、各服務的 CI 角色，以及用途為 `impact-analysis` 的消費系統讀者。角色設定及資料集範例見 `~/workspace/dogstack/docs/guides/consumer-migration.md`。在 Bloodhound 根目錄執行以下命令，`DOGSTACK_DSN` 指向提供端服務的 CI 連線。
 
 ```sh
-export PYTHONPATH="$DOGSTACK_CHECKOUT${PYTHONPATH:+:$PYTHONPATH}"
-out=$(mktemp -d)
+mkdir -p local
 commit=$(git rev-parse HEAD)
-for snapshot in catalog@1.0.0 summary@1.0.0 search@1.0.0; do
-    python3 -B -m bloodhound extract --repo-root . \
-        --config fixtures/bh-01/extract.json --snapshot "$snapshot" \
-        --commit "$commit" -o "$out/$snapshot.json"
-done
-cat > "$out/scope.json" <<'JSON'
+python3 -B -m bloodhound extract --repo-root . \
+    --config fixtures/bh-01/extract.json --snapshot catalog@1.0.0 \
+    --commit "$commit" -o local/catalog.snapshot.json
+python3 -B -m dogstack import local/catalog.snapshot.json
+python3 -B -m dogstack promote --service catalog --commit "$commit"
+```
+
+`extract_java(root, config, snapshot_id, *, commit, bindings=None)` 回傳通過 Dogstack 驗證的快照。`extract_java_snapshots` 共用一次 Java 分析，回傳以擷取設定識別碼為鍵的快照字典。匯入後由 Dogstack 管理內容摘要與版本。
+
+## 反查欄位
+
+`BLOODHOUND_DSN` 指向消費系統的讀者連線。宿主將已驗證的 Corgi metadata 寫入 `local/grant.json`，包含 `user_id`、`project`、`workspace`、`task` 及含時區的 `expires_at`。範例假設 catalog、summary 和 search 已正式化。
+
+```sh
+cat > local/change.json <<'JSON'
 {
-  "catalog@1.0.0": "catalog@1.0.0.json",
-  "summary@1.0.0": "summary@1.0.0.json",
-  "search@1.0.0": "search@1.0.0.json"
-}
-JSON
-cat > "$out/change.json" <<'JSON'
-{
-  "providerSnapshot": "catalog@1.0.0",
+  "providerSnapshot": "catalog",
   "operation": "GET /catalog/v1/items/{itemId}",
   "direction": "response",
   "field": "location",
   "kind": "remove"
 }
 JSON
-python3 -B -m dogstack validate "$out/catalog@1.0.0.json" \
-    "$out/summary@1.0.0.json" "$out/search@1.0.0.json"
-python3 -B -m bloodhound analyze --scope "$out/scope.json" --change "$out/change.json"
+python3 -B -m bloodhound analyze --snapshot catalog --snapshot summary --snapshot search \
+    --consumer demo-bloodhound --grant local/grant.json --change local/change.json
 ```
 
-`extract` 和 `analyze` 預設輸出 UTF-8 JSON 到標準輸出，可指定 `--output` 或 `-o`。`scope` 以選用版本的識別碼對應快照檔案，其相對路徑以 `scope.json` 所在目錄為基準。已選入但未建立索引的版本填 `null`。不同發布版本可以同時列入。`--max-depth` 預設 `16`，`--max-paths` 預設 `1000`，達上限時會列出未展開的邊界。`--model-available` 只設定報告中的模型狀態。
+`--snapshot service` 使用最新正式快照，`--snapshot service@commit` 固定完整 commit。重複指定可以選入平行版本。部署查詢使用 `--environment`、`--at`（含時區）及各候選 `--service`。查詢上限由 `--max-depth` 與 `--max-paths` 控制。CLI 預設輸出 UTF-8 JSON 到標準輸出，也可用 `-o` 存檔。
 
-## Python API
+Python 呼叫端同樣使用讀者連線、已驗證的 metadata 和快照版本參照。
 
 ```python
-import subprocess
-from pathlib import Path
-
-from dogstack.snapshot import read_json
-
 from bloodhound.analysis import analyze
-from bloodhound.extractor import extract_java_snapshots
+from bloodhound.knowledge import Scope, Version, connect, reader_from_grant
 
-root = Path.cwd()
-commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
-config = read_json(root / "fixtures" / "bh-01" / "extract.json")
-case = read_json(root / "fixtures" / "bh-01" / "case-e.json")
-indexed = [item["id"] for item in case["commonSnapshots"] if item["indexed"]]
-indexed += case["summarySelections"][2]
-scope = extract_java_snapshots(root, config, indexed, commit=commit)
-scope["archive@1.0.0"] = None
-report = analyze(scope, case["change"], model_available=False)
+reader = reader_from_grant(verified_grant, "demo-bloodhound")
+scope = Scope({service: Version(service) for service in ("catalog", "summary", "search")})
+with connect(reader_dsn) as connection:
+    report = analyze(connection, reader, scope, change)
 ```
-
-`extract_java(root, config, snapshot_id, *, commit, bindings=None)` 回傳單一快照。`extract_java_snapshots` 共用一次 Java 分析，回傳以識別碼為鍵的快照字典。兩者皆透過 Dogstack 建立及驗證摘要。`analyze` 接收已授權的快照字典及變更物件，逐份驗證 Dogstack 快照。由呼叫端決定可見快照和部署版本集合。
 
 ### 變更與報告欄位
 
 | 欄位 | 內容 |
 |---|---|
-| `providerSnapshot` | `scope` 中變更提供端的快照識別碼。 |
-| `operation` | 操作 ID、`METHOD /route`，或非 HTTP 契約的操作名稱。可用 `version` 限定 API 版本。 |
+| `providerSnapshot` | 選定範圍中提供端的版本識別碼。 |
+| `operation` | Dogstack 操作 ID、`METHOD /route`，或擷取設定的操作名稱。可用 `version` 限定 API 版本。 |
 | `direction`、`field` | `request` 或 `response`，搭配單一欄位名稱或路徑陣列。查詢參數範例為 `["query", "location"]`。 |
 | `kind` | `remove`、`type_change`、`add_enum_value`、`semantic_change` 或 `retire`。`retire` 查詢整支操作，可省略方向與欄位。 |
 | `value`、`example_response` | 新增列舉值的值與選填的重播回應。嚴格解析證據能核對該值時，報告會附上重播輸入。 |
@@ -81,7 +65,7 @@ report = analyze(scope, case["change"], model_available=False)
 | 設定 | 內容 |
 |---|---|
 | `repo`、`sources` | 儲存庫識別碼及其內部的 Java 檔案或目錄相對路徑。 |
-| `operations` | Dogstack v1 操作清單，含提供者、協定、API 版本及欄位路徑。HTTP 路徑可用 `{name}` 表示完整路徑區段或區段內的變數，例如 `/data/Parcels('{key}')`。查詢參數另以 `inputs` 宣告。 |
+| `operations` | HTTP 操作清單，含提供者、方法、路由樣板及欄位路徑。用 `audiences` 指定受眾，可由頂層繼承。用 `effect` 指定讀寫效果，省略時填 `write`。HTTP 路徑可用 `{name}` 表示完整路徑區段或區段內的變數，例如 `/data/Parcels('{key}')`。查詢參數另以 `inputs` 宣告。 |
 | `snapshots` | 選用版本別名對應 `service` 和 `handlers`。`handlers` 以操作 ID 對應 Java `method` 和選填的 `parameters`。`parameters` 以 Java 參數名稱對應請求欄位路徑。 |
 | `http_clients` | 以完整 Java 方法簽章配置 HTTP 客戶端。設定 `method` 和選填的 `url_argument`（從 0 算起），或用 `operation` 指定部署端已知的 SDK 操作映射。 |
 | 客戶端的 `response` | `decoded_map` 對應 `java.util.Map`，`decoded_record` 對應能讀到原始碼的 record。這兩個值表示部署端已確認客戶端提供解碼結果及其欄位對應。預設 `opaque` 會保留解析缺口。 |
@@ -125,12 +109,12 @@ JDK 分析會辨識 `+`、`String.format` 的字串及日期引數、`MessageFor
 
 這份 JSON 可透過 `extract --java-config`、Python API 的 `bindings`，或 `BLOODHOUND_JAVA_CONFIG` 載入，依 `repo` 合併設定並納入設定摘要。
 
-### Dogstack v1 證據約定
+### Dogstack v2 證據約定
 
 - `call` 的 `source` 是消費端對外操作，`target` 是所呼叫的操作。`parameters.call_site` 以 repo 相對來源位置區分呼叫點，也保留經輔助方法進入的來源位置。
 - `call` 的 `parameters.query` 保留可由來源確定且各執行分支一致的查詢參數值。
-- `forward`、`derive` 以 `target` 記錄被消費欄位，`source` 記錄消費端的輸出或輸入欄位。若為後續請求，`parameters.sink` 記錄該呼叫點與送值路徑。`aliases`、`projection`、`expansions` 分別保留改名、投影與結構展開的證據。
-- `parameters.response_complete` 或 `request_complete` 記錄該呼叫點的已知覆蓋。引擎還會核對相關缺口，才判定指定欄位能否排除。`deserialize` 的 `strict_enum` 證據帶接受的值與拒絕時的例外。
+- 讀取、轉傳、衍生、驗證與解析關聯會連結欄位實體。回應從提供端欄位流向消費端欄位。有來源證據的本機讀取或解析也會建成欄位觀測。
+- Dogstack 證據保存來源行號、投影及別名。Bloodhound 的 Java 擷取來源保存呼叫點、覆蓋範圍與傳遞語意。既有欄位宣告可用 `field_types.input` 或 `field_types.output` 明列型別，鍵使用 `query.location` 等欄位路徑。
 
 ## 驗證
 
@@ -139,4 +123,4 @@ python3 -B -m unittest discover -s tests -v
 sh fixtures/bh-01/verify.sh
 ```
 
-測試核對案例 A–E 的路徑、來源、版本及停止理由，也驗證內嵌路由參數、Java 依賴、泛型回應鏈以及相關缺口。執行期重播涵蓋 D 的解析例外。 [A–E 人工對照與重播輸入](../../fixtures/bh-01/README.md)
+設定 `BLOODHOUND_TEST_DSN` 指向可建立拋棄式資料庫的本機 PostgreSQL 管理連線。測試核對案例 A–E 的路徑、來源、版本及停止理由，也驗證內嵌路由參數、Java 依賴、泛型回應鏈以及相關缺口。執行期重播涵蓋 D 的解析例外。 [A–E 人工對照與重播輸入](../../fixtures/bh-01/README.md)

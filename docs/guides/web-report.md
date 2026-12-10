@@ -1,12 +1,10 @@
 # Bloodhound 網頁報告
 
-> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
-
-從儲存庫根目錄以 Python 3.10 以上啟動。執行環境須能匯入 Bloodhound 的 `bloodhound.analysis` 和 Dogstack 的 `dogstack.snapshot`。兩者在另外的工作目錄時，將其根目錄加入 `PYTHONPATH`。
+從儲存庫根目錄以 Python 3.12 及 Dogstack Python 套件啟動。
 
 ## 重播公開合成案例
 
-使用 JDK 17 以上啟動合成資料模式，再開啟 [網頁報告](http://127.0.0.1:8765/)。
+將合成快照匯入 PostgreSQL，設定 `BLOODHOUND_DEMO_DSN` 為已登記的合成讀者連線。啟動合成模式後開啟 [網頁報告](http://127.0.0.1:8765/)。
 
 ```sh
 python3 -B -m bloodhound_report --demo
@@ -24,23 +22,13 @@ python3 -B -m bloodhound_report --demo
 
 ## 使用部署方的快照
 
+使用站點的已驗證 Corgi 授權執行查詢。
+
 ```sh
-python3 -B -m bloodhound_report --scope scope.json
+python3 -B -m bloodhound_report --background-config local/site/background.json
 ```
 
-`scope.json` 與分析 CLI 共用格式。鍵是表單使用的快照識別碼，值是 Dogstack v1 快照 JSON 的路徑。相對路徑從設定檔所在目錄解析。`null` 表示選入範圍但缺少索引。
-
-```json
-{
-  "catalog@1.0.0": "snapshots/catalog.json",
-  "summary@1.0.0": "snapshots/summary.json",
-  "archive@1.0.0": null
-}
-```
-
-加上 `--deployments deploy.json` 即可使用部署環境與時間查詢。JSON 使用陣列，每筆含 `environment`、含時區的 `from`、選填的 `until` 及 `snapshots` 清單。時間區間包含起點，止於結束時間之前。同時間重疊的紀錄會合併其快照識別碼，保留平行版本。每個識別碼都須列於 `scope.json`。
-
-網頁伺服器監聽本機迴路位址。單一讀者模式使用部署方預先授權的範圍，站點模式依登入讀者篩選快照。`SnapshotAdapter` 以可讀範圍呼叫 `bloodhound.analysis.analyze`，由引擎提供路徑、判定與涵蓋率。
+表單的選定快照範圍接受服務名稱或 `service@commit`。部署查詢依站點 `services` 清單、Dogstack 中可讀的部署紀錄及所選環境時間解析，並保留同時生效的版本與尚待正式化的快照。
 
 ## 站點背景 AI 判讀
 
@@ -49,7 +37,7 @@ python3 -B -m bloodhound_report --scope scope.json
 ## 本機模型判讀
 
 ```sh
-python3 -B -m bloodhound_report --scope scope.json \
+python3 -B -m bloodhound_report --demo \
   --grants grants.json --model-command 'python3 local_model_provider.py'
 ```
 
@@ -73,6 +61,6 @@ python3 -B -m unittest discover -s tests -p test_web_report.py -v
 sh fixtures/bh-01/verify.sh
 ```
 
-匯入分析引擎與 Dogstack 契約後，第一個指令會一起執行真實引擎的 A–E 合成重播。模型測試使用本機替身，驗證逐路徑授權、版本綁定、無效引用與模型失敗。
+設定 `BLOODHOUND_TEST_DSN` 後，第一個指令會以 PostgreSQL 執行 A–E 合成重播。模型測試使用本機替身，驗證逐路徑授權、版本綁定、無效引用與模型失敗。
 
 包含背景判讀的公開 A–H 局部驗收與量測指令見 [BH-10 fixtures](../../fixtures/bh-10/README.md)。

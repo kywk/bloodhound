@@ -1,20 +1,22 @@
 """Replay the manually annotated BH-01 fixtures through extraction and analysis."""
 
 import json
+import os
 import unittest
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
-from dogstack.snapshot import build_snapshot
+from dogstack.store import import_snapshot, promote_snapshot
 
-from bloodhound.analysis import analyze
-from bloodhound.extractor import extract_java_snapshots
+from bloodhound.knowledge import Version, connect
+from bloodhound.snapshot import PROVENANCE, read_provenance
+from bloodhound_report.adapter import DogstackAdapter, Selection
+from dogstack_replay import ADMIN_ENV, public_database, public_snapshots
 
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures/bh-01"
-COMMIT = "a" * 40
 CATALOG = "catalog@1.0.0"
 SUMMARY = "summary@1.0.0"
 SEARCH = "search@1.0.0"
@@ -37,21 +39,17 @@ def path_of(row):
     ]
 
 
+@unittest.skipUnless(os.environ.get(ADMIN_ENV), f"請設定 {ADMIN_ENV}")
 class FixtureAnalysisTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.case_e = read_fixture("case-e.json")
         cls.change = cls.case_e["change"]
-        ids = [
-            CATALOG, SUMMARY, SEARCH, TITLE, DYNAMIC, ENTRY, RELAY, CALLBACK,
-            SDK_TITLE, "summary@2.0.0", "sdk-proxy@1.0.0",
-        ]
-        cls.snapshots = extract_java_snapshots(
-            ROOT, read_fixture("extract.json"), ids, commit=COMMIT,
-        )
+        cls.snapshots = public_snapshots()
+        cls.adapter, cls.refs, cls.ci, _, _ = cls.enterClassContext(public_database(cls.snapshots))
 
-    def scope(self, *ids):
-        return {snapshot_id: self.snapshots.get(snapshot_id) for snapshot_id in ids}
+    def analyze(self, scope, change, **options):
+        return self.adapter.analyze(Selection(scope), change, **options)
 
     def rows_by_consumer(self, report):
         rows = report["results"]
@@ -70,8 +68,8 @@ class FixtureAnalysisTests(unittest.TestCase):
         self.fail(f"Missing source evidence in {filename} for {code}")
 
     def test_a_independent_consumers_keep_alias_and_request_sink(self):
-        scope = self.scope(CATALOG, SUMMARY, SEARCH)
-        report = analyze(scope, self.change)
+        scope = (CATALOG, SUMMARY, SEARCH)
+        report = self.analyze(scope, self.change)
         self.assertEqual(report["resolution"]["status"], "resolved")
         rows = self.rows_by_consumer(report)
         self.assertEqual(set(rows), {SUMMARY, SEARCH})
@@ -97,14 +95,14 @@ class FixtureAnalysisTests(unittest.TestCase):
 
         snapshots = {snapshot["id"]: snapshot for snapshot in report["snapshots"]}
         for snapshot_id in scope:
-            self.assertEqual(snapshots[snapshot_id]["commit"], COMMIT)
+            self.assertEqual(snapshots[snapshot_id]["commit"], self.refs[snapshot_id].commit)
             self.assertEqual(
-                snapshots[snapshot_id]["content_digest"], scope[snapshot_id]["content_digest"],
+                snapshots[snapshot_id]["content_digest"], self.refs[snapshot_id].content_digest,
             )
-        self.assertEqual(report, analyze(dict(reversed(list(scope.items()))), self.change))
+        self.assertEqual(report, self.analyze(tuple(reversed(scope)), self.change))
 
     def test_b_exclusion_requires_projection_and_dynamic_key_stays_unknown(self):
-        report = analyze(self.scope(CATALOG, SUMMARY, SEARCH, TITLE, DYNAMIC), self.change)
+        report = self.analyze((CATALOG, SUMMARY, SEARCH, TITLE, DYNAMIC), self.change)
         rows = self.rows_by_consumer(report)
         self.assertEqual(
             {key: row["status"] for key, row in rows.items()},
@@ -118,7 +116,7 @@ class FixtureAnalysisTests(unittest.TestCase):
         self.assert_source(dynamic_gaps, "DynamicFieldService.java", "get(fieldName)")
 
     def test_c_nested_forwarding_and_rename_reach_two_paths_for_same_operation(self):
-        report = analyze(self.scope(CATALOG, SUMMARY, SEARCH, ENTRY, RELAY), self.change)
+        report = self.analyze((CATALOG, SUMMARY, SEARCH, ENTRY, RELAY), self.change)
         entries = [row for row in report["results"] if row["snapshot"] == ENTRY]
         self.assertEqual(len(entries), 2)
         self.assertEqual({row["operation"] for row in entries},
@@ -136,7 +134,7 @@ class FixtureAnalysisTests(unittest.TestCase):
         self.assert_source(nested["hops"][1]["evidence"], "EntryService.java", 'relay.get("item")')
 
     def test_c_callback_keeps_back_edge_and_finishes(self):
-        report = analyze(self.scope(CATALOG, SUMMARY, SEARCH, ENTRY, CALLBACK), self.change)
+        report = self.analyze((CATALOG, SUMMARY, SEARCH, ENTRY, CALLBACK), self.change)
         cycle_path = [(CALLBACK, ["item", "location"]), (ENTRY, ["item", "location"]),
                       (CALLBACK, ["item", "location"])]
         cycles = [row for row in report["results"]
@@ -158,7 +156,7 @@ class FixtureAnalysisTests(unittest.TestCase):
         }
         change = dict(self.change, field="availability", kind="add_enum_value",
                       value=example["availability"], example_response=example)
-        rows = self.rows_by_consumer(analyze(self.scope(CATALOG, SDK_TITLE), change))
+        rows = self.rows_by_consumer(self.analyze((CATALOG, SDK_TITLE), change))
         self.assertEqual(set(rows), {SDK_TITLE})
         parser = rows[SDK_TITLE]
         self.assertEqual(parser["status"], "affected")
@@ -173,9 +171,9 @@ class FixtureAnalysisTests(unittest.TestCase):
         common = [snapshot["id"] for snapshot in self.case_e["commonSnapshots"]]
         for versions in self.case_e["summarySelections"]:
             with self.subTest(versions=versions):
-                scope = self.scope(*common, *versions)
+                scope = (*common, *versions)
                 reports = [
-                    analyze(scope, self.change, model_available=available)
+                    self.analyze(scope, self.change, model_available=available)
                     for available in self.case_e["modelAvailability"]
                 ]
                 for available, report in zip(self.case_e["modelAvailability"], reports):
@@ -209,18 +207,27 @@ class FixtureAnalysisTests(unittest.TestCase):
                     )
 
     def test_projection_without_completeness_does_not_exclude(self):
-        scope = self.scope(CATALOG, TITLE)
-        limited = deepcopy(scope[TITLE])
-        del limited["content_digest"]
-        for relation in limited["relations"]:
-            if relation["kind"] == "call":
-                relation["evidence"]["parameters"].pop("response_complete")
-        scope[TITLE] = build_snapshot(limited)
-        rows = self.rows_by_consumer(analyze(scope, self.change))
+        limited = deepcopy(self.snapshots[TITLE])
+        limited["commit"] = "e" * 40
+        ids = {identifier for relation in limited["relations"] if relation["kind"] == "call"
+               for identifier in relation["evidence_ids"]}
+        for item in limited["evidence"]:
+            if item["id"] in ids:
+                provenance = read_provenance(item)
+                provenance["parameters"].pop("response_complete")
+                item["method"] = PROVENANCE + json.dumps(provenance)
+        with connect(self.ci["title"]) as connection:
+            ref = import_snapshot(connection, limited)
+            promote_snapshot(connection, ref.service, ref.commit)
+        adapter = DogstackAdapter(
+            versions={**self.adapter.versions, TITLE: Version("title", ref.commit)},
+            dsn=self.adapter.dsn, identity=self.adapter.identity,
+        )
+        rows = self.rows_by_consumer(adapter.analyze(Selection((CATALOG, TITLE)), self.change))
         self.assertEqual(rows[TITLE]["status"], "unknown")
 
     def test_depth_limit_marks_unexpanded_paths(self):
-        report = analyze(self.scope(CATALOG, SUMMARY, ENTRY, RELAY), self.change, max_depth=1)
+        report = self.analyze((CATALOG, SUMMARY, ENTRY, RELAY), self.change, max_depth=1)
         self.assertTrue(report["limits"]["truncated"])
         self.assertFalse(any(row["status"] == "affected" and row["snapshot"] == ENTRY
                              for row in report["results"]))

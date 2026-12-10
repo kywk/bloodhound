@@ -1,6 +1,7 @@
 """Replay the report entry point against a synthetic Corgi HTTP v1 transport."""
 
 from dataclasses import asdict, replace
+from datetime import UTC, datetime, timedelta
 import hashlib
 from http.client import HTTPResponse
 from io import BytesIO
@@ -11,27 +12,32 @@ import re
 from tempfile import TemporaryDirectory
 from time import time
 from types import SimpleNamespace
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from bloodhound_report.access import FileAccess, Reader, SnapshotVersion, load_tenants
-from bloodhound_report.adapter import SnapshotAdapter
+from bloodhound_report.access import FileAccess, Reader, load_tenants
+from bloodhound.knowledge import PURPOSE
+from bloodhound_report.adapter import DogstackAdapter
 from bloodhound_report.background import Background, ResultDirectory, result_metadata
-from bloodhound_report.demo import DEFAULTS, load_demo
+from bloodhound_report.demo import DEFAULTS, demo_grant, demo_versions
 from bloodhound_report.gateway import GatewayClient, GatewayError
 from bloodhound_report.investigation import Investigation
 from bloodhound_report.job_store import JobStore
 from bloodhound_report.report import Report
 from bloodhound_report.server import ReportApplication, ReportHandler
+from dogstack_replay import ADMIN_ENV, DATASET, add_consumer, database, import_snapshots, public_snapshots
 
 
 ROOT = Path(__file__).resolve().parents[1]
 GATEWAY = "https://gateway.example.invalid/corgi"
 URL_HOST = "127.0.0.1:8765"
 AGENT = "bloodhound-explain-v1"
-WORKSPACE = "qa"
+def workspace(project):
+    return f"qa-{project[-1]}"
+
+
 CATALOG, SUMMARY, NEW_SUMMARY, SEARCH = "catalog@1.0.0", "summary@1.0.0", "summary@2.0.0", "search@1.0.0"
 QUERY = {**DEFAULTS, "snapshots": f"{CATALOG}, {SUMMARY}"}
 TOKENS = {name: f"synthetic-host-{name}" for name in ("a", "b", "other", "ci")}
@@ -73,16 +79,17 @@ class SyntheticGateway:
         method = request.get_method()
         project = PROJECTS[headers["authorization"].removeprefix("Bearer ")]
         user = headers["x-gateway-user-id"]
+        current_workspace = workspace(project)
         assert url.scheme == "https" and url.netloc == "gateway.example.invalid"
         self.calls.append((method, url.path, project, user))
         if method == "GET" and url.path == "/corgi/v1/agents":
-            assert parse_qs(url.query) == {"workspace_id": [WORKSPACE]}
+            assert parse_qs(url.query) == {"workspace_id": [current_workspace]}
             return self._reply(200, {"agents": [{"id": AGENT, "name": "Synthetic Bloodhound"}]})
         if method == "POST" and url.path == "/corgi/v1/tasks":
             assert headers["content-type"] == "application/json" and not url.query
             body = json.loads(request.data)
             assert set(body) == {"workspace_id", "agent_id", "input", "idempotency_key"}
-            assert body["workspace_id"] == WORKSPACE and body["agent_id"] == AGENT
+            assert body["workspace_id"] == current_workspace and body["agent_id"] == AGENT
             self.posts.append(request.data)
             if self.reject:
                 self._error(request, 403, "policy_denied")
@@ -95,7 +102,7 @@ class SyntheticGateway:
                 task_id = f"task-{len(self.tasks) + 1}"
                 self.receipts[key] = user, body, task_id
                 self.tasks[task_id] = {
-                    "task_id": task_id, "project_id": project, "workspace_id": WORKSPACE, "user_id": user,
+                    "task_id": task_id, "project_id": project, "workspace_id": current_workspace, "user_id": user,
                     "agent_id": AGENT, "status": "queued", "capability": "bloodhound.explain",
                     "policy_version": 1, "created_at": "2026-11-30T00:00:00Z",
                     "updated_at": "2026-11-30T00:00:00Z",
@@ -123,79 +130,76 @@ class SyntheticGateway:
         raise HTTPError(request.full_url, status, code, {}, BytesIO(json.dumps(body).encode()))
 
 
+@skipUnless(os.environ.get(ADMIN_ENV), f"請設定 {ADMIN_ENV}")
 class BackgroundReplayTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        from bloodhound.analysis import analyze
-
-        cls.analyze = staticmethod(analyze)
         output_path = os.environ.get("BLOODHOUND_BH10_OUTPUT")
         cls.output = Path(output_path) if output_path else None
-        if cls.output:
-            cls.snapshots = json.loads((cls.output / "snapshots.json").read_text(encoding="utf-8"))
-        else:
-            with patch.dict(os.environ, {"BLOODHOUND_JAVA_CONFIG": ""}):
-                cls.snapshots, _ = load_demo()
+        cls.snapshots = public_snapshots()
 
     def setUp(self):
         local = ROOT / "local"
         local.mkdir(mode=0o700, exist_ok=True)
-        temporary = TemporaryDirectory(dir=self.output or local)
-        self.addCleanup(temporary.cleanup)
-        self.directory = Path(temporary.name)
+        self.directory = Path(self.enterContext(TemporaryDirectory(dir=self.output or local)))
         self.gateway = SyntheticGateway()
-        self.adapter = SnapshotAdapter(self.snapshots, self.analyze)
         self.clock = time()
         self.reader = Reader("tenant-a", "reviewer")
         self.database = self.directory / "jobs.sqlite3"
         self.results = ResultDirectory(self.directory / "results")
-
-        versions = {
-            name: asdict(SnapshotVersion.of(name, self.snapshots[name]))
-            for name in (CATALOG, SUMMARY, NEW_SUMMARY, SEARCH)
-        }
-        self.policy = {"snapshots": [
-            {**versions[CATALOG], "owner": "tenant-a", "shared_with": ["tenant-b"]},
-            {**versions[SUMMARY], "owner": "tenant-a", "shared_with": []},
-            {**versions[NEW_SUMMARY], "owner": "tenant-a", "shared_with": []},
-            {**versions[SEARCH], "owner": "tenant-b", "shared_with": []},
-        ], "readers": []}
-        for token, tenant, user, kind, scope in (
-            ("a", "tenant-a", "reviewer", "manual", (CATALOG, SUMMARY, NEW_SUMMARY)),
-            ("b", "tenant-b", "reviewer", "manual", (CATALOG, SEARCH, SUMMARY)),
-            ("other", "tenant-a", "second-reviewer", "manual", (CATALOG, SUMMARY)),
-            ("ci", "tenant-a", "ci-pending", "ci", (CATALOG, SUMMARY)),
+        self.admin, role = self.enterContext(database())
+        for dataset in (DATASET, "demo-a", "demo-b"):
+            self.admin.execute("INSERT INTO dataset VALUES (%s, 'demo-owner')", (dataset,))
+        dsns = {}
+        for suffix in ("a", "b"):
+            dsns[suffix] = add_consumer(
+                self.admin, role, consumer=f"tenant-{suffix}", project=f"test-project-{suffix}", workspace=workspace(suffix),
+            )
+            self.admin.execute("INSERT INTO dataset_reader VALUES (%s, %s, %s)",
+                               (f"demo-{suffix}", f"tenant-{suffix}", PURPOSE))
+        import_snapshots(self.admin, role, {
+            key: self.snapshots[key] for key in (CATALOG, SUMMARY, NEW_SUMMARY, SEARCH, "index@1.0.0")
+        }, datasets={"summary": "demo-a", "search": "demo-b"})
+        self.adapter = DogstackAdapter(versions=demo_versions())
+        self.policy = {"readers": []}
+        for token, tenant, user, kind in (
+            ("a", "a", "reviewer", "manual"),
+            ("b", "b", "reviewer", "manual"),
+            ("other", "a", "second-reviewer", "manual"),
+            ("ci", "a", "ci-pending", "ci"),
         ):
             self.policy["readers"].append({
-                "tenant_id": tenant, "user_id": user, "kind": kind,
+                "tenant_id": f"tenant-{tenant}", "kind": kind,
+                "grant": demo_grant(user=user, project=f"test-project-{tenant}", workspace=workspace(tenant)),
                 "token_sha256": hashlib.sha256(TOKENS[token].encode()).hexdigest(),
-                "snapshots": [versions[name] for name in scope], "grants": "synthetic-grants.json",
+                "grants": "synthetic-grants.json",
             })
         self.access_path = self.directory / "access.json"
         write_json(self.access_path, self.policy)
-        query = Investigation.from_form(QUERY)
-        original = Report(self.adapter.analyze(query.selection, query.change))
-        self.path = next(iter(original.paths.values()))
-        self.ref = next(ref for ref in self.path.evidence if ref.line == 15)
-        self.excerpt = (ROOT / self.ref.file).read_text(encoding="utf-8").splitlines()[14].strip()
-        self.grants = [{**asdict(self.ref), "excerpt": self.excerpt}]
-        write_json(self.directory / "synthetic-grants.json", self.grants)
 
         config = {
             f"tenant-{suffix}": {
-                "project_id": f"test-project-{suffix}", "workspace_id": WORKSPACE, "agent_id": AGENT,
+                "project_id": f"test-project-{suffix}", "workspace_id": workspace(suffix), "agent_id": AGENT,
                 "agent_revision": 1, "assignment_revision": 1, "skill_id": "bloodhound.explain",
                 "skill_version": "1.0.0", "ci_user_id": None, "project_key_env": f"BH10_KEY_{suffix.upper()}",
+                "dogstack_consumer": f"tenant-{suffix}", "dogstack_dsn_env": f"BH10_DSN_{suffix.upper()}",
             } for suffix in ("a", "b")
         }
         keys = dict(zip(("BH10_KEY_A", "BH10_KEY_B"), PROJECTS))
-        with patch.dict(os.environ, keys):
+        with patch.dict(os.environ, {**keys, **{f"BH10_DSN_{key.upper()}": dsn for key, dsn in dsns.items()}}):
             tenants = load_tenants(config, GATEWAY, enabled=True)
         for tenant_id, tenant in tenants.items():
             suffix = tenant_id[-1]
             key = keys[f"BH10_KEY_{suffix.upper()}"]
             tenants[tenant_id] = replace(tenant, client=GatewayClient(GATEWAY, key, opener=self.gateway))
         self.access = FileAccess(self.access_path, tenants)
+        query = Investigation.from_form(QUERY)
+        original = Report(self.adapter.analyze(query.selection, query.change, access=self.access.read(self.reader)))
+        self.path = next(iter(original.paths.values()))
+        self.ref = next(ref for ref in self.path.evidence if ref.line == 15)
+        self.excerpt = (ROOT / self.ref.file).read_text(encoding="utf-8").splitlines()[14].strip()
+        self.grants = [{**asdict(self.ref), "excerpt": self.excerpt}]
+        write_json(self.directory / "synthetic-grants.json", self.grants)
         self.restart()
 
     def restart(self, *, enabled=True):
@@ -263,7 +267,7 @@ class BackgroundReplayTests(TestCase):
     def test_f_lost_receipt_survives_restart_and_reuses_original_body(self):
         for tenant in ("tenant-a", "tenant-b"):
             client = self.access.tenants[tenant].client
-            self.assertEqual(list(client.agents("reviewer", WORKSPACE)), [AGENT])
+            self.assertEqual(list(client.agents("reviewer", workspace(tenant))), [AGENT])
         report_id, path_id, initial = self.report({**QUERY, "detail": "僅固定分析保留的合成備註"})
         self.assertIn("SummaryService.java", initial)
         self.enqueue(report_id, path_id, field="title", user_id="spoofed", evidence_id="e-forged")
@@ -334,7 +338,7 @@ class BackgroundReplayTests(TestCase):
             current = self.access.tenants[tenant]
             with self.assertRaises(GatewayError) as error:
                 current.client.task(username, old.task_id, project_id=current.binding.project_id,
-                                    workspace_id=WORKSPACE, agent_id=AGENT)
+                                    workspace_id=workspace(tenant), agent_id=AGENT)
             self.assertEqual(error.exception.status, 404)
 
         self.successful(old)
@@ -355,10 +359,8 @@ class BackgroundReplayTests(TestCase):
         self.assertIn("SummaryService.java", after_excerpt)
         self.assertIn("目前無權查看此判讀", after_excerpt)
         self.assertNotIn(EXPLANATION, after_excerpt)
-        self.policy["readers"][0]["snapshots"] = [
-            version for version in self.policy["readers"][0]["snapshots"] if version["id"] != SUMMARY
-        ]
-        write_json(self.access_path, self.policy)
+        self.admin.execute("DELETE FROM dataset_reader WHERE dataset_id='demo-a' AND consumer_id='tenant-a'")
+        self.assertEqual(self.request("/report", form=QUERY)[0], 400)
         revoked, _, body = self.request(f"/reports/{report_id}")
         self.assertNotIn("SummaryService.java", body)
         self.record("G", {
@@ -423,6 +425,21 @@ class BackgroundReplayTests(TestCase):
             "additional_posts": len(self.gateway.posts) - prior_posts, "citations": evidence + self.cite(ci),
         })
 
+    def test_current_grant_and_dataset_are_required(self):
+        query = Investigation.from_form(QUERY)
+        access = self.access.read(self.reader)
+        switch = replace(access, dsn=self.access.tenants["tenant-b"].dsn)
+        from bloodhound.knowledge import KnowledgeUnavailable
+        with self.assertRaises(KnowledgeUnavailable) as foreign:
+            self.adapter.analyze(query.selection, query.change, access=switch)
+        missing = Investigation.from_form({**QUERY, "snapshots": f"{CATALOG}, missing"})
+        with self.assertRaises(KnowledgeUnavailable) as absent:
+            self.adapter.analyze(missing.selection, missing.change, access=access)
+        self.assertEqual(str(foreign.exception), str(absent.exception))
+        self.policy["readers"][0]["grant"]["expires_at"] = (datetime.now(UTC) - timedelta(seconds=1)).isoformat()
+        write_json(self.access_path, self.policy)
+        self.assertEqual(self.request("/report", form=QUERY)[0], 401)
+
     def test_task_scope_and_result_envelope_and_citations_must_match(self):
         report_id, path_id, _ = self.report()
         self.enqueue(report_id, path_id)
@@ -434,7 +451,7 @@ class BackgroundReplayTests(TestCase):
         self.advance()
         self.assertEqual(self.store.jobs(report_id)[0].reason, "task_scope_mismatch")
         self.assertNotIn(EXPLANATION, self.request(f"/reports/{report_id}")[2])
-        task["workspace_id"] = WORKSPACE
+        task["workspace_id"] = workspace("a")
         del task["agent_id"]  # Historical Corgi v1 status can omit this field.
         self.advance()
         self.assertIn(EXPLANATION, self.request(f"/reports/{report_id}")[2])

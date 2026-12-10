@@ -1,18 +1,26 @@
 """Public synthetic checks for BH-04 and BH-06."""
 
 from copy import deepcopy
+from datetime import UTC, datetime
+import json
+import os
 from http import HTTPStatus
 import re
 import sys
 import unittest
 
-from bloodhound_report.adapter import DeploymentScope, SnapshotAdapter
-from bloodhound_report.demo import DEFAULTS, load_demo
+from dogstack.store import import_snapshot, promote_snapshot
+
+from bloodhound.knowledge import Version, connect
+from bloodhound.snapshot import PROVENANCE, read_provenance
+from bloodhound_report.adapter import DogstackAdapter
+from bloodhound_report.demo import DEFAULTS
 from bloodhound_report.evidence import ExcerptGrants
 from bloodhound_report.explanation import CommandModel
 from bloodhound_report.investigation import Investigation
 from bloodhound_report.report import Report
 from bloodhound_report.server import ReportApplication
+from dogstack_replay import ADMIN_ENV, public_database, public_deployments, public_snapshots
 
 
 PROVIDER = "catalog@1.0.0"
@@ -189,25 +197,17 @@ class EvidenceBoundaryTests(unittest.TestCase):
         self.assertEqual(path["field"], ["items", None, "a.b", ""])
 
 
+@unittest.skipUnless(os.environ.get(ADMIN_ENV), f"請設定 {ADMIN_ENV}")
 class PublicReplayTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        try:
-            from bloodhound.analysis import analyze
-            from dogstack.snapshot import build_snapshot
-        except ModuleNotFoundError as error:
-            if error.name not in {"bloodhound", "bloodhound.analysis", "dogstack", "dogstack.snapshot"}:
-                raise
-            raise unittest.SkipTest("需要在 PYTHONPATH 加入 Bloodhound 擷取與 Dogstack 契約。") from error
-        cls.engine = staticmethod(analyze)
-        cls.build_snapshot = staticmethod(build_snapshot)
-        cls.snapshots, cls.deployments = load_demo()
+        cls.snapshots = public_snapshots()
+        cls.adapter, _, cls.ci, cls.admin, cls.role = cls.enterClassContext(public_database(cls.snapshots))
 
     def analyze(self, **overrides):
         fields = {**DEFAULTS, **overrides}
         query = Investigation.from_form(fields)
-        adapter = SnapshotAdapter(self.snapshots, self.engine, self.deployments)
-        return Report(adapter.analyze(query.selection, query.change))
+        return Report(self.adapter.analyze(query.selection, query.change))
 
     def test_a_and_b_keep_independent_consumers_and_evidence(self):
         first = self.analyze(snapshots=f"{PROVIDER}, {SUMMARY}, {SEARCH}")
@@ -217,7 +217,7 @@ class PublicReplayTests(unittest.TestCase):
             self.assertTrue(path.evidence[0].versioned)
         report = self.analyze()
         self.assertEqual(report.counts, {"affected": 2, "excluded": 1, "unknown": 1})
-        _, html = ReportApplication(SnapshotAdapter(self.snapshots, self.engine)).submit(DEFAULTS)
+        _, html = ReportApplication(self.adapter).submit(DEFAULTS)
         for expected in ("query.location", "region", "TitleService.java", "DynamicFieldService.java"):
             self.assertIn(expected, html)
 
@@ -237,7 +237,7 @@ class PublicReplayTests(unittest.TestCase):
             "field": "availability", "enum_value": "BACKORDERED",
             "example_response": '{"availability":"BACKORDERED"}',
         }
-        status, html = ReportApplication(SnapshotAdapter(self.snapshots, self.engine)).submit(fields)
+        status, html = ReportApplication(self.adapter).submit(fields)
         self.assertEqual(status, HTTPStatus.OK)
         for expected in ("嚴格解析", "IllegalArgumentException", "重播輸入", "StrictCatalogSdk.java"):
             self.assertIn(expected, html)
@@ -254,14 +254,11 @@ class PublicReplayTests(unittest.TestCase):
         self.assertEqual(parallel.counts, {"affected": 1, "excluded": 1, "unknown": 2})
 
     def test_overlapping_deployments_retain_both_versions(self):
-        ranges = tuple(
-            DeploymentScope.from_json({
-                "environment": "demo", "from": "2026-11-30T14:00:00+08:00",
-                "until": "2026-11-30T18:00:00+08:00", "snapshots": [PROVIDER, version],
-            })
-            for version in (SUMMARY, "summary@2.0.0")
+        public_deployments(
+            self.admin, self.role, environment="demo",
+            start=datetime(2026, 11, 30, 6, tzinfo=UTC), end=datetime(2026, 11, 30, 10, tzinfo=UTC),
         )
-        app = ReportApplication(SnapshotAdapter(self.snapshots, self.engine, ranges))
+        app = ReportApplication(self.adapter)
         fields = {**DEFAULTS, "scope": "deployment", "environment": "demo"}
         code, html = app.submit({**fields, "at": "2026-11-30T16:00:00+08:00"})
         self.assertEqual(code, HTTPStatus.OK)
@@ -272,18 +269,26 @@ class PublicReplayTests(unittest.TestCase):
 
     def test_operator_selects_ambiguous_name_and_protocol_is_respected(self):
         catalog = deepcopy(self.snapshots[PROVIDER])
-        catalog.pop("content_digest")
-        v2 = {**catalog["operations"][0], "id": "catalog.item-v2", "version": "v2"}
-        catalog["operations"].append(v2)
-        unrelated = {
-            "id": DEFAULTS["operation"], "provider": "catalog", "protocol": "grpc",
-            "version": "v1", "name": "Fetch", "inputs": [], "outputs": [],
-        }
-        catalog["operations"].append(unrelated)
-        app = ReportApplication(SnapshotAdapter(
-            {**self.snapshots, PROVIDER: self.build_snapshot(catalog)}, self.engine,
+        catalog["commit"] = "d" * 40
+        operation = next(item for item in catalog["entities"] if item["kind"] == "operation")
+        source = next(item for item in catalog["evidence"] if item["id"] in operation["evidence_ids"])
+        metadata = read_provenance(source)
+        metadata["operation"]["name"] = "Find item"
+        source["method"] = PROVENANCE + json.dumps(metadata)
+        metadata["operation"].update(alias="catalog.item-v2", version="v2")
+        catalog["evidence"].append({**source, "id": "v2-op", "method": PROVENANCE + json.dumps(metadata)})
+        catalog["entities"].append({
+            **operation, "id": "catalog:GET /catalog/v2/items/{itemId}", "route": "/catalog/v2/items/{itemId}",
+            "evidence_ids": ["v2-op"],
+        })
+        with connect(self.ci["catalog"]) as connection:
+            ref = import_snapshot(connection, catalog)
+            promote_snapshot(connection, ref.service, ref.commit)
+        app = ReportApplication(DogstackAdapter(
+            versions={**self.adapter.versions, PROVIDER: Version("catalog", ref.commit)},
+            dsn=self.adapter.dsn, identity=self.adapter.identity,
         ))
-        code, html = app.submit({**DEFAULTS, "version": ""})
+        code, html = app.submit({**DEFAULTS, "version": "", "operation": "Find item"})
         self.assertEqual(code, HTTPStatus.OK)
         self.assertIn("請選擇操作", html)
         self.assertIn('name="operation" value="catalog.item-v2"', html)

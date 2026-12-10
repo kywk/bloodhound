@@ -55,9 +55,10 @@ def _entity(kind, identifier, title, keywords, audiences, evidence_ids, **attrib
 
 
 class _Snapshot:
-    def __init__(self, extraction, service, audiences):
+    def __init__(self, extraction, service, repo, audiences):
         self.extraction = extraction
         self.service = service
+        self.repo = repo
         self.audiences = audiences
         self.entities = {}
         self.evidence = {}
@@ -98,7 +99,8 @@ class _Snapshot:
         identifier = operation_id(operation)
         audiences = operation.get("audiences", self.audiences)
         source = self.add_evidence(location.evidence(), operation={
-            "alias": alias, **({"version": operation["version"]} if "version" in operation else {}),
+            "alias": alias, "repo": self.repo,
+            **{key: operation[key] for key in ("version", "name") if key in operation},
         })
         if identifier in self.entities:
             raise ValueError(f"同一快照含重複的操作 {identifier}")
@@ -185,7 +187,7 @@ class _Snapshot:
 
 
 def build_snapshot(extraction, *, service, repo, commit, config_digest, audiences):
-    builder = _Snapshot(extraction, service, audiences)
+    builder = _Snapshot(extraction, service, repo, audiences)
     for alias, location in sorted(extraction.locations.items()):
         builder.add_operation(alias, location)
     for _, relation in sorted(extraction.relations.items()):

@@ -1,7 +1,5 @@
 # Bloodhound 架構
 
-> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
-
 最小查詢單位是一個已指定版本的操作與欄位。服務層級的呼叫關係用來定位候選，欄位的來源與用途決定是否沿著該消費端對外提供的操作繼續追查。
 
 ```mermaid
@@ -37,6 +35,6 @@ flowchart LR
 
 走訪狀態以快照、操作、欄位路徑、方向與變更條件辨識。相同狀態只展開一次，仍保留所有進入邊以重建分支。先對呼叫端做證據可見性過濾，檢索與報告均受該範圍限制。
 
-目前可用 CLI 或 Python API 擷取 Java 證據並分析明確選定的 Dogstack v1 快照。 [操作指南](../guides/cli.md)
+擷取器輸出 Dogstack v2 快照，由 CI 匯入 PostgreSQL。CLI 與網站透過 Python client 選定版本並讀取關聯。分析器在同一份查詢結果上逐跳判定。 [操作指南](../guides/cli.md)
 
-站點啟動時由設定載入 Project、Workspace、Agent 與 skill 版本。租戶快照讀權取自知識擁有者的共讀清單和原使用者當下的版本授權。報告取用節錄時還須核對來源檔、行號或符號。部署介面及待驗收項目見[背景判讀指南](../guides/gateway.md)。
+站點啟動時由設定載入 Project、Workspace、Agent 與 skill 版本。Corgi 工具授權建立原使用者的讀者身分。Dogstack 在每次查詢依消費系統、用途、資料集及受眾重驗，已儲存報告也依固定 commit 與證據參照重驗。報告取用節錄時還須核對來源檔、行號或符號。部署介面及待驗收項目見[背景判讀指南](../guides/gateway.md)。

@@ -7,8 +7,12 @@ import re
 import sqlite3
 from urllib.parse import parse_qsl, urlsplit
 
+from psycopg import Error as StoreError
+
+from bloodhound.knowledge import KnowledgeUnavailable
+
 from .access import FileAccess, Reader
-from .adapter import AnalysisAdapter, InvestigationError, SnapshotAdapter
+from .adapter import AnalysisAdapter, InvestigationError
 from .background import Background
 from .evidence import ExcerptGrants
 from .explanation import Model, explain
@@ -39,7 +43,7 @@ class ReportApplication:
         defaults: dict[str, str] | None = None,
         demo: bool = False,
     ):
-        if access is not None and (not isinstance(adapter, SnapshotAdapter) or grants is not None or model is not None):
+        if access is not None and (grants is not None or model is not None):
             raise ValueError("站點模式須使用逐讀者快照與節錄授權。")
         if background is not None and background.access is not access:
             raise ValueError("背景送件須使用與報告相同的讀者授權。")
@@ -65,13 +69,12 @@ class ReportApplication:
             if access is None:
                 return HTTPStatus.UNAUTHORIZED, self.render(self.defaults, error="請重新登入。")
         try:
-            if access is not None:
-                adapter = adapter.restrict(access.snapshots)
             investigation = Investigation.from_form(fields)
-            report = Report(adapter.analyze(investigation.selection, investigation.change))
-        except InvestigationError as error:
+            options = {"access": access} if access is not None else {}
+            report = Report(adapter.analyze(investigation.selection, investigation.change, **options))
+        except (InvestigationError, KnowledgeUnavailable) as error:
             return HTTPStatus.BAD_REQUEST, self.render(fields, error=str(error))
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, StoreError):
             return HTTPStatus.BAD_GATEWAY, self.render(
                 fields, error="無法讀取查詢引擎的報告。請確認快照及引擎版本。",
             )

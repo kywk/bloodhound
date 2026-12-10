@@ -1,12 +1,16 @@
 """Additional Java syntax and evidence beyond the BH-01 replay sources."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
 
 from dogstack.snapshot import validate_snapshot
 
-from bloodhound.analysis import analyze
+from bloodhound.knowledge import Version, reader_from_grant
+from bloodhound_report.adapter import DogstackAdapter, Selection
+from bloodhound_report.demo import demo_grant
+from dogstack_replay import ADMIN_ENV, CONSUMER, DATASET, add_consumer, database, import_snapshots
 from bloodhound.extractor import extract_java_snapshots
 
 
@@ -98,6 +102,7 @@ def operation(name, route, outputs, *, inputs=()):
             "inputs": [list(path) for path in inputs], "outputs": [list(path) for path in outputs]}
 
 
+@unittest.skipUnless(os.environ.get(ADMIN_ENV), f"請設定 {ADMIN_ENV}")
 class JavaExtractorTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -124,7 +129,7 @@ class JavaExtractorTests(unittest.TestCase):
             profiles["lookup"]["handlers"]["lookup"]["parameters"] = {"scope": ["query", "scope"]}
             profiles["observer"]["handlers"]["observer"]["parameters"] = {"id": ["path", "id"]}
             config = {
-                "repo": "example/synthetic-evidence", "sources": ["."], "operations": ops, "snapshots": profiles,
+                "repo": "example/synthetic-evidence", "audiences": ["staff"], "sources": ["."], "operations": ops, "snapshots": profiles,
                 "http_clients": {
                     f"{class_name}.Client#get(java.lang.String)": {"method": "GET", "response": "decoded_map"},
                     f"{class_name}.TypedClient#get(java.lang.String)": {"method": "GET", "response": "decoded_record"},
@@ -132,9 +137,18 @@ class JavaExtractorTests(unittest.TestCase):
             }
             cls.snapshots = extract_java_snapshots(root, config, profiles, commit="b" * 40)
 
+        admin, role = cls.enterClassContext(database())
+        admin.execute("INSERT INTO dataset VALUES (%s, 'demo-owner')", (DATASET,))
+        dsn = add_consumer(admin, role)
+        import_snapshots(admin, role, cls.snapshots)
+        cls.adapter = DogstackAdapter(
+            versions={handle: Version(item["service"], item["commit"]) for handle, item in cls.snapshots.items()},
+            dsn=dsn, identity=reader_from_grant(demo_grant(), CONSUMER),
+        )
+
     def analyze(self, consumer):
         validate_snapshot(self.snapshots[consumer])
-        return analyze({name: self.snapshots[name] for name in ("catalog", consumer)}, {
+        return self.adapter.analyze(Selection(("catalog", consumer)), {
             "providerSnapshot": "catalog", "operation": "catalog", "direction": "response",
             "field": "location", "kind": "remove",
         })
@@ -183,8 +197,8 @@ class JavaExtractorTests(unittest.TestCase):
                 self.assertEqual({gap["kind"] for gap in report["coverage_gaps"]}, {reason})
 
     def test_derived_request_tracks_receiver_but_does_not_join_independent_caller(self):
-        scope = {key: self.snapshots[key] for key in ("catalog", "builder", "lookup", "observer")}
-        report = analyze(scope, {"providerSnapshot": "catalog", "operation": "catalog", "direction": "response",
+        scope = Selection(("catalog", "builder", "lookup", "observer"))
+        report = self.adapter.analyze(scope, {"providerSnapshot": "catalog", "operation": "catalog", "direction": "response",
                                  "field": "location", "kind": "remove"})
         receiver, = [row for row in report["results"] if row["snapshot"] == "lookup"]
         self.assertEqual(receiver["hops"][-1]["to"]["path"], ["selected"])
@@ -193,10 +207,10 @@ class JavaExtractorTests(unittest.TestCase):
 
         change = {"providerSnapshot": "lookup", "operation": "lookup", "direction": "request",
                   "field": ["query", "scope"], "kind": "remove"}
-        rows = analyze(scope, change)["results"]
+        rows = self.adapter.analyze(scope, change)["results"]
         self.assertEqual({row["snapshot"] for row in rows if row["status"] == "affected"},
                          {"builder", "lookup", "observer"})
-        widening = analyze(scope, dict(change, kind="add_enum_value", value="extra"))["results"]
+        widening = self.adapter.analyze(scope, dict(change, kind="add_enum_value", value="extra"))["results"]
         self.assertEqual({row["status"] for row in widening}, {"unknown"})
 
 

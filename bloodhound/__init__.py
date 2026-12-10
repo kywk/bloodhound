@@ -1,1 +1,1 @@
-"""Java source evidence and deterministic impact analysis for Dogstack v1."""
+"""Java source evidence and deterministic impact analysis for Dogstack."""

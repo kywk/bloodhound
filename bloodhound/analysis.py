@@ -1,11 +1,11 @@
-"""Follow field evidence in a selected set of Dogstack v1 snapshots."""
+"""Follow field evidence in Dogstack's authorized version scope."""
 
 from collections import defaultdict, deque
 from collections.abc import Mapping
 from dataclasses import dataclass
 import json
 
-from dogstack.snapshot import validate_snapshot
+from .knowledge import Knowledge
 
 
 _IDENTITY_FIELDS = ("provider", "protocol", "version", "method", "route", "name")
@@ -20,6 +20,8 @@ def _key(item):
 
 
 def _identity(operation):
+    if operation.get("canonical_id"):
+        return operation["canonical_id"]
     return tuple(operation.get(field) for field in _IDENTITY_FIELDS)
 
 
@@ -123,17 +125,17 @@ class _Index:
         self.gaps = []
         self.gaps_by_snapshot = defaultdict(list)
         for handle, snapshot in sorted(snapshots.items()):
-            if snapshot is None:
-                self.snapshots.append({"id": handle, "indexed": False})
+            if snapshot is None or snapshot.get("indexed") is False:
+                self.snapshots.append({"id": handle, "indexed": False, **(snapshot or {})})
                 self._add_gap({
                     "snapshot": handle, "kind": "unindexed_snapshot",
                     "reason": "所選服務版本尚無可用的證據快照",
                 })
                 continue
-            validate_snapshot(snapshot)
             self.snapshots.append({
                 "id": handle, "indexed": True,
-                **{name: snapshot[name] for name in ("service", "repo", "commit", "content_digest")},
+                **{name: snapshot[name] for name in ("service", "repo", "commit", "content_digest", "authorization")
+                   if name in snapshot},
             })
             operations = {operation["id"]: operation for operation in snapshot["operations"]}
             self.operations[handle] = operations
@@ -642,12 +644,13 @@ def _resolve(index, change):
     owned = [
         op for op in index.operations[provider].values()
         if (provider, op["id"]) in index.owners[_identity(op)]
+        and ("protocol" not in change or op["protocol"] == change["protocol"])
         and ("version" not in change or change["version"] == op.get("version"))
     ]
     # A wire label can match multiple API versions. An ID selects one operation.
-    candidates = [op for op in owned if op["id"] == selector]
+    candidates = [op for op in owned if selector in (op["id"], op.get("canonical_id"))]
     if not candidates:
-        candidates = [op for op in owned if _label(op) == selector]
+        candidates = [op for op in owned if selector in (_label(op), op.get("name"))]
     if len(candidates) == 1:
         return {"status": "resolved", "operation": candidates[0]}
     if candidates:
@@ -656,14 +659,32 @@ def _resolve(index, change):
 
 
 def analyze(
-    snapshots: Mapping[str, dict | None],
+    connection,
+    reader,
+    scope,
     change: dict,
     *,
     model_available: bool = False,
     max_depth: int = 16,
     max_paths: int = 1000,
 ) -> dict:
-    """Analyze already authorized snapshots and return a deterministic JSON report."""
+    """Read the selected versions as the original reader and analyze their field flows."""
+    knowledge = Knowledge.load(connection, reader, scope)
+    return analyze_knowledge(
+        knowledge, change, model_available=model_available, max_depth=max_depth, max_paths=max_paths,
+    )
+
+
+def analyze_knowledge(
+    knowledge: Knowledge,
+    change: dict,
+    *,
+    model_available: bool = False,
+    max_depth: int = 16,
+    max_paths: int = 1000,
+) -> dict:
+    """Apply deterministic traversal to a single authorized query result."""
+    snapshots = knowledge.snapshots
     if not isinstance(snapshots, Mapping) or any(
         not isinstance(handle, str) or not handle for handle in snapshots
     ):
@@ -695,6 +716,10 @@ def analyze(
 
     index = _Index(snapshots)
     resolution = _resolve(index, change)
+    if "operation" in resolution:
+        resolution["operation"] = _public_operation(resolution["operation"])
+    if "candidates" in resolution:
+        resolution["candidates"] = [_public_operation(op) for op in resolution["candidates"]]
     report = {
         "change": dict(change), "resolution": resolution, "snapshots": index.snapshots,
         "model": {"available": model_available}, "coverage_gaps": index.gaps, "results": [],
@@ -744,6 +769,10 @@ def analyze(
         row["reason"] == "path_limit", row["snapshot"], row["operation"] or "",
     ))
     return report
+
+
+def _public_operation(operation):
+    return {key: value for key, value in operation.items() if key != "types"}
 
 
 def _append(report, row, max_paths):

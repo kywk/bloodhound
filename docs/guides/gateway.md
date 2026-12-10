@@ -1,17 +1,14 @@
 # Corgi 背景判讀
 
-> 註：本文件中 Dogstack v1 快照（DS-01 契約）、`SnapshotIndex` 與直接讀快照 JSON 的描述，將被 Dogstack ADR 0001（`~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md`）取代；改寫計畫見 [P3](../tracking/tasks.md#配合-dogstack-重建p3)。
-
 報告後端依 Corgi HTTP v1 的消費端契約送件。讀者先取得固定報告，再在指定路徑按「產生 AI 判讀」。送件後可用同一報告網址查看進度及結果，伺服器重啟後仍可繼續追蹤。
 
 ## 站點設定
 
-將設定、授權、快照、SQLite 資料庫及宿主結果存放於部署端私有目錄。本機試點放在儲存庫的 `local/` 或 `.local/`。用下列方式啟動，`--deployments` 可照[網站指南](web-report.md)另行配置。
+將設定、授權、快照、SQLite 資料庫及宿主結果存放於部署端私有目錄。本機試點放在儲存庫的 `local/` 或 `.local/`。用下列方式啟動。部署版本由 Dogstack 的部署紀錄選定。
 
 ```sh
-export PYTHONPATH="$DOGSTACK_CHECKOUT${PYTHONPATH:+:$PYTHONPATH}"
-python3 -B -m bloodhound_report --scope local/site/scope.json \
-  --background-config local/site/background.json
+export PYTHONPATH="$HOME/workspace/dogstack${PYTHONPATH:+:$PYTHONPATH}"
+python3 -B -m bloodhound_report --background-config local/site/background.json
 ```
 
 `background.json` 的檔案路徑以設定檔所在目錄為基準。範例中的身分與網域均為合成值。Gateway URL 可含部署前綴，路徑中的 `/v1` 由客戶端加上。Project key 由個別的環境變數交給後端。
@@ -24,11 +21,14 @@ python3 -B -m bloodhound_report --scope local/site/scope.json \
   "database": "jobs.sqlite3",
   "access_file": "access.json",
   "result_directory": "results",
+  "services": ["catalog", "summary", "search"],
   "tenants": {
     "tenant-a": {
       "project_id": "test-project-a",
-      "workspace_id": "qa",
+      "workspace_id": "qa-a",
       "project_key_env": "BH10_KEY_A",
+      "dogstack_consumer": "demo-bloodhound",
+      "dogstack_dsn_env": "BLOODHOUND_DSN_A",
       "agent_id": "bloodhound-explain-v1",
       "agent_revision": 1,
       "assignment_revision": 1,
@@ -40,25 +40,24 @@ python3 -B -m bloodhound_report --scope local/site/scope.json \
 }
 ```
 
-站點反向代理驗證登入後，清除用戶端送來的授權標頭，注入對應讀者的站點 Bearer，並隔離 Bloodhound 的迴路後端。站點 Bearer 對應 `access.json` 的 SHA-256 記錄。Gateway 請求使用 Project key 與站點已驗證的 `user_id`。站點手動登入來源、讀者 ID 的穩定對應及 Bearer 輪替由部署方核對。將 `enabled` 設為 `false` 可停用送件與 AI 顯示，既有網址仍可依目前讀權查看固定報告。
+站點宿主先驗證 Corgi bearer 與工具授權。反向代理清除用戶端送來的授權標頭，注入對應讀者的站點 Bearer，並隔離 Bloodhound 的迴路後端。站點 Bearer 對應 `access.json` 的 SHA-256 記錄。Gateway 請求使用 Project key 與站點已驗證的 `user_id`。站點手動登入來源、讀者 ID 的穩定對應及 Bearer 輪替由部署方核對。將 `enabled` 設為 `false` 可停用送件與 AI 顯示，既有網址仍可依目前讀權查看固定報告。
 
-### 快照與讀者權限
+### 資料集與讀者權限
 
 `access.json` 由站點原子替換，送件、查詢與呈現會讀取目前版本。
 
 | 欄位 | 內容 |
 |---|---|
-| `snapshots` | 陣列。每筆填 `id`、`commit`、`content_digest`、`owner` 租戶及獲准的 `shared_with` 租戶陣列。未索引快照的提交及摘要均填 `null`。 |
-| `readers` | 陣列。每筆填 `tenant_id`、`user_id`、`kind`（`manual` 或 `ci`）、`token_sha256`、`snapshots` 陣列，以及選填的 `grants` 路徑。 |
-| `readers[].snapshots` | 讀者獲准的版本，每筆填 `id`、`commit`、`content_digest`。讀者可用範圍取租戶可見版本與個人讀權的交集。 |
+| `readers` | 每筆填 `tenant_id`、`kind`（`manual` 或 `ci`）、`token_sha256`、已驗證的 `grant` 及選填的 `grants` 路徑。 |
+| `readers[].grant` | Corgi 工具授權的 `user_id`、`project`、`workspace`、`task`、`expires_at`。期限須為含時區的 ISO 8601，Project 與 Workspace 須符合站點設定。 |
 | `readers[].grants` | 相對於 `access.json` 的節錄檔，沿用[證據節錄格式](web-report.md#本機模型判讀)。模型可讀節錄須同時符合該報告選定的路徑與版本。 |
 
-公開重播使用兩個合成租戶。兩者共用同版 skill 與由擁有者核准的 `catalog@1.0.0`，快照的提交和摘要由[重播程式](../../tests/test_background.py)從 Dogstack 快照取得。
+資料集讀者須在 Dogstack 以消費系統和 `impact-analysis` 用途登記。讀取報告或處理背景工作時會重驗固定 commit 與證據參照。公開重播使用兩個合成租戶。兩者共用同版 skill 與由擁有者核准的 `catalog@1.0.0`，快照的提交和摘要由[重播程式](../../tests/test_background.py)從 Dogstack 快照取得。
 
 | 租戶 | Project / Workspace | Agent / 配置版本 | 快照 |
 |---|---|---|---|
-| `tenant-a` | `test-project-a` / `qa` | `bloodhound-explain-v1`，目錄與分配各為 1 | 共讀目錄。摘要 1.0.0、2.0.0 保留在租戶 A。 |
-| `tenant-b` | `test-project-b` / `qa` | `bloodhound-explain-v1`，目錄與分配各為 1 | 共讀目錄。搜尋 1.0.0 保留在租戶 B。 |
+| `tenant-a` | `test-project-a` / `qa-a` | `bloodhound-explain-v1`，目錄與分配各為 1 | 共讀目錄。摘要 1.0.0、2.0.0 保留在租戶 A。 |
+| `tenant-b` | `test-project-b` / `qa-b` | `bloodhound-explain-v1`，目錄與分配各為 1 | 共讀目錄。搜尋 1.0.0 保留在租戶 B。 |
 
 合成設定兩邊的 `ci_user_id` 均為 `null`。正式 CI 身分屬站點核准事項。核准前以[分析 CLI](cli.md)執行擷取與固定反查。有網站讀權的 `ci` 讀者也可查看固定分析。核准後，站點需將對應的獨立 CI 主體登記為 `kind: ci`，並在該租戶明列其 `ci_user_id`。
 
