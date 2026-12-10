@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cache
 import re
 
 from dogstack.access import ReaderIdentity
@@ -102,8 +103,19 @@ class Knowledge:
                 version = Version(version.service, candidates[0].commit)
             readers[handle] = _SnapshotReader(connection, reader, version)
 
-        nodes = {key: node for reader in readers.values() for key, node in reader.nodes.items()}
-        views = {handle: reader.materialize(nodes) for handle, reader in readers.items()}
+        versions = tuple(dict.fromkeys(item.snapshot for item in readers.values()))
+
+        @cache
+        def read_graph(service, kind, identifier):
+            return graph(
+                connection, reader, service=service, kind=kind, entity_id=identifier,
+                versions=versions, relation_kinds=_RELATIONS, direction="both",
+            )
+
+        for snapshot_reader in readers.values():
+            snapshot_reader.read(read_graph)
+        nodes = {key: node for item in readers.values() for key, node in item.nodes.items()}
+        views = {handle: item.materialize(nodes) for handle, item in readers.items()}
         return cls({**views, **pending})
 
 
@@ -115,7 +127,7 @@ def _pending(version, commit, deployment):
 
 
 def can_read(connection, reader, rows):
-    """Recheck every pinned operation used by a persisted report or job."""
+    """Recheck the pinned evidence references of a persisted report or job."""
     for row in rows:
         if not row["indexed"]:
             deployment = row["deployment"]
@@ -165,7 +177,6 @@ class _SnapshotReader:
         if len(found.hits) > 10000:
             raise ValueError("所選服務的操作超過查詢上限。")
         self.snapshot = found.hits[0].snapshot
-        operation_ids = [hit.id for hit in found.hits]
         fields = search(
             connection, reader, text=FIELD_KEYWORD, kind="schema_field",
             service=version.service, commit=self.snapshot.commit, limit=10001,
@@ -175,30 +186,28 @@ class _SnapshotReader:
         self.nodes = {}
         self.gaps = {}
         self.edges = {}
-        for kind, identifiers in (("operation", operation_ids), ("schema_field", [hit.id for hit in fields.hits])):
-            for identifier in identifiers:
-                result = graph(
-                    connection, reader, service=version.service, commit=self.snapshot.commit,
-                    kind=kind, entity_id=identifier, relation_kinds=_RELATIONS, direction="both",
-                )
-                if result.status == "no_version":
-                    raise KnowledgeUnavailable
-                for node in result.nodes:
-                    if node.entity is not None:
-                        self.nodes[_key(node.ref)] = node
-                for gap in result.coverage_gaps:
-                    if gap.snapshot == self.snapshot:
-                        self.gaps[gap.kind, gap.reason, gap.scope, tuple(item["id"] for item in gap.evidence)] = (
-                            gap.evidence[0] if gap.evidence else None
-                        )
-                for path in result.paths:
-                    for edge in path.relations:
-                        if edge.snapshot == self.snapshot:
-                            self.edges[edge.ordinal] = edge
+        self.roots = [("operation", hit.id) for hit in found.hits] + [("schema_field", hit.id) for hit in fields.hits]
+
+    def read(self, read_graph):
+        for kind, identifier in self.roots:
+            result = read_graph(self.snapshot.service, kind, identifier)
+            if not any(root.snapshot == self.snapshot for root in result.roots):
+                raise KnowledgeUnavailable
+            for node in result.nodes:
+                if node.entity is not None:
+                    self.nodes[_key(node.ref)] = node
+            for gap in result.coverage_gaps:
+                if gap.snapshot == self.snapshot:
+                    self.gaps[gap.kind, gap.reason, gap.scope, tuple(item["id"] for item in gap.evidence)] = (
+                        gap.evidence[0] if gap.evidence else None
+                    )
+            for path in result.paths:
+                for edge in path.relations:
+                    if edge.snapshot == self.snapshot:
+                        self.edges.setdefault(edge.ordinal, edge)
 
     def materialize(self, nodes):
         ops = {}
-        unselected = {}
         selected = defaultdict(list)
         related = set()
         for node in nodes.values():
@@ -207,7 +216,6 @@ class _SnapshotReader:
                 related.add(_authorization(node))
             if node.ref.kind == "operation":
                 identifier = node.ref.id
-                unselected[identifier] = node
                 if owned:
                     ops[identifier] = _operation(node)
             elif node.ref.kind == "schema_field":
@@ -223,8 +231,6 @@ class _SnapshotReader:
             if identifier not in ops:
                 node = nodes.get((ref.snapshot.service, ref.snapshot.commit, "operation", identifier))
                 if node is None:
-                    node = unselected.get(identifier)
-                if node is None:
                     return None
                 op = _operation(node, alias=identifier)
                 for field in selected[identifier]:
@@ -239,12 +245,15 @@ class _SnapshotReader:
             related.update(_authorization(nodes[_key(ref)]) for ref in (edge.source, edge.target) if _key(ref) in nodes)
             refs = {ref.id if ref.kind == "operation" else _attributes(nodes[_key(ref)])["operation_id"]: ref
                     for ref in (edge.source, edge.target) if _key(ref) in nodes}
-            for item in edge.evidence:
-                metadata = read_provenance(item)
+            evidence = [(item, read_provenance(item)) for item in edge.evidence]
+            sink_evidence = [_local_source(item, metadata) for item, metadata in evidence if metadata.get("request_sink")]
+            for item, metadata in evidence:
                 endpoints = metadata.get("relation")
                 if not endpoints:
                     continue
                 relation = {"kind": edge.kind, "evidence": _local_source(item, metadata)}
+                if sink_evidence:
+                    relation["sink_evidence"] = sink_evidence
                 for name, endpoint in endpoints.items():
                     operation = endpoint["operation"]
                     if operation not in refs:

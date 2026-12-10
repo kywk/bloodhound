@@ -48,4 +48,4 @@
 
 BH-12 與 BH-13 可平行執行。
 
-BH-11、BH-13、BH-14 的本機結果見[PostgreSQL 驗收紀錄](devlog/p3-dogstack-postgresql.md)。BH-12 已接上 Python client，跨服務歷史版本集合待 Dogstack 介面整合。
+BH-11～BH-14 的本機結果見[PostgreSQL 驗收紀錄](devlog/p3-dogstack-postgresql.md)，涵蓋跨服務歷史版本、並存快照與即時撤權。

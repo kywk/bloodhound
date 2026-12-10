@@ -1,4 +1,4 @@
-# Bloodhound 以固定 commit 的 Java 原始碼產生 Dogstack v2 快照，並從 PostgreSQL 讀取經授權的知識。執行環境使用 Python 3.12、JDK 21 及 Dogstack Python 套件。若用原始碼執行，設定 `PYTHONPATH="$HOME/workspace/dogstack"` 並在已安裝 Dogstack 相依套件的環境執行。
+# Bloodhound 以固定 commit 的 Java 原始碼產生 Dogstack v2 快照，並從 PostgreSQL 讀取經授權的知識。執行環境使用 Python 3.12、JDK 21 及支援版本集合查詢的 Dogstack Python 套件。資料庫須套用 Dogstack 的 V6 migration。若用原始碼執行，設定 `PYTHONPATH="$HOME/workspace/dogstack"` 並在已安裝 Dogstack 相依套件的環境執行。
 
 ## 擷取並匯入
 

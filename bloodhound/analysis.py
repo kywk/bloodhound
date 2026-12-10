@@ -478,10 +478,14 @@ class _Traversal:
                 request_site=state.request_site if call is None else None,
             )
         else:
-            resolved_sink = self._sink(consumer, _parameters(use).get("sink"), suffix)
+            sink_input = _parameters(use).get("sink")
+            resolved_sink = self._sink(consumer, sink_input, suffix)
             if resolved_sink:
                 sink, outbound = resolved_sink
                 supporting = [*supporting, outbound]
+            elif sink_input and "operation" not in sink_input and use.get("sink_evidence") and not suffix:
+                sink = {"operation": None, "direction": "input", "path": sink_input["path"]}
+                supporting = [*supporting, *({"evidence": source} for source in use["sink_evidence"])]
         if suffix and destination:
             operation = self.index.operations[destination.snapshot][destination.operation]
             fields = operation[_FIELDS[destination.direction]]

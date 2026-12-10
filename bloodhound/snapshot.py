@@ -64,6 +64,13 @@ class _Snapshot:
         self.evidence = {}
         self.relations = []
         self.gaps = []
+        self.sites = {
+            (
+                relation["source"]["operation"], relation["target"]["operation"],
+                relation["evidence"]["parameters"].get("call_site"),
+            ): relation["evidence"]
+            for relation in extraction.relations.values() if relation["kind"] == "call"
+        }
 
     def add_evidence(self, source, **details):
         location = {key: source[key] for key in ("file", "line", "symbol") if key in source}
@@ -133,13 +140,21 @@ class _Snapshot:
             location = dict(location, parameters={key: value for key, value in location["parameters"].items()
                                                   if key != "enum_values"})
         semantic = {"source": self.endpoint(source), "target": self.endpoint(target)}
+        sink_location = None
         if "sink" in location.get("parameters", {}):
             location = dict(location, parameters=dict(location["parameters"]))
-            sink = self.endpoint(location["parameters"]["sink"])
+            local_sink = location["parameters"]["sink"]
+            sink_location = self.sites.get((source["operation"], local_sink["operation"], local_sink.get("call_site")))
+            sink = self.endpoint(local_sink)
             location["parameters"]["sink"] = dict(sink, operation=fingerprint(sink["operation"]))
         evidence_id = self.add_evidence(location, relation=semantic)
         start, end = self.reference(source), self.reference(target)
         edge = {"kind": kind, "source": start, "target": end, "evidence_ids": [evidence_id]}
+        if sink_location is not None:
+            # The selected caller can prove the request site even if the destination
+            # is outside the selected versions. Its route stays on the native call edge.
+            source_position = {key: sink_location[key] for key in ("file", "line", "symbol") if key in sink_location}
+            edge["evidence_ids"].append(self.add_evidence(source_position, request_sink=True))
         if kind != "call":
             if start["kind"] == "operation":
                 edge["source"] = self.observation(source["operation"], target, evidence_id, location, enum_values)
