@@ -1,0 +1,245 @@
+import { $, request, button, date, directions, el, error, icon, kinds, modes, renderGaps, toast } from './ui.js';
+import { renderPaths } from './paths.js';
+
+const aiStates = {
+  off: '已停用', queued: '排隊中', running: '判讀中', ready: '判讀完成',
+  failed: '判讀失敗', uncertain: '受理狀態不明', canceled: '已取消', invalid: '結果無效',
+  restricted: '授權或設定已變更', no_evidence: '缺少可引用證據', rejected: 'Agent 已拒絕'
+};
+let currentReport, reportTag, pollTimer, reportEpoch = 0;
+
+// The submitted snapshot stays independent of the editable case and the live catalog.
+function snapshot(report) {
+  const req = report.request;
+  const changes = (req.changes || []).map((c, index) => {
+    const label = [kinds[c.kind], directions[c.direction], c.field].filter(Boolean).join(' · ');
+    const item = el('li', '', el('strong', '', '#' + (index + 1) + ' ' + label));
+    if (c.before || c.after) item.append(el('div', 'preserve', (c.before || '—') + ' → ' + (c.after || '—')));
+    if (c.example) item.append(el('div', 'hint preserve', '範例　' + c.example));
+    return item;
+  });
+  const detail = el('details', 'snapshot',
+    el('summary', '', el('b', 'mono', req.operation), el('span', 'tag', changes.length + ' 筆變更'),
+      report.ai?.status === 'off' ? el('span', 'off', 'AI 已停用') : null,
+      el('span', 'hint', req.environment, ' · ', date(report.created))),
+    el('div', 'snapshot-info',
+      el('div', '', '操作版本　', el('code', '', req.version)),
+      el('div', '', '部署時間　', req.at ? date(req.at) : '建案時'),
+      el('div', '', '報告編號　', el('code', '', report.id)),
+      Object.keys(req.versions || {}).length ? el('div', '', '固定版本　', el('code', '', JSON.stringify(req.versions))) : null,
+      el('ol', '', ...changes)));
+  $('snapshot').replaceChildren(detail);
+}
+
+function renderStats(stats) {
+  const labels = {
+    services: ['服務', 'server'], apis: ['API', 'code'], features: ['前端功能', 'screen'],
+    affected: ['有影響', 'affected'], unknown: ['待確認', 'unknown'], excluded: ['已排除', 'excluded']
+  };
+  $('stats').replaceChildren(...Object.entries(labels).map(([key, [label, image]]) =>
+    el('div', key, el('span', '', icon(image), label), el('strong', '', stats[key] ?? 0))));
+}
+
+function sourceLocation(source) {
+  return [source.file, source.line].filter(Boolean).join(':') || source.symbol || source.id;
+}
+
+function sourceButton(id, full = false) {
+  const source = evidenceById.get(id);
+  if (!source) return el('span', 'hint', '證據無法取得 · ', id);
+  const location = sourceLocation(source);
+  const link = button('source-link', full ? location : '證據 ' + id, () => showEvidence(id));
+  link.title = '查看證據 ' + id + ' · ' + location;
+  link.setAttribute('aria-label', link.title);
+  link.prepend(icon('code'));
+  return link;
+}
+
+const denied = err => [401, 403, 404, 410].includes(err.status);
+
+async function showEvidence(id) {
+  const epoch = reportEpoch;
+  const reportID = currentReport.id;
+  const controller = new AbortController();
+  const dialog = $('evidence');
+  dialog.addEventListener('close', () => {
+    controller.abort();
+    $('source').replaceChildren();
+  }, { once: true });
+  $('source').textContent = '正在核對證據讀權…';
+  dialog.showModal();
+  try {
+    const { data } = await request('reports/' + encodeURIComponent(reportID),
+      { etag: reportTag, signal: controller.signal });
+    if (epoch !== reportEpoch || controller.signal.aborted || !dialog.open) return;
+    // A 304 is issued only after the server rechecks all pinned evidence.
+    const source = data ? data.evidence.find(item => item.id === id) : evidenceById.get(id);
+    if (!source) {
+      unavailable(reportID, '證據已無法取得');
+      return;
+    }
+    $('source').replaceChildren(
+      el('div', 'eyebrow', '證據 ', id, ' · ', source.service, ' · ', source.version),
+      el('strong', 'mono', sourceLocation(source)),
+      el('div', 'hint mono', source.symbol),
+      el('pre', '', el('code', '', source.excerpt || '此證據未提供程式碼節錄。')));
+  } catch (err) {
+    if (epoch !== reportEpoch || controller.signal.aborted) return;
+    if (denied(err)) unavailable(reportID, err.message);
+    else $('source').textContent = '證據讀權核對失敗，請關閉後重試。';
+  }
+}
+
+function renderAI(report) {
+  const ai = report.ai || { status: 'off' };
+  const waiting = ['queued', 'running'].includes(ai.status);
+  const box = $('ai');
+  const header = el('div', 'row', el('h2', '', icon('ai'), 'AI 判讀'),
+    el('span', 'hint', report.request.mode === 'off' ? '' : modes[report.request.mode]),
+    el('span', waiting ? 'tag loading' : 'tag', aiStates[ai.status] || '未知狀態'));
+  box.replaceChildren(header);
+  box.classList.toggle('inactive', ai.status === 'off');
+  if (ai.status === 'off') return;
+  if (waiting) {
+    box.append(el('p', 'hint', '背景判讀中，結果將自動更新。可用報告連結稍後查看。'));
+    return;
+  }
+  if (ai.explanation) box.append(el('p', 'preserve', ai.explanation));
+  if (ai.status !== 'ready') {
+    box.append(el('p', 'hint', '未取得有效判讀，以下路徑仍保留原始判定。'));
+    return;
+  }
+  if (ai.verification?.length) {
+    box.append(el('strong', '', '驗證建議'), el('ol', '', ...ai.verification.map(s => el('li', '', s))));
+  }
+  if (ai.evidenceIds?.length) {
+    box.append(el('div', 'citations', ...ai.evidenceIds.map(id => sourceButton(id))));
+  }
+}
+
+function stopPolling() {
+  clearTimeout(pollTimer);
+  error('poll-error');
+  return ++reportEpoch;
+}
+
+const evidenceById = new Map();
+
+function schedulePoll(epoch, delay = 2500) {
+  if (!['queued', 'running'].includes(currentReport?.ai?.status)) return;
+  const id = currentReport.id;
+  pollTimer = setTimeout(async () => {
+    try {
+      const { data, etag } = await request('reports/' + encodeURIComponent(id), { etag: reportTag });
+      if (epoch !== reportEpoch) return;
+      error('poll-error');
+      if (!data) {
+        schedulePoll(epoch, Math.min(10000, delay * 2));
+        return;
+      }
+      reportTag = etag;
+      // Updated access can change the visible subset of an otherwise fixed report.
+      if (['paths', 'gaps', 'stats', 'evidence'].some(key =>
+        JSON.stringify(currentReport[key]) !== JSON.stringify(data[key]))) {
+        displayReport(data, epoch, etag);
+        return;
+      }
+      currentReport = data;
+      renderAI(data);
+      schedulePoll(epoch);
+    } catch (err) {
+      if (epoch !== reportEpoch) return;
+      if (denied(err)) {
+        unavailable(id, err.message);
+        return;
+      }
+      error('poll-error', '暫時無法更新判讀，稍後會自動重試。' + err.message);
+      schedulePoll(epoch, Math.min(30000, delay * 2));
+    }
+  }, delay);
+}
+
+function clearReport() {
+  if ($('evidence').open) $('evidence').close();
+  evidenceById.clear();
+  currentReport = null;
+  reportTag = null;
+  $('copy').hidden = $('report').hidden = true;
+  for (const id of ['snapshot', 'stats', 'gaps', 'ai', 'path-browser', 'source']) $(id).replaceChildren();
+  error('report-error');
+}
+
+function unavailable(id, message) {
+  stopPolling();
+  clearReport();
+  $('state').textContent = '讀取失敗';
+  error('report-error', message, () => openReport(id));
+  $('report-title').scrollIntoView({ block: 'start' });
+}
+
+function displayReport(data, epoch, etag) {
+  clearReport();
+  reportTag = etag;
+  currentReport = data;
+  for (const item of data.evidence || []) evidenceById.set(item.id, item);
+  $('intro').hidden = true;
+  $('copy').hidden = $('report').hidden = false;
+  $('state').textContent = '分析完成';
+  snapshot(data);
+  renderStats(data.stats);
+  renderGaps($('gaps'), data.gaps);
+  renderAI(data);
+  renderPaths(data, sourceButton);
+  schedulePoll(epoch);
+}
+
+async function openReport(id) {
+  const epoch = stopPolling();
+  clearReport();
+  $('intro').hidden = !!id;
+  $('state').textContent = id ? '讀取中…' : '尚未分析';
+  if (!id) return;
+  try {
+    const { data, etag } = await request('reports/' + encodeURIComponent(id));
+    if (epoch === reportEpoch) {
+      displayReport(data, epoch, etag);
+      $('state').textContent = '已儲存報告';
+    }
+  } catch (err) {
+    if (epoch === reportEpoch) unavailable(id, err.message);
+  }
+  if (epoch === reportEpoch) $('report-title').scrollIntoView({ block: 'start' });
+}
+
+$('copy').onclick = async () => {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('已複製報告連結');
+  } catch {
+    window.prompt('複製報告連結', url);
+  }
+};
+
+export async function submitReport(body) {
+  const epoch = stopPolling();
+  error('case-error');
+  try {
+    const { data, etag } = await request('reports', { body });
+    if (epoch !== reportEpoch) return;
+    history.pushState(null, '', '/?' + new URLSearchParams({ report: data.id }));
+    displayReport(data, epoch, etag);
+    $('report-title').focus({ preventScroll: true });
+    $('report-title').scrollIntoView({ block: 'start' });
+  } catch (err) {
+    if (epoch === reportEpoch) {
+      error('case-error', err.message);
+      schedulePoll(epoch);
+    }
+  }
+}
+
+export function restoreLocation() {
+  openReport(new URLSearchParams(location.search).get('report'));
+}
+window.addEventListener('popstate', restoreLocation);

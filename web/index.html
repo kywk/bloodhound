@@ -6,7 +6,10 @@
   <meta name="color-scheme" content="light">
   <title>Bloodhound · 影響分析工作台</title>
   <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <link rel="modulepreload" href="/ui.js">
+  <link rel="modulepreload" href="/report.js">
+  <link rel="modulepreload" href="/paths.js">
+  <script src="/app.js" type="module"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -50,7 +53,7 @@
     <form id="case">
       <div class="editor">
         <div class="row heading">
-          <h1 id="case-title">變更案</h1>
+          <h1 id="case-title" tabindex="-1">變更案</h1>
           <button type="button" id="reset" class="quiet"><svg class="icon"><use href="#i-reload"/></svg>重設</button>
         </div>
         <div class="row">
@@ -70,10 +73,11 @@
           <svg class="icon"><use href="#i-down"/></svg>
         </button>
         <div class="row change-title">
-          <h2>欄位變更 <span class="count" id="change-count">0</span></h2>
+          <h2>欄位變更 <span class="count" id="change-count" aria-live="polite">0</span></h2>
           <button type="button" class="link" id="add" disabled><svg class="icon"><use href="#i-plus"/></svg>新增變更</button>
         </div>
         <div id="changes"></div>
+        <p class="hint" id="change-limit" hidden></p>
       </div>
       <div class="actions">
         <div class="row">
@@ -131,10 +135,17 @@
             </svg>
           </div>
           <div class="intro-copy">
-            <h2>追蹤欄位變更的影響範圍</h2>
-            <p>選定上游操作，填入一或多筆變更後開始分析。<br>報告會逐跳列出欄位用途、版本與原始碼證據。</p>
+            <h2>欄位變更會影響哪些服務與畫面？</h2>
+            <p>填寫變更案並按「開始分析」，即可逐跳核對欄位用途、版本和原始碼證據。</p>
           </div>
         </div>
+        <section id="examples" hidden aria-labelledby="examples-title">
+          <div class="row">
+            <h2 id="examples-title">試跑合成案例</h2>
+            <span class="hint">套用會取代目前的變更內容</span>
+          </div>
+          <div class="examples-list"></div>
+        </section>
         <h2 class="legend-title">如何閱讀判定結果</h2>
         <div class="panel legend">
           <div class="affected"><svg class="icon"><use href="#i-affected"/></svg><strong>有影響</strong><p>證據顯示變更會影響下游行為。</p></div>
@@ -144,16 +155,12 @@
       </section>
       <div id="report" hidden>
         <div id="snapshot"></div>
+        <button type="button" class="link" id="back-to-case">返回變更案 ↑</button>
         <div id="stats" class="panel"></div>
         <div id="gaps"></div>
         <section id="ai" class="panel" aria-label="AI 判讀" aria-live="polite"></section>
         <div id="poll-error" role="alert" hidden></div>
-        <div class="row path-title">
-          <h2>影響路徑</h2>
-          <button class="quiet" id="expand">全部展開</button>
-        </div>
-        <div class="filters" id="filters" role="group" aria-label="篩選判定結果"></div>
-        <div id="paths"></div>
+        <div id="path-browser"></div>
       </div>
     </div>
   </section>
@@ -177,7 +184,7 @@
     </div>
     <div class="pair">
       <label>變更前<textarea name="before" rows="1" placeholder="原規則"></textarea></label>
-      <label>變更後<textarea name="after" rows="1" placeholder="新規則"></textarea></label>
+      <label>變更後 <span class="required" hidden>必填</span><textarea name="after" rows="1" placeholder="新規則"></textarea></label>
     </div>
     <details><summary>範例 <small>選填</small></summary><textarea name="example" rows="2" aria-label="變更範例" placeholder="輸入範例值或情境"></textarea></details>
   </fieldset>
@@ -189,8 +196,17 @@
     <div class="modal-body stack">
       <label>部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
       <p class="hint">留空會使用目前部署的版本。</p>
-      <label>候選版本 JSON<textarea id="versions" rows="5" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
-      <p class="hint">以服務名稱對應一或多個版本。留空會依部署時間查詢。</p>
+      <div class="pair">
+        <label>服務名稱<input id="pin-service" list="pin-services" autocomplete="off" spellcheck="false" placeholder="輸入或選取服務"></label>
+        <label>候選版本<input id="pin-version" autocomplete="off" spellcheck="false" placeholder="版本號或完整 Git SHA"></label>
+      </div>
+      <datalist id="pin-services"></datalist>
+      <div class="row">
+        <p class="hint">同一服務可加入多個版本。</p>
+        <button type="button" class="outline" id="pin-add"><svg class="icon"><use href="#i-plus"/></svg>加入版本</button>
+      </div>
+      <label>版本清單（可直接編輯 JSON）<textarea id="versions" rows="4" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
+      <p class="hint" id="pin-summary" role="status"></p>
       <div id="scope-error" role="alert" hidden></div>
     </div>
     <div class="modal-foot"><button type="button" class="quiet" id="latest">清空條件</button><button class="primary">套用並更新目錄</button></div>
@@ -205,6 +221,7 @@
       <select id="module" aria-label="SAP 模組"></select>
     </div>
     <div id="matches" role="status" class="hint"></div>
+    <nav id="results-pages" class="page-nav" aria-label="搜尋結果分頁" hidden></nav>
     <div id="results"></div>
   </div>
 </dialog>
@@ -212,6 +229,7 @@
   <div class="modal-head"><h2 id="field-title">選取契約欄位</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="modal-body stack">
     <input id="field-query" type="search" placeholder="搜尋欄位路徑或型別" aria-label="搜尋欄位" autofocus>
+    <nav id="field-results-pages" class="page-nav" aria-label="搜尋結果分頁" hidden></nav>
     <div id="field-results"></div>
   </div>
 </dialog>

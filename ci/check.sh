@@ -13,7 +13,9 @@ if [ -n "$unformatted" ]; then
 fi
 go vet ./...
 go test -race -count=1 ./...
-node --check web/app.js
+for file in web/*.js; do
+    node --input-type=module --check < "$file"
+done
 sh fixtures/bh-01/verify.sh
 python3 -B -m unittest discover -s adapters -p 'test_*.py' -v
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v
