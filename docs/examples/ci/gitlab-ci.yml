@@ -1,0 +1,27 @@
+# Include from a trusted pipeline. Set BH_CI_DIR to a read-only tools directory.
+bloodhound-knowledge:
+  stage: test
+  allow_failure: true
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - python3 -B "$BH_CI_DIR/pipeline.py" index
+
+bloodhound-proposals:
+  stage: test
+  allow_failure: true
+  rules:
+    - if: '$BH_AI_COMMAND && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+  script:
+    - python3 -B "$BH_CI_DIR/pipeline.py" propose
+
+# Extend in the service pipeline with needs pointing at the successful deploy job.
+.bloodhound-record-deployment:
+  stage: .post
+  allow_failure: true
+  rules:
+    - if: '$CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE != "merge_request_event"'
+      when: on_success
+  script:
+    - python3 -B "$BH_CI_DIR/pipeline.py" record
