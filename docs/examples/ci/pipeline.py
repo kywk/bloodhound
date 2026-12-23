@@ -88,6 +88,9 @@ def execute(job):
     def invoke(action, dest, *extra, **env):
         run("service_index.py", framework, action, *args, "--bundle", dest, *extra, **env)
 
+    if job == "index" and flag("BH_INCIDENT_INDEX"):
+        inputs.append("--incidents")
+
     if mr and not ENV.get("BH_PREVIEW_ROOT"):
         if ENV.get("BH_PREVIEW_DSN"):
             raise ValueError("a preview reader requires BH_PREVIEW_ROOT")

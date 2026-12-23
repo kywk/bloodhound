@@ -71,7 +71,7 @@ class Pipeline(unittest.TestCase):
                            CI_COMMIT_SHA=commit, CI_PIPELINE_SOURCE="push", CI_DEFAULT_BRANCH="main",
                            CI_COMMIT_BRANCH="main", CI_COMMIT_REF_PROTECTED="true", DOGSTACK_DSN=reader,
                            DOGSTACK_SERVICE=service, BH_PROFILE=profile, BH_SERVICE_DIR="fixtures/" + fixture,
-                           BH_PRIVATE_ROOT=str(storage / "release"), BH_INCLUDE_SOURCES="1",
+                           BH_PRIVATE_ROOT=str(storage / "release"), BH_INCLUDE_SOURCES="1", BH_INCIDENT_INDEX="1",
                            BH_AI_COMMAND=str(CI / "llm_gateway.py"), BH_AI_ENDPOINT=url + "/chat/completions",
                            BH_AI_MODEL="demo", BH_AI_KEY="demo", BH_CD_DSN=reader,
                            DOGSTACK_EMBED_BASE_URL=url, DOGSTACK_EMBED_MODEL="demo", DOGSTACK_EMBED_DIMENSIONS="4",

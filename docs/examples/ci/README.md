@@ -89,7 +89,15 @@ set -- --service "$SERVICE" --repo "$REPO" --commit "$COMMIT"
 |---|---|
 | `codegraph.db` | 建置成功時產生，經 SQLite 備份與完整性檢查。依檔案及行號取原文時，仍須取得同版本且已授權的來源。 |
 | `snapshot.json` | Dogstack 已驗證的 v3 快照，含實體、關聯、證據與缺口。 |
-| `manifest.json` | 服務、repo、commit、擷取版本、索引狀態、缺口數及現有檔案的 SHA-256。 |
+| `manifest.json` | 服務、repo、commit、run、擷取版本、索引狀態、缺口數、快照內容摘要及現有檔案的 SHA-256。 |
+
+### 事發版本取證
+
+首次為服務建置前決定是否啟用 `--incidents`，GitLab 使用 `BH_INCIDENT_INDEX=1`。同版重建沿用相同設定與工具版本。若該 commit 已匯入不同快照，需使用新版本，不能覆寫已發布的內容。
+
+- Spring 設定 `max_call_depth` 或 `client_wrappers` 讓 Dogstack 產生有受眾的入口方法和呼叫證據。Java 常值拋錯以 v3 的 symbol、raises 和 error_code 表示。未授權方法不會自動取得可見受眾，無法判讀的動態值保留缺口。
+- `evidence.json` 的 incident 陣列補充例外轉換、前端錯誤、呼叫、訊息與追蹤線索。每筆以 kind、basis、evidence_id 指向快照，引用前須先從 Dogstack 取得同版證據的讀權。呼叫與傳遞線索只供查證方向。保留原始檔仍需另開 `--include-sources`。
+- `content_digest` 依 Dogstack 的排序鍵及緊密 UTF-8 JSON 計算，與檔案位元組摘要分開。新版 verify 會檢查 run 及內容摘要，移轉舊產物請以原服務版本重新建置。CI 核對匯入及正式發布回傳的版本與摘要後才更新選擇紀錄。事發調查只讀 published.json 指定的 run，沒有正式選擇時保留缺口。
 
 若專案規則允許集中保存程式碼，可在 `build` 加上 `--include-sources`，或在 GitLab 範例將 `BH_INCLUDE_SOURCES` 設為 `1`。此選項會把快照證據引用的整份 Vue、JS、TS 與 Java 檔案複製至私有 `source/`，在 `evidence.json` 列出來源及快照的 SHA-256。預設不複製。執行前確認來源可供站點核准的讀者使用，並限制產物讀權及保留期限。程式碼節錄另受轉接器設定約束。
 

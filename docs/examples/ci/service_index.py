@@ -107,14 +107,44 @@ def graph_manifest(root, output):
     return stats, {"codegraph.db": digest(database)}
 
 
-def write_bundle(snapshot, root, output, *, with_sources=False, mappings=None):
+def content_digest(snapshot):
+    data = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return "sha256:" + hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+
+def incident_index(snapshot, root):
+    # Local modules come from the trusted tools checkout, never the indexed tree.
+    from dogstack.snapshot import validate_snapshot
+    import incident_java
+    import incident_links
+
+    records = []
+    if snapshot["extractor"]["name"] == "dogstack-spring":
+        records.extend(incident_java.enrich(snapshot, root))
+    records.extend(incident_links.enrich(snapshot, root))
+    validate_snapshot(snapshot)
+    check_records(snapshot, records)
+    return records
+
+
+def check_records(snapshot, records):
+    refs = {item["id"] for item in snapshot["evidence"]}
+    require(isinstance(records, list) and all(
+        item["evidence_id"] in refs and item["kind"] and item["basis"]
+        for item in records), "unbound incident evidence")
+
+
+def write_bundle(snapshot, root, output, *, run, with_sources=False, mappings=None, incidents=False):
+    records = incident_index(snapshot, root) if incidents else []
     dump(output / "snapshot.json", snapshot)
     snapshot_sha = digest(output / "snapshot.json")
     stats, hashes = graph_manifest(root, output)
-    if with_sources or mappings:
+    if with_sources or mappings or incidents:
         extra = {"service": snapshot["service"], "commit": snapshot["commit"],
                  "snapshot_sha256": snapshot_sha,
                  "sources": include_sources(snapshot, root, output) if with_sources else {}}
+        if incidents:
+            extra["incident"] = records
         if mappings:
             reviewed = json.loads(mappings.read_bytes())
             require(all(reviewed[k] == snapshot[k] for k in ("service", "commit")),
@@ -130,6 +160,7 @@ def write_bundle(snapshot, root, output, *, with_sources=False, mappings=None):
         "service": snapshot["service"], "repo": snapshot["repo"], "commit": snapshot["commit"],
         "extractor": snapshot["extractor"], "schema_version": snapshot["schema_version"],
         "coverage_gaps": len(snapshot["coverage_gaps"]), "codegraph": stats,
+        "run": run, "content_digest": content_digest(snapshot),
         "dogstack": {"state": "complete"},
         "sha256": {"snapshot.json": snapshot_sha, **hashes},
     })
@@ -202,7 +233,8 @@ def generate(args):
         if args.job == "propose":
             propose(snapshot, args, root, analyze, output)
         else:
-            write_bundle(snapshot, root, output, with_sources=args.include_sources, mappings=args.mappings)
+            write_bundle(snapshot, root, output, run=args.bundle.name, with_sources=args.include_sources,
+                         mappings=args.mappings, incidents=args.incidents)
         output.rename(args.bundle)
 
 
@@ -226,17 +258,21 @@ def check_bundle(args):
         require(not path.is_symlink() and digest(path) == manifest["sha256"][name],
                 f"artifact mismatch: {name}")
     snapshot = args.bundle / "snapshot.json"
-    verify(json.loads(snapshot.read_bytes()), args)
+    data = json.loads(snapshot.read_bytes())
+    verify(data, args)
+    require(manifest["run"] == args.bundle.name and manifest["content_digest"] == content_digest(data),
+            "wrong run or snapshot digest")
     if "evidence.json" in files:
         extra = json.loads((args.bundle / "evidence.json").read_bytes())
         require(extra["service"] == args.service and extra["commit"] == args.commit and
                 extra["snapshot_sha256"] == manifest["sha256"]["snapshot.json"], "wrong evidence")
+        check_records(data, extra.get("incident", []))
         base = args.bundle.resolve() / "source"
         for name, sha in extra["sources"].items():
             path = base / name
             require(not Path(name).is_absolute() and path.resolve() == path and path.is_relative_to(base)
                     and digest(path) == sha, "source mismatch")
-    return state
+    return state, manifest["content_digest"]
 
 
 def selection_path(args):
@@ -257,7 +293,7 @@ def select_run(args, target, state):
 
 
 def publish(args):
-    state = check_bundle(args)
+    state, expected_digest = check_bundle(args)
     target = selection_path(args) if args.select else None
     jobs = []
     if args.job in ("preview", "release"):
@@ -274,7 +310,7 @@ def publish(args):
         require(result["status"] == "complete", f"{command[0]} did not complete")
         if command[0] in ("import", "promote"):
             ref = result["snapshot"]
-            require((ref["service"], ref["commit"]) == (args.service, args.commit),
+            require((ref["service"], ref["commit"], ref["content_digest"]) == (args.service, args.commit, expected_digest),
                     f"{command[0]} returned the wrong snapshot")
             if args.select and (command[0] == "promote" or args.job == "preview"):
                 select_run(args, target, state)
@@ -299,6 +335,7 @@ def main():
     parser.add_argument("--mappings", type=Path, help="reviewed service and commit specific mappings")
     parser.add_argument("--select", action="store_true", help="atomically select this run after import or promotion")
     parser.add_argument("--skip-embed", action="store_true", help="publish lexical knowledge only")
+    parser.add_argument("--incidents", action="store_true", help="index incident evidence before first import")
     parser.add_argument("--include-sources", action="store_true",
                         help="copy referenced Vue, JS, TS and Java files into a private build bundle")
     args = parser.parse_args()
@@ -306,7 +343,7 @@ def main():
     require(re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", args.service), "invalid service")
     require(not args.skip_embed or args.job == "release", "--skip-embed requires release")
     require(not args.select or args.job in ("preview", "release"), "--select requires preview or release")
-    require(not (args.include_sources or args.mappings) or args.job == "build", "build options only")
+    require(not (args.include_sources or args.mappings or args.incidents) or args.job == "build", "build options only")
     for name in (args.java_root, args.openapi):
         require(not Path(name).is_absolute() and ".." not in Path(name).parts, "invalid input path")
     os.umask(0o077)

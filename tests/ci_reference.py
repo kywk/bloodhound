@@ -41,10 +41,11 @@ class ReferenceJobs(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, success, result.stderr)
                     return result.stderr
 
-                job("build", bundle, "--include-sources")
+                job("build", bundle, "--include-sources", "--incidents")
                 snapshot = (bundle / "snapshot.json").read_bytes()
                 evidence = json.loads((bundle / "evidence.json").read_bytes())
                 self.assertEqual(evidence["snapshot_sha256"], hashlib.sha256(snapshot).hexdigest())
+                self.assertIsInstance(evidence["incident"], list)
                 self.assertTrue(evidence["sources"])
                 for path, digest in evidence["sources"].items():
                     self.assertEqual(hashlib.sha256((bundle / "source" / path).read_bytes()).hexdigest(), digest)
@@ -70,6 +71,12 @@ class ReferenceJobs(unittest.TestCase):
                 self.assertIn("different service or version", job("build", root / "wrong",
                                                                 "--mappings", mappings, success=False))
                 info = json.loads((bundle / "manifest.json").read_bytes())
+                self.assertEqual(info["run"], bundle.name)
+                original = (bundle / "manifest.json").read_bytes()
+                for key in ("run", "content_digest"):
+                    (bundle / "manifest.json").write_text(json.dumps(info | {key: "wrong"}))
+                    self.assertIn("wrong run or snapshot digest", job("verify", bundle, success=False))
+                (bundle / "manifest.json").write_bytes(original)
                 self.assertGreater(info["codegraph"]["nodeCount"], 0)
                 with sqlite3.connect((bundle / "codegraph.db").as_uri() + "?mode=ro", uri=True) as db:
                     self.assertEqual(db.execute("PRAGMA quick_check").fetchone(), ("ok",))

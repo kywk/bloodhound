@@ -16,6 +16,7 @@ BINARY = "bloodhound"
 FILES = ("adapters/knowledge.py", "adapters/ci_evidence.py", "fixtures/go-demo/catalog.json",
          "docs/examples/site.example.json", "docs/examples/ci/backend.sh", "docs/examples/ci/frontend.sh",
          "docs/examples/ci/pipeline.py", "docs/examples/ci/service_index.py",
+         "docs/examples/ci/incident_java.py", "docs/examples/ci/incident_links.py",
          "docs/examples/ci/record_deployment.py", "docs/examples/ci/llm_gateway.py")
 
 
