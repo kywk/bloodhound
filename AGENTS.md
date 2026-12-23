@@ -11,6 +11,8 @@
 | [tracking.md](.agent-rules/tracking.md) | 工作追蹤 |
 | [verification.md](.agent-rules/verification.md) | 成果驗收 |
 
+修改 CI/CD 前先確認對象。[專案發布](ci/README.md)與[被分析服務的索引作業](docs/examples/ci/README.md)使用不同入口與憑證。
+
 公開程式、文件、測試與 CI 皆須能僅用合成資料運作。真實服務名稱、內部路由、專有 SDK 映射、快照、案件日誌及試點結果留在部署端私有空間。
 
 本機測試部署、試點設定與執行結果一律放在 repo 根目錄的 `local/` 或 `.local/`，禁止提交或以 `git add -f` 加入。包含真實輸入、產生的快照、報告、截圖與資料庫。公開的 `fixtures/` 和 `tests/` 只收可獨立重播的合成資料。提交前以 `git diff --cached --name-status` 核對清單；將檔案移出私有目錄不會使它成為公開資料。

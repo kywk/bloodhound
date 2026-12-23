@@ -1,51 +1,18 @@
-# Bloodhound 任務分工
+# Bloodhound 任務
 
-主責 Agent 提供可重播的輸入及產出位置，驗收 Agent 對照人工標記後交接。DS-01 為 Dogstack 共用證據契約。
+| 任務 | 交付狀態 | 驗收依據 |
+|---|---|---|
+| BH-15 重構邊界 | 三輪需求確認完成。Bloodhound 主動呼叫外部 A2A Agent，MCP 供按案取證。 | [詞彙表](../../GLOSSARY.md)、[架構決策](../adr/)、[規格](../requirements/spec.md) |
+| BH-16 前後端 CI/CD | 已提供 Nuxt／Vue、Spring 入口，支援同版來源、AI 補充提案、發布及部署登記。 | [參考腳本](../examples/ci/README.md)、[重播紀錄](devlog/ci-reference.md) |
+| BH-17 Go 服務與索引 | 已完成離線 SAP 契約、Dogstack v3、版本與權限查詢、同版 CodeGraph 證據。 | [站點](../guides/site.md)、[轉接器](../../adapters/README.md)、[整合測試](../../adapters/postgres_smoke.py) |
+| BH-18 逐跳與多欄位 | 已驗證轉傳、改名、衍生計算、嚴格解析、分支合流、組合用途和去重。 | [分析測試](../../internal/impact/analyze_test.go)、[版本測試](../../internal/site/scope_test.go) |
+| BH-19 網站與 AI | 已完成 Go 內嵌網站、專案管理、三種判讀、MCP、重啟續查及舊版程式退役。 | [管道指南](../guides/providers.md)、[Go 驗收紀錄](devlog/go-rebuild.md) |
+| BH-20 完整 CI/CD 與文件 | 服務 CI 補上隔離預覽、AI Gateway、同版重建選擇、獨立向量補算及部署退場。專案 CI 補上打包、手動部署、回復及文件檢查。 | [發布指南](../../ci/README.md)、[驗收紀錄](devlog/ci-delivery.md) |
 
-| 任務 | 主責 | 依賴 | 產出與驗收 |
-|---|---|---|---|
-| BH-01 建立人工對照（已完成） | QA | 無 | A–E 的合成 Java 服務、變更輸入、預期路徑與重播指令，供 BH-02 對照操作與來源位置。[公開 fixtures](../../fixtures/bh-01/README.md) |
-| BH-02 擷取欄位證據（已完成） | 程式分析 | DS-01、BH-01 | 擷取 URL、別名、投影、衍生用途與程式位置，保留解析缺口。 [CLI 與 Python API](../guides/cli.md) |
-| BH-03 實作直接反查（已完成） | 後端 | BH-02 | 依快照與變更種類產出逐路徑判定，核對案例 A、B。 [整合測試](../../tests/test_analysis.py) |
-| BH-04 串接網站與試點 | 介面、部署整合 | BH-03 | 網站提交變更可取得有版本、證據與缺口的結果。另由部署端重播私有案例，維護者可從報告找到對應入口。 |
-| BH-05 延伸多跳與版本（已完成） | 後端、程式分析 | BH-03 | 保留跨跳路徑、來源、版本、覆蓋與終止原因。案例 C、D、E 可重播。 [整合測試](../../tests/test_analysis.py) |
-| BH-06 證據判讀 | AI 整合 | BH-05 | 依讀者權限節錄證據，呈現獨立的解讀與驗證建議；模型離線時保留固定分析。 |
-| BH-07 驗收交接 | QA | BH-04、BH-06 | 固定版本重播所有情境，逐一列出誤報、漏報和待確認。公開報告用合成輸入，部署方保存私有證據。 |
+## 站點導入
 
-## 網頁報告與證據判讀進度
+- 部署端維護者配置登入代理、資料集、私有 RFC 與 SDK 對照，驗證實際授權及測量大量快照的查詢時間。
+- 各服務維護者在受信任的 Runner 核對索引、AI 提案、發布、部署事件和保留期限。
+- AI 管理者用合成案件對核准的真實端點核對結果引用、拒絕、逾時與費用。部署端私有試點紀錄留在私有空間。
 
-- BH-04 網站與公開驗收完成。A–E 可依快照重播，報告保留逐跳證據和涵蓋率缺口。部署端私有案例待重播。[網站使用指南](../guides/web-report.md)
-- BH-06 已完成。公開測試驗證逐路徑授權、引用跳轉，以及模型停用或離線時保留固定分析。[公開合成測試](../../tests/test_web_report.py)
-
-## BH-07 整合紀錄
-
-分析器與網站在共用契約上完成 31 項測試。大量路徑達查詢上限時，以報告的截斷標示與完整索引分別解讀。私有來源及逐項對照保留在部署端。
-
-## Gateway 後續分工
-
-| 任務 | 主責 | 依賴 | 產出與驗收 |
-|---|---|---|---|
-| BH-08 設定消費端 | 部署整合 | Corgi 登記、知識擁有者 | 產出 Project 與租戶的映射、Agent/skill 版本、快照共讀清單及 CI 身分決議，兩租戶交叉讀取私有證據遭拒。 |
-| BH-09 背景解讀 | 報告後端、AI 整合 | BH-06、BH-08 | 在報告入口完成持久化送件、重試與結果驗證，合成案例 F、H 可重播。 |
-| BH-10 隔離與量測 | QA、程式分析 | BH-09 | 重播 A–H，記錄預期與實際引用；以相同 Java 檔案與快照留存分項耗時、峰值記憶體、JDK/Python 相依版本。 |
-
-### BH-08～10 本機交接
-
-- BH-08 已配置合成租戶、Project、Workspace、Agent/skill 版本和版本化共讀清單。公開案例驗證兩租戶私有證據隔離，CI 待核准時執行固定分析。正式登記、共讀授權及身分來源待站點驗收。[消費端設定](../guides/gateway.md#站點設定)
-- BH-09 已接通報告入口、SQLite 送件、可重開的報告網址及宿主結果驗證。F–H 使用合成 Corgi 回應，覆蓋回應遺失、重啟、重送、撤權、跨租戶及終止降級。正式 Gateway、Agent 和結果寫入端待整合。[宿主結果契約](../guides/gateway.md#agent-輸入與宿主結果)
-- BH-10 已執行一次局部驗收與量測。Java A–E 行為重播及 10 項範圍內測試通過。C 的初次比對因人工標記少列回呼只投影 `item` 的排除路徑而回傳失敗，補列後以同份報告覆核 9 條路徑，漏報與未預期各 0。同次原始結果、C 覆核及量測存於 `local/bh-10-*/`。PM 接續完整整合及目標主機驗收。[公開重播指令](../../fixtures/bh-10/README.md)
-
-## 配合 Dogstack 重建（P3）
-
-依據 `~/workspace/dogstack/docs/adr/0001-rebuild-on-postgresql-entity-relation-model.md` 與 `~/workspace/dogstack/docs/adr/0002-five-layer-access-control-with-audience.md`。全部任務依賴 Dogstack P1 完成；只用合成資料。
-
-| 任務 | 主責 | 依賴 | 產出與驗收 |
-|---|---|---|---|
-| BH-11 擷取器輸出新格式 | 程式分析 | Dogstack P1 | Java 擷取器改依 Dogstack 外部擷取器規範輸出操作、欄位（含型別）、關聯與證據；登記 Bloodhound 的**消費系統**、**資料集**讀者與**用途**。驗收：A–H 合成服務的產出通過 Dogstack 驗證並以 CLI 匯入；以 CLI 查回案例 A 的消費關聯與證據行號。 |
-| BH-12 查詢改走 Dogstack | 後端 | BH-11 | `bloodhound_report` adapter 與分析器改用 Dogstack Python client，刪除直接讀快照 JSON 與 `scope.json` 的路徑；讀者身分取自 Corgi 工具授權 metadata，過期即拒。驗收：程式中不再讀取快照檔；兩合成租戶交叉讀取被拒；撤銷資料集讀者後下一次查詢即拒；無權限與查無資料回應不可區分。 |
-| BH-13 欄位型別判斷 | 後端、程式分析 | BH-11 | 型別變更與新增列舉值改依 Dogstack 欄位型別判定。驗收：新增至少兩個合成案例（型別相容／不相容），判定與預期一致且附型別證據。 |
-| BH-14 整合驗收 | QA | BH-12、BH-13 | 新增以本機 PostgreSQL＋合成資料集執行的整合測試，重播 A–H 與 BH-13 新案例。驗收：既有測試全綠＋新整合測試通過；`fixtures/bh-10/verify.py` 改用新路徑後通過；devlog 記錄命令、耗時與結果。 |
-
-BH-12 與 BH-13 可平行執行。
-
-BH-11～BH-14 的本機結果見[PostgreSQL 驗收紀錄](devlog/p3-dogstack-postgresql.md)，涵蓋跨服務歷史版本、並存快照與即時撤權。
+BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Java 行為對照](../../fixtures/bh-01/README.md)與 [P3 歷史紀錄](devlog/p3-dogstack-postgresql.md)。

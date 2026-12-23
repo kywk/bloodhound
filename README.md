@@ -1,8 +1,37 @@
 # Bloodhound
 
-Bloodhound 從 Java 消費端擷取 API 欄位使用證據，依指定版本分析契約變更，並在網頁報告列出直接影響、多跳路徑與覆蓋缺口。
+從一個 HTTP API 或 SAP RFC 函式出發，追查欄位異動會傳到哪些服務、API 和前端功能。網站把每條路徑列為有影響、已排除或待確認，並保留版本、來源和判定理由。可選用 AI 比對新舊業務規則，AI 的解讀和引用另行呈現。
 
-- 從[命令列指南](docs/guides/cli.md)執行合成案例，產生快照並分析欄位異動。
-- 依[網站指南](docs/guides/web-report.md)啟動報告介面，查看各條路徑與來源行號。
-- 依[背景判讀指南](docs/guides/gateway.md)設定 Corgi 消費端與站點權限。公開 A–H 重播與分項量測見 [BH-10 fixtures](fixtures/bh-10/README.md)。
-- 擷取器與分析引擎位於 [bloodhound](bloodhound/)，網站位於 [bloodhound_report](bloodhound_report/)。測試資料見 [fixtures](fixtures/)。
+| 目標 | 入口 |
+|---|---|
+| 試跑欄位異動 | [合成案例](#試跑合成案例) |
+| 替前後端服務建索引 | [CI/CD 操作指南](docs/examples/ci/README.md)、[GitLab 範本](docs/examples/ci/gitlab-ci.yml) |
+| 驗證和部署 Bloodhound | [發布指南](ci/README.md)、[根目錄管線](.gitlab-ci.yml) |
+| 接入真實資料 | [站點與 SAP](docs/guides/site.md)、[Dogstack 與 CodeGraph](adapters/README.md) |
+| 核對結果 | [測試命令](.agent-rules/verification.md)、[CI/CD 驗收](docs/tracking/devlog/ci-delivery.md) |
+
+## 試跑合成案例
+
+使用 Go 1.25 以上。請在實體路徑位於 `~/workspace/` 的隔離工作副本執行，將編譯與測試產物放在該副本的 `.local/`。首次執行需要能取得 `go.mod` 中的相依套件。
+
+```sh
+umask 077
+mkdir -p .local/tmp .local/cache .local/deps
+export TMPDIR="$PWD/.local/tmp" GOCACHE="$PWD/.local/cache" GOPATH="$PWD/.local/deps"
+go run . -demo -data "$PWD/.local/reports"
+```
+
+開啟 [本機工作台](http://127.0.0.1:8765)，按「開始分析」。示範模式只使用[合成契約及欄位證據](fixtures/go-demo/catalog.json)，不需要 Python、SAP、資料庫或 AI。此模式略過登入並停用對外判讀，限本機體驗，資料目錄須與正式站點分開。
+
+- **金額規則**　預選 SD 模組的 `Z_DEMO_ORDER`，將 `ORDER.AMOUNT` 從未稅改為含稅。展開發票路徑，核對消費端再次乘稅率因子的風險和結帳畫面的顯示位置。
+- **多欄位**　新增 `ORDER.CURRENCY`，填入新舊幣別。檢查同一功能同時使用金額與幣別的路徑，並核對去重後的功能數。
+- **DTO 相容性**　切換至 `orders` 的 `GET /orders/{id}`，在輸出新增 `discountReason`。對照拒絕未知欄位、容許未知欄位且未使用、動態鍵取值三種判定。
+- **候選版**　在「時間與版本」填入 `{"billing":["2.0.0"]}`。以同一金額變更重跑，確認候選版只轉傳，原報告仍保留 1.4.0 的證據。
+
+## 串接服務
+
+1. 依 [CI/CD 範例](docs/examples/ci/README.md)在 Nuxt／Vue 或 Spring 服務產生 CodeGraph、Dogstack v3 快照和版本清單。MR 可先驗證或匯入預覽，受保護主線發布正式知識。服務 CI 可獨立向 LLM Gateway 取得待審查提案。CD 另登記實際上線與退場事件。
+2. 依[資料轉接器指南](adapters/README.md)配置 Python 3.12、Dogstack client、PostgreSQL 讀者及私有索引位置。依[站點指南](docs/guides/site.md)掛載 SAP 離線契約與欄位對照，接入登入代理。
+3. 管理者可啟用[直連 LLM、外部 A2A Agent 或 Corgi](docs/guides/providers.md)。Bloodhound 主動呼叫外部 Agent。MCP 僅提供執行中案件的證據查詢。
+
+Go 服務已取代舊版 Python 伺服器、CLI 和 v2 快照流程。舊報告網址與資料庫不會自動移轉。詳見[架構](docs/architecture/overview.md)、[規格](docs/requirements/spec.md)、[詞彙](GLOSSARY.md)及[驗收紀錄](docs/tracking/devlog/go-rebuild.md)。

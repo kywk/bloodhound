@@ -1,12 +1,16 @@
 # Bloodhound P3 PostgreSQL 驗收
 
+後續的服務索引與 Bloodhound 發布流程見[完整 CI/CD 驗收](ci-delivery.md)。
+
+此為舊版歷史紀錄。對應的命令與程式已隨 Go 重構退役。新版請見 [Go 服務驗收](go-rebuild.md)。
+
 使用 JDK 21.0.9、Python 3.12.16、PostgreSQL 16.16 與 Dogstack snapshot-v2。測試透過獨立的合成資料庫與登入角色執行，結束後清理。
 
-## 重播命令
+## 歷史命令（已退役）
 
-在 Bloodhound 根目錄執行。設定 `BLOODHOUND_TEST_DSN` 為本機 PostgreSQL 測試管理連線，並使用已安裝 Dogstack 相依套件的 Python 環境。
+舊版驗收當時設定 `BLOODHOUND_TEST_DSN` 為本機 PostgreSQL 測試管理連線，並使用已安裝 Dogstack 相依套件的 Python 環境。
 
-```sh
+```text
 export PYTHONPATH="$HOME/workspace/dogstack${PYTHONPATH:+:$PYTHONPATH}"
 python3 -B -m unittest discover -s tests -v
 python3 -B fixtures/bh-10/verify.py
