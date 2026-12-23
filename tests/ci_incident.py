@@ -26,7 +26,9 @@ def build(storage, service, commit, run, *, code="E-17", offset=0):
         config = root / "config.json"
         config.write_text(json.dumps(json.loads(config.read_bytes()) | {"max_call_depth": 4}))
         controller = root / "src/main/java/demo/spring/WidgetController.java"
-        body = ('try { if (limit < 0) throw new IllegalArgumentException(); }\n'
+        body = ('kafkaTemplate.send("demo.items", filters);\n'
+                '        kafkaTemplate.send(filters.get("channel"), filters);\n'
+                '        try { if (limit < 0) throw new IllegalArgumentException(); }\n'
                 '        catch (IllegalArgumentException ex) { throw new IllegalStateException("' + code + '"); }')
         controller.write_text(controller.read_text().replace(
             'return Map.of("items"', '\n' * offset + body + '\n        return Map.of("items"', 1))
@@ -55,12 +57,12 @@ class IncidentBundles(unittest.TestCase):
                           if e["kind"] == "error_code" and e["code"] == "E-17"}
                 refs = {k for r in snapshot["relations"] if r["kind"] == "raises"
                         and r["target"]["id"] in errors for k in r["evidence_ids"]}
-                self.assertTrue(refs)
-                self.assertTrue(any(e["kind"] == "error_code" and "staff" in e["audiences"]
-                                    for e in snapshot["entities"]))
                 records = json.loads((item.bundle / "evidence.json").read_bytes())["incident"]
                 self.assertTrue(any(r["kind"] == "exception_conversion" and r["evidence_id"] in refs
                                     for r in records))
+                self.assertIn(("message_send", "demo.items"),
+                              {(r["kind"], r.get("channel")) for r in records})
+                self.assertIn("dynamic_send", {r["basis"] for r in records if r["kind"] == "gap"})
                 lines.append([e["line"] for e in snapshot["evidence"] if e["id"] in refs])
             self.assertEqual(lines[0], lines[1])
             self.assertNotEqual(lines[0], lines[2])

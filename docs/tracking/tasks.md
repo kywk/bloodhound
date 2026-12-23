@@ -9,6 +9,7 @@
 | BH-19 網站與 AI | 已完成 Go 內嵌網站、專案管理、三種判讀、MCP、重啟續查及舊版程式退役。 | [管道指南](../guides/providers.md)、[Go 驗收紀錄](devlog/go-rebuild.md) |
 | BH-20 完整 CI/CD 與文件 | 服務 CI 補上隔離預覽、AI Gateway、同版重建選擇、獨立向量補算及部署退場。專案 CI 補上打包、手動部署、回復及文件檢查。 | [發布指南](../../ci/README.md)、[驗收紀錄](devlog/ci-delivery.md) |
 | BH-21 工作台與效能 | 已完成操作、欄位及路徑分頁、風險與共同用途篩選、證據重驗、目錄與走訪優化。已重播合成案例及一次性資料庫。 | [效能與介面驗收](devlog/workbench-performance.md) |
+| CH-16 事發版本索引 | 已交付選配的服務建置證據、版本摘要與正式建置選擇。 | [跨專案驗收](devlog/ch16.md) |
 
 ## 站點導入
 
