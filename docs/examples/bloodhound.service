@@ -1,0 +1,16 @@
+[Unit]
+Description=Bloodhound API impact analysis
+After=network.target
+
+[Service]
+Type=simple
+User=bloodhound
+WorkingDirectory=/opt/bloodhound/current
+EnvironmentFile=/etc/bloodhound/runtime.env
+ExecStart=/opt/bloodhound/current/bloodhound -listen 127.0.0.1:8765 -site /etc/bloodhound/site.json -data /var/lib/bloodhound
+StateDirectory=bloodhound
+UMask=0077
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

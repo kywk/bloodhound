@@ -1,0 +1,47 @@
+# Bloodhound itself. The reusable service jobs live in docs/examples/ci/gitlab-ci.yml.
+stages: [test, build, deploy]
+
+verify:
+  stage: test
+  script:
+    - sh ci/check.sh
+
+service-indexes:
+  stage: test
+  rules:
+    - if: '$DOGSTACK_CHECKOUT'
+  script:
+    - python3 -B tests/ci_reference.py -v
+
+integration:
+  stage: test
+  tags: [bloodhound-integration]
+  rules:
+    - if: '$BH_INTEGRATION == "1" && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - sh ci/integration.sh
+
+package:
+  stage: build
+  script:
+    - python3 -B ci/release.py build .local/dist "$CI_COMMIT_SHA"
+  artifacts:
+    name: "bloodhound-$CI_COMMIT_SHA"
+    expire_in: 7 days
+    paths:
+      - .local/dist/
+
+deploy:
+  stage: deploy
+  needs:
+    - job: package
+      artifacts: true
+  resource_group: bloodhound-production
+  environment: production
+  tags: [bloodhound-deploy]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: true
+  script:
+    - python3 -B ci/release.py deploy .local/dist "$CI_COMMIT_SHA"
