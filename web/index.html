@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Bloodhound · 影響分析工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M8 5l9 5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h3m6 0h9M3 18h9m6 0h3"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 2v6m-3-3h6m-1 12v4m-2-2h4"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 12h1q3 0 3-3V8q0-3 4-3M9 12q3 0 3 3v1q0 3 4 3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V5m5 11V9"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1M7 17.5h1"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+  <symbol id="i-affected" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-8z"/></symbol>
+  <symbol id="i-excluded" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-unknown" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3h.01"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0L22 18a2 2 0 0 1-1.7 3H3.7A2 2 0 0 1 2 18ZM12 9v5m0 3h.01"/></symbol>
+</svg>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 44 40" width="43" height="40" aria-hidden="true">
+      <path fill="#fff" d="m4 20 3-9 8-7 12 1 6 8 10 3-2 8-7 4-9-1-6 10-12-5 4-7Z"/>
+      <path fill="#95afff" d="M16 4 5 9 1 25l6 6 8-3 5-16Z"/>
+      <path fill="#18223b" d="m16 4 7 8-6 17-10 2 8-5 4-14Zm10 8 5 1-3 2Zm12 4 5 1-1 4-4-2ZM24 22l10 1 5-2-4 4Z"/>
+      <path fill="#ff9459" d="m6 32 14 4-1 4-14-5Z"/>
+    </svg>Bloodhound
+  </div>
+  <div class="project"><svg class="icon"><use href="#i-box"/></svg><span id="project"></span></div>
+  <span id="demo" hidden>示範環境</span>
+  <button id="admin" hidden><svg class="icon"><use href="#i-sliders"/></svg>AI 設定</button>
+  <div class="user" hidden><span id="avatar"></span><span id="user"></span></div>
+</header>
+
+<main>
+  <aside aria-labelledby="case-title">
+    <form id="case">
+      <div class="editor">
+        <div class="row heading">
+          <h1 id="case-title">變更案</h1>
+          <button type="button" id="reset" class="quiet"><svg class="icon"><use href="#i-reload"/></svg>重設</button>
+        </div>
+        <div class="row">
+          <label for="environment">部署環境</label>
+          <button type="button" id="scope-open" class="link"><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
+        </div>
+        <select id="environment" disabled></select>
+        <div id="scope-summary" class="hint"></div>
+        <div id="catalog-error" role="alert" hidden></div>
+        <div id="catalog-gaps"></div>
+        <div class="row operation-label">
+          <label for="operation">上游操作</label>
+          <button type="button" class="link" id="find"><svg class="icon"><use href="#i-search"/></svg>搜尋目錄</button>
+        </div>
+        <button type="button" id="operation" aria-haspopup="dialog">
+          <span id="selected">讀取操作目錄中…</span>
+          <svg class="icon"><use href="#i-down"/></svg>
+        </button>
+        <div class="row change-title">
+          <h2>欄位變更 <span class="count" id="change-count">0</span></h2>
+          <button type="button" class="link" id="add" disabled><svg class="icon"><use href="#i-plus"/></svg>新增變更</button>
+        </div>
+        <div id="changes"></div>
+      </div>
+      <div class="actions">
+        <div class="row">
+          <label for="mode"><svg class="icon"><use href="#i-ai"/></svg>AI 判讀</label>
+          <select id="mode"><option value="off">停用</option></select>
+        </div>
+        <div id="case-error" role="alert" hidden></div>
+        <button id="run" class="primary" disabled>
+          <svg class="icon"><use href="#i-route"/></svg><span>開始分析</span>
+        </button>
+      </div>
+    </form>
+  </aside>
+  <section class="workspace" aria-labelledby="report-title">
+    <div class="content">
+      <div class="row report-head">
+        <h1 id="report-title" tabindex="-1">分析報告</h1>
+        <span class="tag" id="state" role="status">尚未分析</span>
+        <button class="outline" id="copy" hidden><svg class="icon"><use href="#i-link"/></svg>複製連結</button>
+      </div>
+      <div id="report-error" role="alert" hidden></div>
+      <section id="intro">
+        <div class="panel welcome">
+          <div class="diagram">
+            <span class="diagram-title"><svg class="icon"><use href="#i-route"/></svg>路徑示意</span>
+            <svg class="graph" viewBox="0 0 680 238" aria-hidden="true">
+              <g class="wires">
+                <path id="branches" d="M122 119H181C223 119 208 57 249 57H303M181 119C223 119 208 181 249 181H303M377 57H429C470 57 454 119 498 119H558M377 181H429C470 181 454 119 498 119"/>
+                <use href="#branches" class="signal"/>
+              </g>
+              <g class="junction"><circle cx="181" cy="119" r="4"/><circle cx="498" cy="119" r="4"/></g>
+              <g class="nodes">
+                <g transform="translate(85 119)" class="origin">
+                  <rect x="-44" y="-44" width="88" height="88" rx="24" class="halo"/>
+                  <rect x="-36" y="-36" width="72" height="72" rx="17"/>
+                  <use class="icon" href="#i-box" x="-19" y="-19" width="38" height="38"/>
+                  <text y="68">上游操作</text>
+                </g>
+                <g transform="translate(340 57)">
+                  <rect x="-37" y="-31" width="74" height="62" rx="15"/>
+                  <use class="icon" href="#i-server" x="-16" y="-16" width="32" height="32"/>
+                  <text y="55">下游服務</text>
+                </g>
+                <g transform="translate(340 181)">
+                  <rect x="-37" y="-31" width="74" height="62" rx="15"/>
+                  <use class="icon" href="#i-code" x="-16" y="-16" width="32" height="32"/>
+                  <text y="55">API</text>
+                </g>
+                <g transform="translate(595 119)">
+                  <rect x="-37" y="-35" width="74" height="70" rx="17"/>
+                  <use class="icon" href="#i-screen" x="-17" y="-17" width="34" height="34"/>
+                  <text y="67">前端功能</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="intro-copy">
+            <h2>追蹤欄位變更的影響範圍</h2>
+            <p>選定上游操作，填入一或多筆變更後開始分析。<br>報告會逐跳列出欄位用途、版本與原始碼證據。</p>
+          </div>
+        </div>
+        <h2 class="legend-title">如何閱讀判定結果</h2>
+        <div class="panel legend">
+          <div class="affected"><svg class="icon"><use href="#i-affected"/></svg><strong>有影響</strong><p>證據顯示變更會影響下游行為。</p></div>
+          <div class="unknown"><svg class="icon"><use href="#i-unknown"/></svg><strong>待確認</strong><p>缺少來源或映射，仍需人工查證。</p></div>
+          <div class="excluded"><svg class="icon"><use href="#i-excluded"/></svg><strong>已排除</strong><p>有足夠證據可排除此路徑的影響。</p></div>
+        </div>
+      </section>
+      <div id="report" hidden>
+        <div id="snapshot"></div>
+        <div id="stats" class="panel"></div>
+        <div id="gaps"></div>
+        <section id="ai" class="panel" aria-label="AI 判讀" aria-live="polite"></section>
+        <div id="poll-error" role="alert" hidden></div>
+        <div class="row path-title">
+          <h2>影響路徑</h2>
+          <button class="quiet" id="expand">全部展開</button>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="篩選判定結果"></div>
+        <div id="paths"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<template id="change-template">
+  <fieldset class="change">
+    <div class="row">
+      <strong class="number"></strong>
+      <button type="button" class="quiet remove" aria-label="移除變更"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="pair">
+      <label>變更種類<select name="kind"></select></label>
+      <label>方向<select name="direction"></select></label>
+    </div>
+    <div class="field-input">
+      <div class="row">
+        <label>欄位路徑 <span class="type"></span></label>
+        <button class="link choose-field" type="button" aria-haspopup="dialog">從契約選取</button>
+      </div>
+      <input name="field" placeholder="輸入欄位路徑" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="pair">
+      <label>變更前<textarea name="before" rows="1" placeholder="原規則"></textarea></label>
+      <label>變更後<textarea name="after" rows="1" placeholder="新規則"></textarea></label>
+    </div>
+    <details><summary>範例 <small>選填</small></summary><textarea name="example" rows="2" aria-label="變更範例" placeholder="輸入範例值或情境"></textarea></details>
+  </fieldset>
+</template>
+
+<dialog id="scope" aria-labelledby="scope-title">
+  <form id="scope-form">
+    <div class="modal-head"><h2 id="scope-title">時間與版本</h2><button type="button" class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-body stack">
+      <label>部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
+      <p class="hint">留空會使用目前部署的版本。</p>
+      <label>候選版本 JSON<textarea id="versions" rows="5" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
+      <p class="hint">以服務名稱對應一或多個版本。留空會依部署時間查詢。</p>
+      <div id="scope-error" role="alert" hidden></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="quiet" id="latest">清空條件</button><button class="primary">套用並更新目錄</button></div>
+  </form>
+</dialog>
+<dialog id="picker" aria-labelledby="picker-title">
+  <div class="modal-head"><h2 id="picker-title">選擇上游操作</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-body stack">
+    <input id="query" type="search" placeholder="搜尋服務、操作或欄位" aria-label="搜尋操作" autofocus>
+    <div class="pair">
+      <select id="protocol" aria-label="協定"><option value="">所有協定</option><option value="sap">SAP RFC</option><option value="http">HTTP</option></select>
+      <select id="module" aria-label="SAP 模組"></select>
+    </div>
+    <div id="matches" role="status" class="hint"></div>
+    <div id="results"></div>
+  </div>
+</dialog>
+<dialog id="field-picker" aria-labelledby="field-title">
+  <div class="modal-head"><h2 id="field-title">選取契約欄位</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-body stack">
+    <input id="field-query" type="search" placeholder="搜尋欄位路徑或型別" aria-label="搜尋欄位" autofocus>
+    <div id="field-results"></div>
+  </div>
+</dialog>
+<dialog id="evidence" aria-labelledby="evidence-title">
+  <div class="modal-head"><h2 id="evidence-title">來源證據</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-body" id="source"></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form">
+    <div class="modal-head"><h2 id="settings-title">AI 判讀設定</h2><button type="button" class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-body stack">
+      <p class="hint">只填伺服器環境變數名稱，請勿輸入金鑰。儲存會以啟用中的供應商取代專案設定。</p>
+      <p class="hint" id="demo-settings" hidden>示範環境可預覽設定欄位。實際連線請由站點管理者先核准目的端與憑證。</p>
+      <label>預設判讀方式<select id="default-mode"></select></label>
+      <div id="providers"></div>
+      <div id="settings-error" role="alert" hidden></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="quiet close">取消</button><button class="primary" id="save">儲存設定</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

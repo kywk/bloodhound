@@ -1,0 +1,406 @@
+{
+  "operations": [
+    {
+      "id": "sap:SD:Z_DEMO_ORDER",
+      "service": "ERP-demo",
+      "protocol": "sap",
+      "name": "Z_DEMO_ORDER",
+      "version": "2026.12",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "ORDER.AMOUNT",
+          "type": "decimal"
+        },
+        {
+          "direction": "output",
+          "path": "ORDER.CURRENCY",
+          "type": "string"
+        },
+        {
+          "direction": "output",
+          "path": "ORDER.STATUS",
+          "type": "enum"
+        },
+        {
+          "direction": "input",
+          "path": "ORDER_ID",
+          "type": "string"
+        },
+        {
+          "direction": "tables",
+          "path": "ITEMS[].PRICE",
+          "type": "decimal"
+        },
+        {
+          "direction": "changing",
+          "path": "FLAGS",
+          "type": "string"
+        }
+      ],
+      "module": "SD"
+    },
+    {
+      "id": "orders:GET /orders/{id}",
+      "service": "orders",
+      "protocol": "http",
+      "name": "GET /orders/{id}",
+      "version": "2.1.0",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "amount",
+          "type": "decimal"
+        },
+        {
+          "direction": "output",
+          "path": "currency",
+          "type": "string"
+        },
+        {
+          "direction": "output",
+          "path": "status",
+          "type": "enum"
+        },
+        {
+          "direction": "input",
+          "path": "id",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "billing:GET /invoices/{id}",
+      "service": "billing",
+      "protocol": "http",
+      "name": "GET /invoices/{id}",
+      "version": "1.4.0",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "total",
+          "type": "decimal"
+        },
+        {
+          "direction": "output",
+          "path": "currency",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "portal:feature/order",
+      "service": "portal",
+      "protocol": "ui",
+      "name": "訂單明細",
+      "version": "3.0.0",
+      "fields": []
+    },
+    {
+      "id": "portal:feature/checkout",
+      "service": "portal",
+      "protocol": "ui",
+      "name": "結帳確認",
+      "version": "3.0.0",
+      "fields": []
+    },
+    {
+      "id": "audit:POST /audit",
+      "service": "audit",
+      "protocol": "http",
+      "name": "POST /audit",
+      "version": "1.1.0",
+      "fields": []
+    },
+    {
+      "id": "status:GET /orders/{id}/status",
+      "service": "status",
+      "protocol": "http",
+      "name": "GET /orders/{id}/status",
+      "version": "1.0.0",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "legacy:GET /receipts/{id}",
+      "service": "receipts",
+      "protocol": "http",
+      "name": "GET /receipts/{id}",
+      "version": "1.0.0",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "status",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "id": "billing:GET /invoices/{id}",
+      "service": "billing",
+      "protocol": "http",
+      "name": "GET /invoices/{id}",
+      "version": "2.0.0",
+      "fields": [
+        {
+          "direction": "output",
+          "path": "total",
+          "type": "decimal"
+        }
+      ],
+      "candidate": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "output",
+      "field": "ORDER.AMOUNT",
+      "use": "forward",
+      "target": "amount",
+      "file": "OrderClient.java",
+      "line": 2,
+      "excerpt": "response.amount = data.ORDER.AMOUNT;"
+    },
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "output",
+      "field": "ORDER.CURRENCY",
+      "use": "forward",
+      "target": "currency",
+      "file": "OrderClient.java",
+      "line": 3,
+      "excerpt": "response.currency = data.ORDER.CURRENCY;"
+    },
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "output",
+      "field": "ORDER.STATUS",
+      "use": "forward",
+      "target": "status",
+      "file": "OrderClient.java",
+      "line": 4,
+      "excerpt": "response.status = data.ORDER.STATUS;"
+    },
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "tables",
+      "field": "ITEMS[].PRICE",
+      "use": "derive",
+      "target": "amount",
+      "file": "OrderClient.java",
+      "line": 5,
+      "excerpt": "items.forEach(it -> totals.add(it.PRICE));"
+    },
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "input",
+      "field": "ORDER_ID",
+      "use": "request",
+      "target": "id",
+      "file": "OrderClient.java",
+      "line": 6,
+      "excerpt": "sap.set(\"ORDER_ID\", id);"
+    },
+    {
+      "from": "sap:SD:Z_DEMO_ORDER",
+      "to": "orders:GET /orders/{id}",
+      "version": "2.1.0",
+      "direction": "changing",
+      "field": "FLAGS",
+      "use": "branch",
+      "file": "OrderClient.java",
+      "line": 7,
+      "excerpt": "if (flags.isEmpty()) return;"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "billing:GET /invoices/{id}",
+      "version": "1.4.0",
+      "direction": "output",
+      "field": "amount",
+      "use": "derive",
+      "target": "total",
+      "file": "InvoiceService.java",
+      "line": 1,
+      "excerpt": "total = order.amount.multiply(taxFactor);",
+      "group": "發票金額與幣別",
+      "risk": "此處會再乘稅率因子。若上游改送含稅金額，可能重複課稅。"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "billing:GET /invoices/{id}",
+      "version": "1.4.0",
+      "direction": "output",
+      "field": "currency",
+      "use": "forward",
+      "target": "currency",
+      "file": "InvoiceService.java",
+      "line": 2,
+      "excerpt": "String currency = order.currency;",
+      "group": "發票金額與幣別"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "billing:GET /invoices/{id}",
+      "version": "2.0.0",
+      "direction": "output",
+      "field": "amount",
+      "use": "forward",
+      "target": "total",
+      "file": "InvoiceNext.java",
+      "line": 1,
+      "excerpt": "total = order.amount;"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "portal:feature/order",
+      "version": "3.0.0",
+      "direction": "output",
+      "field": "amount",
+      "use": "display",
+      "file": "OrderView.vue",
+      "line": 1,
+      "excerpt": "<p>{{ order.amount }} {{ order.currency }}</p>",
+      "group": "訂單明細金額"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "portal:feature/order",
+      "version": "3.0.0",
+      "direction": "output",
+      "field": "currency",
+      "use": "display",
+      "file": "OrderView.vue",
+      "line": 1,
+      "excerpt": "<p>{{ order.amount }} {{ order.currency }}</p>",
+      "group": "訂單明細金額"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "portal:feature/order",
+      "version": "3.0.0",
+      "direction": "output",
+      "field": "status",
+      "use": "branch",
+      "file": "OrderView.vue",
+      "line": 2,
+      "excerpt": "<button v-if=\"order.status === 'OPEN'\">修改</button>"
+    },
+    {
+      "from": "billing:GET /invoices/{id}",
+      "to": "portal:feature/checkout",
+      "version": "3.0.0",
+      "direction": "output",
+      "field": "total",
+      "use": "display",
+      "file": "Checkout.vue",
+      "line": 1,
+      "excerpt": "<p>{{ formatMoney(invoice.total, invoice.currency) }}</p>",
+      "group": "結帳金額"
+    },
+    {
+      "from": "billing:GET /invoices/{id}",
+      "to": "portal:feature/checkout",
+      "version": "3.0.0",
+      "direction": "output",
+      "field": "currency",
+      "use": "display",
+      "file": "Checkout.vue",
+      "line": 1,
+      "excerpt": "<p>{{ formatMoney(invoice.total, invoice.currency) }}</p>",
+      "group": "結帳金額"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "audit:POST /audit",
+      "version": "1.1.0",
+      "direction": "output",
+      "field": "*",
+      "use": "unknown",
+      "file": "Audit.java",
+      "line": 1,
+      "excerpt": "write(order.get(runtimeKey));"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "status:GET /orders/{id}/status",
+      "version": "1.0.0",
+      "direction": "output",
+      "field": "amount",
+      "use": "ignore",
+      "file": "Status.java",
+      "line": 1,
+      "excerpt": "return parseIgnoringUnknown(order).status;",
+      "complete": true
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "status:GET /orders/{id}/status",
+      "version": "1.0.0",
+      "direction": "output",
+      "field": "status",
+      "use": "forward",
+      "target": "status",
+      "file": "Status.java",
+      "line": 1,
+      "excerpt": "return parseIgnoringUnknown(order).status;"
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "status:GET /orders/{id}/status",
+      "version": "1.0.0",
+      "direction": "output",
+      "field": "*",
+      "use": "tolerant",
+      "file": "Status.java",
+      "line": 1,
+      "excerpt": "return parseIgnoringUnknown(order).status;",
+      "complete": true
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "legacy:GET /receipts/{id}",
+      "version": "1.0.0",
+      "direction": "output",
+      "field": "*",
+      "use": "strict",
+      "file": "Receipt.java",
+      "line": 1,
+      "excerpt": "mapper.enable(FAIL_ON_UNKNOWN_PROPERTIES);",
+      "complete": true
+    },
+    {
+      "from": "orders:GET /orders/{id}",
+      "to": "legacy:GET /receipts/{id}",
+      "version": "1.0.0",
+      "direction": "output",
+      "field": "status",
+      "use": "strict",
+      "file": "Receipt.java",
+      "line": 2,
+      "excerpt": "return Status.valueOf(dto.status);",
+      "accepts": [
+        "OPEN",
+        "CLOSED"
+      ],
+      "complete": true
+    }
+  ],
+  "gaps": []
+}

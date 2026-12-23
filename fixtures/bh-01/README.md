@@ -2,9 +2,9 @@
 
 本目錄提供 A–E 的固定輸入與人工標記。`src/` 是供擷取的服務與 SDK 原始碼，`replay/` 在記憶體內模擬 HTTP 呼叫。`JsonHttpClient.get` 接收 GET 路徑與查詢字串，回傳已解碼的 JSON 物件。
 
-可依[網頁報告使用指南](../../docs/guides/web-report.md)從表單提交同一組合成案例。
+[專案 CI](../../ci/README.md) 執行本目錄的獨立 Java 行為對照。前後端索引測試另使用 Dogstack 的 [Nuxt 與 Spring 合成服務](../../docs/examples/ci/README.md#重播)。Go 分析器另有[對應的路徑測試](../../internal/impact/analyze_test.go)和[部署版本測試](../../internal/site/scope_test.go)。網站使用另一組[訂單案例](../../README.md)。
 
-使用 JDK 17 以上，從儲存庫根目錄執行。
+使用 JDK 17 以上，在 `~/workspace/` 內的隔離副本先設定 `TMPDIR`，從副本根目錄執行。
 
 ```sh
 sh fixtures/bh-01/verify.sh

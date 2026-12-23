@@ -1,0 +1,42 @@
+{
+  "proxyKeyEnv": "BH_PROXY_TOKEN",
+  "projects": [
+    {
+      "id": "demo",
+      "readers": {
+        "analyst": "reader",
+        "operator": "admin"
+      },
+      "environments": [
+        "demo"
+      ],
+      "sources": [
+        "fixtures/go-demo/catalog.json"
+      ],
+      "mcpKeyEnv": "BH_MCP_TOKEN",
+      "destinations": [
+        {
+          "mode": "llm",
+          "url": "https://models.example.invalid/gw",
+          "keyEnv": "BH_MODEL_KEY"
+        },
+        {
+          "mode": "a2a",
+          "url": "https://agent.example.invalid/review/http/v1",
+          "keyEnv": "BH_AGENT_KEY"
+        },
+        {
+          "mode": "corgi",
+          "url": "https://gateway.example.invalid/gw",
+          "keyEnv": "BH_WORKSPACE_KEY",
+          "project": "demo",
+          "alias": "review"
+        }
+      ],
+      "settings": {
+        "defaultMode": "off",
+        "providers": []
+      }
+    }
+  ]
+}

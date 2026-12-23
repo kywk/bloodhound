@@ -1,0 +1,85 @@
+# 部署 Bloodhound
+
+使用 GitLab 發布時，先參考[程式包與主機設定](../../ci/README.md)。站點設定和報告需放在版本目錄之外。下列命令供隔離副本本機啟動使用。
+
+## 站點身分與設定
+
+從[站點範本](../examples/site.example.json)開始。範本引用合成資料與保留網域。請在部署端私有位置建立副本，更換專案、帳號、授權、資料來源和允許的目的地。所有相對路徑從程序工作目錄解析。每個專案可設定多份 `sources`，以及一組 [Dogstack 轉接器命令](../../adapters/README.md)。兩者至少提供一種。站點設定檔、轉接器、索引與對照檔限受信任的管理者更新。
+
+```sh
+go build -o .local/bloodhound .
+.local/bloodhound -listen 127.0.0.1:8765 -site .local/site.json -data .local/site-data
+```
+
+由服務管理員預先注入 `proxyKeyEnv` 所指的隨機密鑰。站點反向代理處理 TLS、登入、專案選擇和所有 `/api/` 請求。它必須先移除外部傳入的同名標頭，再從已驗證的身分設定以下標頭，密鑰不得傳給瀏覽器。
+
+| 標頭 | 值 |
+|---|---|
+| `Authorization` | `Bearer` 加一個空格及站點代理密鑰 |
+| `X-Bloodhound-Project` | `projects[].id`，例如 `demo` |
+| `X-Bloodhound-User` | 站點核對後的使用者識別碼，例如 `analyst` |
+
+`readers` 中的 `reader` 可建案及讀取自己的報告。`admin` 另可設定、測試和啟用專案 AI。管理者無法透過報告網址讀取其他使用者的案件。`environments` 第一項是預設環境。後端只接受本機迴路 IP，反向代理須在相同主機或網路命名空間。靜態網站預設使用網域根目錄。
+
+`destinations` 綁定模式、完整基底 URL 與金鑰環境變數名稱，Corgi 另比對 `project` 和 `alias`。若核准內網 HTTPS 位址，在該筆目的地加上 `"private":true`。後台只允許使用這些組合。`settings` 可設定初始 `defaultMode` 與 `providers`，格式見[管道指南](providers.md)。後台儲存後，資料目錄中的專案設定優先，每次使用仍會重新核對目的地。若已撤銷其中的目的地，先由維運端修正或移出不再有效的設定檔。
+
+## SAP 契約及映射
+
+`sources` 是專案所有讀者都獲准讀取的資料，包含可提供給已啟用 AI 的節錄。不得將它當成繞過 Dogstack 的快照匯入方式。只放離線 RFC 契約、已審核的私有對照，或獨立的合成案例。Dogstack 已提供的 HTTP 操作無須在此重複宣告。
+
+以下範例將一個 SAP 輸出欄位對應到由 Dogstack 提供的 HTTP 操作。消費端的 `version` 應替換為該操作實際的完整 Git SHA。完整合成格式見 [catalog.json](../../fixtures/go-demo/catalog.json)。
+
+```json
+{
+  "operations": [{
+    "id": "erp-demo:SD:Z_DEMO_ORDER", "service": "erp-demo", "protocol": "sap",
+    "module": "SD", "name": "Z_DEMO_ORDER", "version": "2026.12",
+    "environment": "demo", "start": "2026-12-01T00:00:00+08:00",
+    "fields": [{"direction":"output","path":"ORDER.AMOUNT","type":"decimal"}]
+  }],
+  "edges": [{
+    "from":"erp-demo:SD:Z_DEMO_ORDER", "upstream":"2026.12",
+    "to":"demo-orders:GET /orders/{id}", "version":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "direction":"output", "field":"ORDER.AMOUNT", "target":"amount",
+    "use":"forward", "file":"OrderClient.java", "line":42
+  }],
+  "gaps":[]
+}
+```
+
+- 操作的 `id` 需能區分不同系統，搭配 `version` 唯一。`protocol` 為 `sap`、`http` 或 `ui`。`start` 含起點，`end` 不含終點。省略區間代表持續有效。`candidate:true` 需指定才選入。靜態與 Dogstack 來源使用不同服務名稱。
+- `direction` 支援 `input`、`output`、`changing`、`tables`。使用 `ITEMS[].PRICE` 這類能辨識結構的欄位路徑。`upstream` 指提供端版本，未指定代表經核對可適用於全部提供端版本。每一條映射都要明列消費端版本。
+- `forward` 傳遞到 `target`，整包透傳以 `field` 和 `target` 均為 `*` 表示。`derive` 表示衍生值，`request` 表示後續輸入參數。`display`、`branch`、`validate` 表示顯示、條件或驗證。只有 `read` 或 `unknown` 時不確定實際效果。
+- `strict` 搭配 `accepts` 表示可接受的值或型別。`field:"*"` 與 `strict` 表示拒絕未知欄位。`ignore`、`tolerant` 只有在已核對解析相容、未使用且未傳遞時才可宣告 `complete:true`。`group` 標記同一版操作內共同使用的欄位。`risk` 可記錄有證據的語意變更風險。
+- 證據需具備 `file` 和 `line` 或 `symbol`。`excerpt` 為選用。缺少可核對位置時仍可傳遞已知映射，結果列為待確認。
+
+## 案件與管理 API
+
+| 路徑 | 用途 |
+|---|---|
+| `GET /api/catalog` | 依 `environment`、含時區的 `at`、`versions` 和 `query` 取得可見操作、欄位與缺口。`versions` 是經 URL 編碼的 JSON。 |
+| `POST /api/reports` | 送出下例 JSON，回傳 201、報告 ID、固定分析和 AI 狀態。 |
+| `GET /api/reports/{id}` | 重驗原使用者、固定版本和證據。撤權或無法核對時隱藏原報告。 |
+| `GET /api/settings`、`PUT /api/settings` | 管理者讀取或整份取代專案設定，不回傳密鑰值。 |
+| `POST /api/settings/test` | 管理者傳入單一 provider，測試獲准的端點，不附案件資料。 |
+
+```json
+{
+  "environment":"demo",
+  "operation":"sap:SD:Z_DEMO_ORDER",
+  "version":"2026.12",
+  "changes":[{"direction":"output","field":"ORDER.AMOUNT","kind":"semantic_change",
+              "before":"未稅","after":"含稅","example":"100 改為 105"}],
+  "mode":"off"
+}
+```
+
+`kind` 支援 `add`、`remove`、`type_change`、`add_enum_value`、`semantic_change` 和單獨的 `retire`。省略 `mode` 時採用專案預設。可另附 `at` 與 `versions`，如 `{"billing":["1.4.0","2.0.0"]}`。每案最多 64 筆異動，請求上限 512 KiB。
+
+報告網址為 `/?report=<id>`。單一 Go 程序使用私有資料目錄，以暫存檔同步再更名保存報告、任務 ID 和設定。檔案含證據與執行狀態，須限制存取、設定保留期限與備份。不同程序不要共用同一個寫入目錄。切換資料來源或刪除歷史快照可能使原報告無法重新驗證。
+
+## 外部 Agent 補查證據
+
+Bloodhound 先向外部 Agent 的 A2A 介面送件。若設定 `mcpKeyEnv`，封包另含本案 `mcpGrant`。站點代理須將 `/mcp/{project}` 單獨轉發，保留 Agent 的 Bearer 憑證，禁止代填網站代理密鑰。各專案使用不同的 Agent 密鑰，與 A2A 出站金鑰分開。Agent 由部署端預先取得 MCP 位址與密鑰。
+
+MCP Streamable HTTP 工具 `read_impact_evidence` 接受 `reportId`、`mcpGrant` 和選填的 `evidenceId`。省略證據 ID 時回傳本案的已授權證據。後端只接受執行中的外部 A2A 案件，每次重新核對原使用者及來源。任務完成、失敗或撤權後無法讀取。此服務不接收外部 A2A 派工。
