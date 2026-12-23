@@ -6,129 +6,176 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
 	"bloodhound/internal/impact"
 )
 
-// Only operator-supplied executables and argument lists are accepted.
-func loadCatalog(ctx context.Context, p Project, user string, s impact.Scope, query string) (impact.Catalog, error) {
-	c := impact.Catalog{Operations: []impact.Operation{}, Gaps: []string{}}
-	at, err := time.Parse(time.RFC3339, s.At)
-	if err != nil || !slices.Contains(p.Environments, s.Environment) {
-		return c, errors.New("請選擇有效環境與含時區的查詢時間")
+type operationVersion struct{ id, version string }
+type serviceVersion struct{ service, version string }
+
+// Selection belongs to a single authorized read. A known but unselected version
+// must not turn into a missing-evidence warning for another deployment.
+type selection struct {
+	catalog   impact.Catalog
+	scope     impact.Scope
+	at        time.Time
+	selected  map[operationVersion]bool // absent = unknown, false = out of scope
+	ids       map[string]bool
+	requested map[serviceVersion]bool // true once an operation was found
+}
+
+func loadCatalog(ctx context.Context, p Project, user string, scope impact.Scope, query string) (impact.Catalog, error) {
+	c := selection{
+		catalog: impact.Catalog{Operations: []impact.Operation{}, Gaps: []string{}},
+		scope:   scope, selected: map[operationVersion]bool{}, ids: map[string]bool{},
+		requested: map[serviceVersion]bool{},
 	}
-	for service, vs := range s.Versions {
+	at, err := time.Parse(time.RFC3339, scope.At)
+	if err != nil || !slices.Contains(p.Environments, scope.Environment) {
+		return c.catalog, errors.New("請選擇有效環境與含時區的查詢時間")
+	}
+	c.at = at
+	for service, vs := range scope.Versions {
 		if strings.TrimSpace(service) == "" || len(vs) == 0 || slices.Contains(vs, "") {
-			return c, errors.New("候選版本必須指定服務與至少一個非空白版本")
+			return c.catalog, errors.New("候選版本必須指定服務與至少一個非空白版本")
 		}
-	}
-	ids := map[[2]string]bool{}
-	known := map[[2]string]bool{}
-	appendPart := func(part impact.Catalog) error {
-		for _, op := range part.Operations {
-			if op.ID == "" || op.Service == "" || op.Version == "" || op.Name == "" {
-				return errors.New("操作缺少識別欄位")
-			}
-			known[[2]string{op.ID, op.Version}] = true
-			if op.Environment != "" && op.Environment != s.Environment {
-				continue
-			}
-			if vs, ok := s.Versions[op.Service]; ok {
-				if !slices.Contains(vs, op.Version) {
-					continue
-				}
-			} else if op.Candidate || op.Start != nil && at.Before(*op.Start) || op.End != nil && !at.Before(*op.End) {
-				continue
-			}
-			k := [2]string{op.ID, op.Version}
-			if ids[k] {
-				return errors.New("操作版本重複，請核對提供端及版本")
-			}
-			ids[k] = true
-			if op.Fields == nil {
-				op.Fields = []impact.Field{}
-			}
-			c.Operations = append(c.Operations, op)
+		for _, v := range vs {
+			c.requested[serviceVersion{service, v}] = false
 		}
-		c.Edges = append(c.Edges, part.Edges...)
-		c.Gaps = append(c.Gaps, part.Gaps...)
-		return nil
 	}
 	for _, path := range p.Sources {
 		var part impact.Catalog
 		if err := readFile(path, &part); err != nil {
-			return c, errors.New("無法載入專案契約與對照")
+			return c.catalog, errors.New("無法載入專案契約與對照")
 		}
-		if err := appendPart(part); err != nil {
-			return c, err
+		if err := c.appendPart(part); err != nil {
+			return c.catalog, err
 		}
 	}
 	if len(p.Adapter) > 0 {
-		// SAP systems with imported contracts are not Dogstack services.
-		pins := map[string][]string{}
-		for name, vs := range s.Versions {
-			if !slices.ContainsFunc(c.Operations, func(o impact.Operation) bool { return o.Service == name }) {
-				pins[name] = vs
-			}
+		part, err := adapterCatalog(ctx, p, user, scope, query, c.catalog.Operations)
+		if err != nil {
+			return c.catalog, err
 		}
-		adapterScope := s
-		adapterScope.Versions = pins
-		ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
-		defer cancel()
-		payload, _ := json.Marshal(struct {
-			impact.Scope
-			Project string `json:"project"`
-			User    string `json:"user"`
-			Query   string `json:"query"`
-		}{adapterScope, p.ID, user, query})
-		cmd := exec.CommandContext(ctx, p.Adapter[0], p.Adapter[1:]...)
-		cmd.Stdin = bytes.NewReader(payload)
-		output, err := cmd.Output()
-		var part impact.Catalog
-		if err != nil || json.Unmarshal(output, &part) != nil {
-			return c, errors.New("知識庫無法查詢或授權已失效")
-		}
-		if err := appendPart(part); err != nil {
-			return c, err
+		if err := c.appendPart(part); err != nil {
+			return c.catalog, err
 		}
 	}
-	// Ignore maps from an unselected consumer version. Never attach that version's evidence.
-	c.Edges = slices.DeleteFunc(c.Edges, func(e impact.Edge) bool {
-		if ids[[2]string{e.To, e.Version}] {
-			return false
+	c.finish(query)
+	return c.catalog, nil
+}
+
+func (c *selection) selectVersion(op impact.Operation) bool {
+	if op.Environment != "" && op.Environment != c.scope.Environment {
+		return false
+	}
+	if _, pinned := c.scope.Versions[op.Service]; pinned {
+		key := serviceVersion{op.Service, op.Version}
+		_, wanted := c.requested[key]
+		if wanted {
+			c.requested[key] = true
 		}
+		return wanted
+	}
+	return !op.Candidate && (op.Start == nil || !c.at.Before(*op.Start)) && (op.End == nil || c.at.Before(*op.End))
+}
+
+func (c *selection) appendPart(part impact.Catalog) error {
+	c.catalog.Operations = slices.Grow(c.catalog.Operations, len(part.Operations))
+	for _, op := range part.Operations {
+		if op.ID == "" || op.Service == "" || op.Version == "" || op.Name == "" {
+			return errors.New("操作缺少識別欄位")
+		}
+		key := operationVersion{op.ID, op.Version}
+		if !c.selectVersion(op) {
+			if _, known := c.selected[key]; !known {
+				c.selected[key] = false
+			}
+			continue
+		}
+		if c.selected[key] {
+			return errors.New("操作版本重複，請核對提供端及版本")
+		}
+		c.selected[key] = true
+		c.ids[op.ID] = true
+		if op.Fields == nil {
+			op.Fields = []impact.Field{}
+		}
+		c.catalog.Operations = append(c.catalog.Operations, op)
+	}
+	if len(c.catalog.Edges) == 0 {
+		c.catalog.Edges = part.Edges
+	} else {
+		c.catalog.Edges = append(c.catalog.Edges, part.Edges...)
+	}
+	c.catalog.Gaps = append(c.catalog.Gaps, part.Gaps...)
+	return nil
+}
+
+// Only operator-supplied executables and argument lists are accepted.
+func adapterCatalog(ctx context.Context, p Project, user string, scope impact.Scope, query string, local []impact.Operation) (impact.Catalog, error) {
+	// SAP systems with imported contracts are not Dogstack services.
+	pins := maps.Clone(scope.Versions)
+	for _, op := range local {
+		delete(pins, op.Service)
+	}
+	scope.Versions = pins
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	payload, _ := json.Marshal(struct {
+		impact.Scope
+		Project string `json:"project"`
+		User    string `json:"user"`
+		Query   string `json:"query"`
+	}{scope, p.ID, user, query})
+	cmd := exec.CommandContext(ctx, p.Adapter[0], p.Adapter[1:]...)
+	cmd.Stdin = bytes.NewReader(payload)
+	output, err := cmd.Output()
+	var part impact.Catalog
+	if err != nil || json.Unmarshal(output, &part) != nil {
+		return impact.Catalog{}, errors.New("知識庫無法查詢或授權已失效")
+	}
+	return part, nil
+}
+
+func (c *selection) finish(query string) {
+	cat := &c.catalog
+	cat.Edges = slices.DeleteFunc(cat.Edges, func(e impact.Edge) bool {
+		selected, known := c.selected[operationVersion{e.To, e.Version}]
 		if e.Version == "" {
-			c.Gaps = append(c.Gaps, "存在未指定消費端版本的對照")
-		} else if !known[[2]string{e.To, e.Version}] && !slices.ContainsFunc(c.Operations, func(o impact.Operation) bool { return o.ID == e.To }) {
-			c.Gaps = append(c.Gaps, "部分消費端版本沒有可讀的操作，無法展開")
+			cat.Gaps = append(cat.Gaps, "存在未指定消費端版本的對照")
+		} else if !known && !c.ids[e.To] {
+			cat.Gaps = append(cat.Gaps, "部分消費端版本沒有可讀的操作，無法展開")
 		}
-		return true
+		return !selected
 	})
-	for service, vs := range s.Versions {
-		for _, v := range vs {
-			if !slices.ContainsFunc(c.Operations, func(o impact.Operation) bool { return o.Service == service && o.Version == v }) {
-				c.Gaps = append(c.Gaps, fmt.Sprintf("選定版本 %s@%s 缺少可用證據", service, v))
-			}
+	for key, found := range c.requested {
+		if !found {
+			cat.Gaps = append(cat.Gaps, fmt.Sprintf("選定版本 %s@%s 缺少可用證據", key.service, key.version))
 		}
 	}
-	sort.Strings(c.Gaps)
-	c.Gaps = slices.Compact(c.Gaps)
+	slices.Sort(cat.Gaps)
+	cat.Gaps = slices.Compact(cat.Gaps)
 	if query != "" {
-		c.Operations = slices.DeleteFunc(c.Operations, func(o impact.Operation) bool {
-			terms := []string{o.ID, o.Service, o.Name, o.Module, o.Version}
+		term := strings.ToLower(query)
+		cat.Operations = slices.DeleteFunc(cat.Operations, func(o impact.Operation) bool {
+			if o.SearchHit {
+				return false
+			}
+			terms := make([]string, 0, 5+2*len(o.Fields))
+			terms = append(terms, o.ID, o.Service, o.Name, o.Module, o.Version)
 			for _, f := range o.Fields {
 				terms = append(terms, f.Path, f.Type)
 			}
-			return !o.SearchHit && !strings.Contains(strings.ToLower(strings.Join(terms, " ")), strings.ToLower(query))
+			return !strings.Contains(strings.ToLower(strings.Join(terms, " ")), term)
 		})
 	}
-	return c, nil
 }
 
 func versions(c impact.Catalog) map[string][]string {
@@ -139,7 +186,7 @@ func versions(c impact.Catalog) map[string][]string {
 		}
 	}
 	for _, vv := range pins {
-		sort.Strings(vv)
+		slices.Sort(vv)
 	}
 	return pins
 }

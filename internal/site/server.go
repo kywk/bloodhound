@@ -4,10 +4,13 @@ package site
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"mime"
 	"net/http"
 	"os"
@@ -209,13 +212,14 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 		fail(w, 400, err.Error())
 		return
 	}
-	pins := versions(cat)
+	visible := versions(cat)
+	pins := maps.Clone(visible)
 	for service, vs := range req.Versions {
 		pins[service] = slices.Clone(vs)
 	}
 	req.Versions = pins
 	job := newRecord(a, req, result, provider)
-	job.Visible = versions(cat)
+	job.Visible = visible
 	path := s.path(a.p.ID, job.Report.ID)
 	if persist(path, job) != nil {
 		fail(w, 500, "報告儲存失敗")
@@ -232,7 +236,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 			}
 		}
 	}
-	respond(w, 201, job.Report)
+	respondReport(w, r, job.Report)
 }
 func (s *Server) get(w http.ResponseWriter, r *http.Request, a identity) {
 	rec, ok := s.authorized(r.Context(), a, r.PathValue("id"))
@@ -240,7 +244,25 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request, a identity) {
 		fail(w, 404, "找不到可讀的報告")
 		return
 	}
-	respond(w, 200, rec.Report)
+	respondReport(w, r, rec.Report)
+}
+
+// Only issue a validator for the public report, after authorization and
+// evidence checks. It saves repeat transfers, never an authorization check.
+func respondReport(w http.ResponseWriter, r *http.Request, data report) {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(data); err != nil {
+		fail(w, 500, "無法產生報告")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(body.Bytes())))
+	if r.Method == http.MethodPost {
+		w.WriteHeader(http.StatusCreated)
+		w.Write(body.Bytes())
+		return
+	}
+	http.ServeContent(w, r, "report.json", time.Time{}, bytes.NewReader(body.Bytes()))
 }
 
 func persist(path string, v any) error {

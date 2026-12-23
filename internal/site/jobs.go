@@ -108,7 +108,13 @@ func (s *Server) pending(cfg config) []string {
 	for _, p := range cfg.Projects {
 		files, _ := filepath.Glob(filepath.Join(s.dir, p.ID, "reports", "*.json"))
 		for _, file := range files {
-			var r record
+			// Startup only needs the status. Workers load and revalidate the
+			// full record before resuming; completed paths need no decoding.
+			var r struct {
+				Report struct {
+					AI struct{ Status string }
+				}
+			}
 			if readFile(file, &r) != nil || (r.Report.AI.Status != "running" && r.Report.AI.Status != "queued") {
 				continue
 			}

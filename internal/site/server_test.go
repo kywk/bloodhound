@@ -310,3 +310,49 @@ func TestRestartDoesNotResubmit(t *testing.T) {
 		t.Fatal("resubmitted work")
 	}
 }
+
+func TestConditionalReportAlwaysRechecksEvidence(t *testing.T) {
+	s, p := fixture(t, ai.Provider{})
+	created := call(s, "analyst", "demo", "POST", "/api/reports", change)
+	var r report
+	tag := created.Header().Get("ETag")
+	if created.Code != 201 || tag == "" || json.Unmarshal(created.Body.Bytes(), &r) != nil {
+		t.Fatal("missing report validator", created.Code, tag)
+	}
+	get := func(user string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("GET", "/api/reports/"+r.ID, nil)
+		req.Header.Set("Authorization", "Bearer proxy")
+		req.Header.Set("X-Bloodhound-User", user)
+		req.Header.Set("X-Bloodhound-Project", p.ID)
+		req.Header.Set("If-None-Match", tag)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, req)
+		return w
+	}
+	if w := get("analyst"); w.Code != 304 || w.Body.Len() != 0 || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal(w)
+	}
+	if w := get("owner"); w.Code != 404 || w.Header().Get("ETag") != "" {
+		t.Fatal(w)
+	}
+	path := s.path(p.ID, r.ID)
+	var rec record
+	if err := readFile(path, &rec); err != nil {
+		t.Fatal(err)
+	}
+	rec.Report.AI.Status = "failed"
+	if err := persist(path, rec); err != nil {
+		t.Fatal(err)
+	}
+	w := get("analyst")
+	if w.Code != 200 || w.Header().Get("ETag") == tag || !strings.Contains(w.Body.String(), "failed") {
+		t.Fatal(w)
+	}
+	tag = w.Header().Get("ETag")
+	if err := persist(p.Sources[0], impact.Catalog{}); err != nil {
+		t.Fatal(err)
+	}
+	if w := get("analyst"); w.Code != 404 || w.Header().Get("ETag") != "" {
+		t.Fatal(w)
+	}
+}
