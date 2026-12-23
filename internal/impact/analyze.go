@@ -23,8 +23,8 @@ type group struct {
 }
 type traversal struct {
 	result     Result
-	operations map[string][]Operation
-	edges      map[string][]Edge
+	operations map[string][]*Operation
+	edges      map[string][]*Edge
 	groups     []*group
 	index      map[groupKey]*group
 	refs       map[Evidence]string
@@ -38,22 +38,26 @@ func Analyze(cat Catalog, req Request) (Result, error) {
 		return Result{}, err
 	}
 	t := traversal{
-		operations: map[string][]Operation{}, edges: map[string][]Edge{},
+		operations: make(map[string][]*Operation, len(cat.Operations)), edges: map[string][]*Edge{},
 		index: map[groupKey]*group{}, refs: map[Evidence]string{}, changes: req.Changes,
 		result:    Result{Gaps: append([]string{}, cat.Gaps...), Paths: []Path{}, Evidence: []Evidence{}},
 		remaining: 100000,
 	}
 	var root Operation
-	for _, o := range cat.Operations {
+	// Keep the authorized catalog read-only. Only the per-branch match lists
+	// may be compacted by applicable.
+	for i := range cat.Operations {
+		o := &cat.Operations[i]
 		t.operations[o.ID] = append(t.operations[o.ID], o)
 		if o.ID == req.Operation && o.Version == req.Version && o.Protocol != "ui" {
-			root = o
+			root = *o
 		}
 	}
 	if root.ID == "" {
 		return Result{}, errors.New("所選版本中沒有可用的上游操作")
 	}
-	for _, e := range cat.Edges {
+	for i := range cat.Edges {
+		e := &cat.Edges[i]
 		t.edges[e.From] = append(t.edges[e.From], e)
 	}
 	for i, ch := range req.Changes {
@@ -121,77 +125,100 @@ func (t *traversal) walk(s branch) {
 		return
 	}
 	s.ancestors = append(s.ancestors, s.key)
-	// Preserve consumer order and distinguish a missing mapping from an exclusion.
-	type consumer struct{ id, version string }
-	var order []consumer
-	matches := map[consumer][]Edge{}
-	for _, e := range t.edges[s.op] {
-		t.remaining--
-		if t.remaining <= 0 {
-			t.limit()
-			return
-		}
-		if e.Upstream != "" && e.Upstream != s.version {
-			continue
-		}
-		k := consumer{e.To, e.Version}
-		if _, ok := matches[k]; !ok {
-			order = append(order, k)
-			matches[k] = nil
-		}
-		if t.changes[s.change].Kind == "retire" || ((e.Direction == s.direction || e.Direction == "*") &&
-			(e.Field == "*" || e.Field == s.field || ((e.Use == "forward" || e.Use == "derive") && strings.HasPrefix(s.field, e.Field+".")))) {
-			matches[k] = append(matches[k], e)
-		}
-	}
-	if len(order) == 0 && len(s.hops) == 1 {
-		t.add(Path{Status: "unknown", Reason: "沒有可查證的消費端，請核對索引涵蓋範圍", Hops: s.hops, Changes: []int{s.change}})
-	}
-	for _, k := range order {
+	for _, consumer := range t.consumers(s) {
 		if t.stopped {
 			return
 		}
-		found := false
-		for _, o := range t.operations[k.id] {
-			if o.Version != k.version {
-				continue
-			}
-			found = true
-			edges := applicable(matches[k], t.changes[s.change])
-			if len(edges) == 0 {
-				edges = []Edge{{Use: "unknown"}}
-			}
-			for _, e := range edges {
-				if t.stopped {
-					return
-				}
-				t.follow(s, o, e)
-			}
+		t.visit(s, consumer)
+	}
+}
+
+type consumerKey struct{ id, version string }
+type consumer struct {
+	consumerKey
+	matches []*Edge
+}
+
+// Preserve first-seen order, including consumers without a matching field.
+func (t *traversal) consumers(s branch) []consumer {
+	var ordered []consumer
+	positions := map[consumerKey]int{}
+	retired := t.changes[s.change].Kind == "retire"
+	for _, e := range t.edges[s.op] {
+		if t.remaining == 0 {
+			t.limit()
+			return nil
 		}
-		if !found {
-			t.add(Path{Status: "unknown", Reason: "缺少對應的消費端版本", Hops: s.hops, Changes: []int{s.change}})
+		t.remaining--
+		if e.Upstream != "" && e.Upstream != s.version {
+			continue
 		}
+		key := consumerKey{e.To, e.Version}
+		i, ok := positions[key]
+		if !ok {
+			i = len(ordered)
+			positions[key] = i
+			ordered = append(ordered, consumer{consumerKey: key})
+		}
+		if retired || s.matches(e) {
+			ordered[i].matches = append(ordered[i].matches, e)
+		}
+	}
+	if len(ordered) == 0 && len(s.hops) == 1 {
+		t.add(Path{Status: "unknown", Reason: "沒有可查證的消費端，請核對索引涵蓋範圍", Hops: s.hops, Changes: []int{s.change}})
+	}
+	return ordered
+}
+
+func (s branch) matches(e *Edge) bool {
+	if e.Direction != "*" && e.Direction != s.direction {
+		return false
+	}
+	return e.Field == "*" || e.Field == s.field ||
+		((e.Use == "forward" || e.Use == "derive") && strings.HasPrefix(s.field, e.Field+"."))
+}
+
+func (t *traversal) visit(s branch, c consumer) {
+	found := false
+	edges := applicable(c.matches, t.changes[s.change])
+	for _, op := range t.operations[c.id] {
+		if op.Version != c.version {
+			continue
+		}
+		found = true
+		if len(edges) == 0 {
+			t.follow(s, *op, Edge{Use: "unknown"})
+		}
+		for _, e := range edges {
+			if t.stopped {
+				return
+			}
+			t.follow(s, *op, *e)
+		}
+	}
+	if !found {
+		t.add(Path{Status: "unknown", Reason: "缺少對應的消費端版本", Hops: s.hops, Changes: []int{s.change}})
 	}
 }
 
 // A parser's unknown-property policy doesn't describe a field the consumer
 // explicitly handles. A retired operation affects each call site once.
-func applicable(edges []Edge, change Change) []Edge {
+func applicable(edges []*Edge, change Change) []*Edge {
 	if change.Kind == "retire" {
 		type location struct {
 			file, symbol string
 			line         int
 		}
 		seen := map[location]bool{}
-		return slices.DeleteFunc(edges, func(e Edge) bool {
+		return slices.DeleteFunc(edges, func(e *Edge) bool {
 			k := location{e.File, e.Symbol, e.Line}
 			duplicate := seen[k]
 			seen[k] = true
 			return duplicate
 		})
 	}
-	if slices.ContainsFunc(edges, func(e Edge) bool { return e.Field != "*" || e.Use == "forward" }) {
-		return slices.DeleteFunc(edges, func(e Edge) bool {
+	if slices.ContainsFunc(edges, func(e *Edge) bool { return e.Field != "*" || e.Use == "forward" }) {
+		return slices.DeleteFunc(edges, func(e *Edge) bool {
 			return e.Field == "*" && (e.Use == "tolerant" || e.Use == "strict" && change.Kind != "add")
 		})
 	}
@@ -215,7 +242,9 @@ func (t *traversal) follow(s branch, o Operation, e Edge) {
 		label = "呼叫已下架操作"
 		target = ""
 	}
-	hops := append(slices.Clone(s.hops), hop(o, target, label, id))
+	hops := make([]Hop, len(s.hops)+1)
+	copy(hops, s.hops)
+	hops[len(s.hops)] = hop(o, target, label, id)
 	verdict := evaluate(ch, e, s.direction)
 	if id == "" || s.uncertain {
 		verdict = decision{"unknown", "缺少完整來源或上游映射仍待確認", ""}

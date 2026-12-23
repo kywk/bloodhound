@@ -118,3 +118,19 @@ func TestUnknownCannotBecomeConfirmedDownstream(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestEdgeBudgetIncludesLastPermittedEdge(t *testing.T) {
+	cat := Catalog{Operations: []Operation{operation("catalog"), operation("consumer")}, Edges: make([]Edge, 100000)}
+	for i := range cat.Edges {
+		cat.Edges[i] = Edge{From: "catalog", Upstream: "old"}
+	}
+	cat.Edges[99999] = edge("catalog", "consumer", "location", "", "display", 1)
+	change := Change{Kind: "remove", Direction: "output", Field: "location"}
+	if result := analyze(t, cat, change); result.Stats.Affected != 1 || len(result.Gaps) != 0 {
+		t.Fatalf("at limit: %+v", result)
+	}
+	cat.Edges = append(cat.Edges, cat.Edges[0])
+	if result := analyze(t, cat, change); len(result.Gaps) != 1 || !strings.Contains(result.Gaps[0], "查詢上限") {
+		t.Fatalf("over limit: %+v", result)
+	}
+}
