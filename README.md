@@ -43,3 +43,7 @@ go run . -demo -data "$PWD/.local/reports"
 3. 管理者可啟用[直連 LLM、外部 A2A Agent 或 Corgi](docs/guides/providers.md)。Bloodhound 主動呼叫外部 Agent。MCP 僅提供執行中案件的證據查詢。
 
 Go 服務已取代舊版 Python 伺服器、CLI 和 v2 快照流程。舊報告網址與資料庫不會自動移轉。詳見[架構](docs/architecture/overview.md)、[規格](docs/requirements/spec.md)、[詞彙](GLOSSARY.md)及[驗收紀錄](docs/tracking/devlog/go-rebuild.md)。
+
+## 授權
+
+Copyright 2026 yu-zhi.chen。以 [Apache License 2.0](LICENSE) 授權，散布時請保留 [NOTICE](NOTICE)。
