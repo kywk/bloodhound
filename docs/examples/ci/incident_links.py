@@ -148,6 +148,18 @@ def _traces(text, strings):
         yield match.start(), item
 
 
+def _owners(entities, line):
+    """Prefer the page, then the innermost callable, over the class or module around it."""
+    features = [e for e in entities if e["kind"] == "feature"]
+    if features:
+        return features
+    inside = [e for e in entities if e["range"][0] <= line <= e["range"][1]
+              and (e.get("symbol_kind") not in ("class", "interface", "component", "module")
+                   or ":incident:" in e["id"])]
+    size = min((e["range"][1] - e["range"][0] for e in inside), default=0)
+    return [e for e in inside if e["range"][1] - e["range"][0] == size]
+
+
 def enrich(snapshot: dict, root: Path) -> list[dict]:
     """Return sidecar records and bind new source positions to v3 entities in place."""
     root = root.resolve()
@@ -175,8 +187,7 @@ def enrich(snapshot: dict, root: Path) -> list[dict]:
         scan = _messages if path.suffix == ".java" else _frontend
         for offset, item in (*scan(text, strings), *_traces(text, strings)):
             line = text.count("\n", 0, offset) + 1
-            candidates = [e for e in owners.get(file, ()) if e["kind"] == "feature"
-                          or e["range"][0] <= line <= e["range"][1]]
+            candidates = _owners(owners.get(file, ()), line)
             if len(candidates) > 1:
                 continue
             key = "incident:" + _digest(f"{file}:{line}")

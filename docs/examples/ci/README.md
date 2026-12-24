@@ -7,7 +7,7 @@
 | [frontend.sh](frontend.sh) | Nuxt 頁面、JS／TS、功能宣告、HTTP 包裝函式與 API 前綴對照 | 頁面到操作的呼叫位置、可解析的間接呼叫與動態呼叫缺口 |
 | [backend.sh](backend.sh) | Spring Java 來源、同版 OpenAPI 3 JSON、受眾標註與出站 client 對照 | HTTP 操作、回應欄位型別、可解析的出站呼叫及映射缺口 |
 
-兩個入口共用 [service_index.py](service_index.py)。CodeGraph 保留程式符號與關聯，Raggle 負責受控檢索。兩份產物透過版本清單對照，現階段沒有將 CodeGraph 的所有符號轉成 Raggle 關聯。頁面呼叫某支 API 只表示該頁面是候選。[轉接器](../../../adapters/README.md)可依同版證據分析部分直接的欄位使用。嚴格 DTO 與動態呼叫可透過已審核的映射補充，SAP 另載入[離線契約及對照](../../guides/site.md)。
+兩個入口共用 [service_index.py](service_index.py)。CodeGraph 保留程式符號與關聯，Raggle 負責受控檢索。兩份產物透過版本清單對照。Raggle 2026-12-24 起的版本會將方法、函式、類別、模組及呼叫關聯納入快照，較早的版本只有框架擷取器找到的符號。兩者皆可使用，同一行有多層符號時，事件證據歸給最內層的方法或函式。頁面呼叫某支 API 只表示該頁面是候選。[轉接器](../../../adapters/README.md)可依同版證據分析部分直接的欄位使用。嚴格 DTO 與動態呼叫可透過已審核的映射補充，SAP 另載入[離線契約及對照](../../guides/site.md)。
 
 ## 快速開始
 

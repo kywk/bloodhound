@@ -109,6 +109,24 @@ void publish(Event event) {
         self.assertNotIn("config", str(links))
         self.assertTrue(all(e["audiences"] == [] for e in self.snapshot["entities"]))
 
+    def test_symbols_around_a_site_do_not_compete(self):
+        self.source("src/main/java/Send.java", 'class Send {\n  void go(String body) {\n'
+                    '    kafkaTemplate.send("demo", body);\n  }\n}\n')
+        self.source("pages/x.vue", '<script setup>\nfunction go() {\n'
+                    '  headers.set("X-Trace-Id", unknown)\n}\n</script>\n')
+        java, page = "src/main/java/Send.java", "pages/x.vue"
+        def symbol(kind, name, file, first, last):
+            return dict(kind="symbol", id=name, symbol_kind=kind, file=file, range=[first, last], evidence_ids=[])
+        self.snapshot["evidence"] = [dict(id="page", file=page, line=1, method="page-metadata")]
+        self.snapshot["entities"] = [
+            symbol("module", "Send.java", java, 1, 5), symbol("class", "Send", java, 1, 5),
+            symbol("method", "go", java, 2, 4), symbol("component", "x", page, 1, 5),
+            symbol("function", "x.go", page, 2, 4),
+            dict(kind="feature", id="demo:feature/x", evidence_ids=["page"])]
+        links = self.collect()
+        self.assertIn(("message_send", "go"), [(x["kind"], x["source"]) for x in links])
+        self.assertEqual({x["source"] for x in links}, {"go", "demo:feature/x"})
+
     def test_trace_requires_value_flow(self):
         file = "src/main/java/Headers.java"
         self.source(file, '''String id = request.getHeader("X-Trace-Id");
