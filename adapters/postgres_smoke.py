@@ -45,7 +45,7 @@ def build(root, service, commit, file, source, config, api=None):
         config.update(service=service, repo=repo)
     (tree / "config.json").write_text(json.dumps(config))
     snapshot = analyze(root=tree, service=service, commit=commit, repo=repo)
-    write_bundle(snapshot, tree, bundle, with_sources=True)
+    write_bundle(snapshot, tree, bundle, run=bundle.name, with_sources=True)
     return snapshot
 
 
