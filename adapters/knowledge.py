@@ -16,6 +16,9 @@ else:
 
 KINDS = ("operation", "feature", "schema_field")
 RELATIONS = ("uses", "call", "supplies", "forward", "derive", "validate", "read", "deserialize")
+# How the call graph reads each relation. Earlier entries win when edges merge.
+CALL, FLOW, SUPPLY = "call", "flow", "supply"
+STRENGTH = (CALL, FLOW, SUPPLY)
 LIMIT = 5000
 SHA = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
 
@@ -190,7 +193,8 @@ def convert(relation, nodes, operations, bundles, gaps, symbol_range=None):
             "from": upstream["id"], "to": consumer["id"], "version": consumer["version"],
             "upstream": upstream["version"],
             "direction": src.get("direction", "output"), "field": src.get("path", "*"),
-            "use": "unknown", **{k: proof[k] for k in ("file", "line", "symbol") if k in proof},
+            "use": "unknown", "relation": CALL if call else SUPPLY if relation.kind == "supplies" else FLOW,
+            **{k: proof[k] for k in ("file", "line", "symbol") if k in proof},
         }
         if not call:
             if relation.kind == "supplies" and relation.origin in ("declared", "reviewed"):
@@ -207,6 +211,31 @@ def convert(relation, nodes, operations, bundles, gaps, symbol_range=None):
 
 def location(edge):
     return tuple(edge.get(k) for k in ("from", "to", "upstream", "version", "file", "line", "symbol"))
+
+
+def merge(edges):
+    """Drop repeats and generic edges covered by a specific use at the same place.
+
+    The relation is not part of an edge's identity. It moves to the edges that
+    stay, so the impact analysis still receives the same edges in the same order.
+    """
+    unique, calls = {}, set()
+    for edge in edges:
+        key = json.dumps({k: v for k, v in edge.items() if k != "relation"}, sort_keys=True)
+        kept = unique.setdefault(key, edge)
+        kept["relation"] = min(kept["relation"], edge["relation"], key=STRENGTH.index)
+        if edge["relation"] == CALL:
+            calls.add(location(edge))
+
+    def specific(edge):
+        return edge["field"] != "*" or edge["use"] != "unknown"
+
+    covered = {location(e) for e in unique.values() if specific(e)}
+    result = [e for _, e in sorted(unique.items()) if specific(e) or location(e) not in covered]
+    for edge in result:
+        if location(edge) in calls:
+            edge["relation"] = CALL
+    return result
 
 
 def lookup_method(client, db, reader, consumer, proof):
@@ -231,20 +260,15 @@ def read(client, db, reader, site, request):
     def symbol_range(consumer, proof):
         return lookup_method(client, db, reader, consumer, proof)
 
-    edges = {}
     with ExitStack() as stack:
         visible = {ref for (_, kind, _), refs in roots.items() if kind != "schema_field" for ref in refs}
         bundles = {ref: bundle_for(stack, site, reader.user_id, ref, gaps)
                    for ref in snapshots.values() if ref in visible}
         nodes, relations = collect(client, db, reader, snapshots, roots, ranks, bundles, gaps)
         operations = operations_for(nodes, ranks)
-        for relation in relations:
-            for edge in convert(relation, nodes, operations, bundles, gaps, symbol_range):
-                edges[json.dumps(edge, sort_keys=True)] = edge
-    specific = {location(e) for e in edges.values() if e["field"] != "*" or e["use"] != "unknown"}
-    kept = [e for _, e in sorted(edges.items())
-            if e["field"] != "*" or e["use"] != "unknown" or location(e) not in specific]
-    return {"operations": list(operations.values()), "edges": kept, "gaps": sorted(gaps)}
+        edges = merge(edge for relation in relations
+                      for edge in convert(relation, nodes, operations, bundles, gaps, symbol_range))
+    return {"operations": list(operations.values()), "edges": edges, "gaps": sorted(gaps)}
 
 
 def run(site_file, request):

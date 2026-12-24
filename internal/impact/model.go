@@ -48,6 +48,9 @@ type Edge struct {
 	Risk      string   `json:"risk,omitempty"`
 	Accepts   []string `json:"accepts,omitempty"`
 	Complete  bool     `json:"complete,omitempty"`
+	// Relation tells the call graph whether an edge is a call, a field flow or
+	// a supplied parameter. Analysis ignores it and reports never contain it.
+	Relation string `json:"relation,omitempty"`
 	Source
 }
 
