@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import build_opener, ProxyHandler, Request
 from datetime import UTC, datetime
 
@@ -23,6 +24,10 @@ from raggle.store import import_snapshot, promote_snapshot
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "docs/examples/ci"))
 from service_index import write_bundle
+
+
+CATALOG = {"service": "demo-catalog", "operation": "demo-catalog:GET /catalog", "version": "a" * 40,
+           "protocol": "http"}
 
 
 def build(root, service, commit, file, source, config, api=None):
@@ -52,10 +57,20 @@ def build(root, service, commit, file, source, config, api=None):
 def fixtures(root):
     yield build(root, "demo-catalog", "a" * 40, "src/main/java/Catalog.java", """package demo;
 @RestController @Staff
+@RequestMapping("/catalog")
 class Catalog {
-    @GetMapping("/catalog")
+    @Autowired Prices prices;
+    @GetMapping
     Object load() {
-        return Map.of("amount", 42);
+        return Map.of("amount", prices.amount());
+    }
+}
+interface Prices {
+    int amount();
+}
+class ListPrices implements Prices {
+    public int amount() {
+        return 42;
     }
 }
 """, {"client_wrappers": {}}, ("/catalog", "amount"))
@@ -127,10 +142,18 @@ class Integration(unittest.TestCase):
                          ["erp", "demo-catalog", "demo-summary", "demo-web"])
         self.assertEqual(report["stats"]["features"], 1)
         self.assertEqual(report["stats"]["apis"], 2)
+        graph = query("graph?" + urlencode({"environment": "demo", "at": "2026-02-01T08:00:00+08:00"}))
+        names = [n["name"] for n in graph["nodes"]]
+        self.assertEqual({(names[e["caller"]], names[e["callee"]], e["basis"]) for e in graph["links"]},
+                         {("GET /catalog", "DEMO", "call"), ("GET /summary", "GET /catalog", "call"),
+                          ("總額明細", "GET /summary", "call")})
         def reopen():
             return query("reports/" + report["id"])
+
+        def expand(**change):
+            return query("graph/internals?" + urlencode(CATALOG | change))
         self.assertEqual(reopen(), report)
-        return reopen
+        return reopen, expand
 
     def test_extract_to_authorized_graph(self):
         # Extractor and CodeGraph subprocesses must not inherit the admin DSN.
@@ -183,14 +206,43 @@ class Integration(unittest.TestCase):
             )
             self.assertTrue(all(e.get("excerpt") for e in result["edges"]))
             self.assertEqual(read(versions={"demo-catalog": ["a" * 40]}), result)
+
+            def internals(user="reader", **change):
+                request = dict(CATALOG, view="internals", project="demo", user=user) | change
+                return json.loads(subprocess.check_output(
+                    [sys.executable, "-B", HERE / "knowledge.py", site], cwd=root, env=env,
+                    input=json.dumps(request).encode(), timeout=60,
+                ))
+
+            inside = internals()
+            self.assertEqual(inside["state"], "available", inside)
+            names = [n["name"].rsplit("::", 2)[-2:] for n in inside["nodes"]]
+            self.assertEqual(names, [["Catalog", "load"], ["Prices", "amount"], ["ListPrices", "amount"]], inside)
+            self.assertEqual([(e["caller"], e["callee"], e["basis"], e["lines"]) for e in inside["links"]],
+                             [(0, 1, "call", [8]), (1, 2, "inferred", [12])], inside)
+            feature = next(o["id"] for o in result["operations"] if o["protocol"] == "ui")
+            page = internals(service="demo-web", operation=feature, version="c" * 40, protocol="ui")
+            self.assertEqual((page["state"], page["nodes"][0]["kind"]), ("available", "component"), page)
+            restricted = {"state": "restricted", "entry": 0, "truncated": False, "nodes": [], "links": [], "gaps": []}
+            self.assertEqual(internals(user="other"), restricted)
             if os.getenv("BH_TEST_SERVER"):
-                reopen = self.through_server(root, site, env)
+                reopen, expand = self.through_server(root, site, env)
+                self.assertEqual(expand(), inside)
+                settings = json.loads(site.read_text())
+                settings["projects"]["demo"]["source_users"] = []
+                site.write_text(json.dumps(settings))
+                self.assertEqual(expand(), restricted)
+                settings["projects"]["demo"]["source_users"] = ["reader"]
+                site.write_text(json.dumps(settings))
             admin.execute("UPDATE consumer SET audiences = '{}' WHERE id = 'bh-demo'")
             admin.commit()
             if os.getenv("BH_TEST_SERVER"):
                 with self.assertRaises(HTTPError) as denied_report:
                     reopen()
                 self.assertEqual(denied_report.exception.code, 404)
+                self.assertEqual(expand()["state"], "unavailable")
+            closed = internals()
+            self.assertEqual((closed["state"], closed["nodes"]), ("unavailable", []))
             denied = read(versions={"demo-summary": ["b" * 40]})
             self.assertEqual((denied["operations"], denied["edges"]), ([], []))
             self.assertNotIn("summary", json.dumps(denied))

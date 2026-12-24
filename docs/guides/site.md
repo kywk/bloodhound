@@ -59,6 +59,7 @@ go build -o .local/bloodhound .
 |---|---|
 | `GET /api/catalog` | 依 `environment`、含時區的 `at`、`versions` 和 `query` 取得可見操作、欄位與缺口。`versions` 是經 URL 編碼的 JSON。 |
 | `GET /api/graph` | 依相同的 `environment`、`at` 與 `versions` 取得可讀操作的呼叫圖，供架構探索頁使用。只含操作、呼叫方向、依據與來源位置，不含欄位與節錄。格式見[設計](../architecture/architecture-explorer.md#跨服務圖契約)。 |
+| `GET /api/graph/internals` | 以必填的 `service`、`operation`、`version`、`protocol`（`http` 或 `ui`）取得單一操作的內部方法。`state` 為 `available`、`restricted` 或 `unavailable`，僅轉接器設定的 `source_users` 可讀。格式見[設計](../architecture/architecture-explorer.md#內部圖契約)。 |
 | `POST /api/reports` | 送出下例 JSON，回傳 201、報告 ID、固定分析和 AI 狀態。 |
 | `GET /api/reports/{id}` | 重驗原使用者、固定版本和證據。撤權或無法核對時隱藏原報告。 |
 | `GET /api/settings`、`PUT /api/settings` | 管理者讀取或整份取代專案設定，不回傳密鑰值。 |

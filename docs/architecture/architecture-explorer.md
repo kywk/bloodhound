@@ -2,7 +2,7 @@
 
 [架構總覽](overview.md) · [規格](../requirements/architecture-explorer.md) · [任務分工](../tracking/architecture-explorer.md) · [ADR 0008](../adr/0008-architecture-explorer.md) · [ADR 0009](../adr/0009-internal-call-visibility.md)
 
-第一批已實作，內部圖與 Agent 查詢待後續批次。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
+跨服務圖與內部圖已實作，Agent 查詢為選配，尚未開工。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
 
 ## 資料流
 

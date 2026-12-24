@@ -75,7 +75,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 ### 架構探索
 
-唯讀頁面，將同一份有權讀取的目錄轉為呼叫圖。[graph.go](../../internal/site/graph.go) 轉換方向並聚合關係，[explore.js](../../web/explore.js) 管理目錄、清單與明細，[graph-model.js](../../web/graph-model.js) 在瀏覽器走訪，[graph-view.js](../../web/graph-view.js) 繪製 3D 圖。後續批次將依原始碼讀權讀取單一操作的內部方法。資料流、契約與元件責任見[架構探索設計](architecture-explorer.md)，開發狀態見[任務表](../tracking/tasks.md)。
+唯讀頁面，將同一份有權讀取的目錄轉為呼叫圖。[graph.go](../../internal/site/graph.go) 轉換方向並聚合關係，[explore.js](../../web/explore.js) 管理目錄、清單與明細，[graph-model.js](../../web/graph-model.js) 在瀏覽器走訪，[graph-view.js](../../web/graph-view.js) 繪製 3D 圖。使用者展開單一操作時，[internals.py](../../adapters/internals.py) 先核對操作讀權與 `source_users`，再走訪同版 CodeGraph 的方法呼叫。資料流、契約與元件責任見[架構探索設計](architecture-explorer.md)，開發狀態見[任務表](../tracking/tasks.md)。
 
 ### 保存與授權
 

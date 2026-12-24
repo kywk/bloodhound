@@ -22,11 +22,11 @@
 | BH-24 圖資料 API | 已完成 `GET /api/graph`、關聯標記與去重轉移。變更前後的 184 件合成案內容相同。 | [範圍與驗收](architecture-explorer.md#bh-24-圖資料-api) |
 | BH-25 API 列表與清單檢視 | 已完成搜尋、篩選、排序、明細、清單、分享連結及帶入變更案。 | [範圍與驗收](architecture-explorer.md#bh-25-api-列表與清單檢視) |
 | BH-26 3D 呼叫圖 | 已完成桌面版互動圖，窄螢幕只保留清單。300 個節點、1,000 條關係的實測低於效能目標。 | [範圍與驗收](architecture-explorer.md#bh-26-3d-呼叫圖) |
-| BH-27 第一批驗收 | 已通過本機合成驗收，待使用者確認後進入第二批。 | [驗收紀錄](devlog/architecture-explorer.md) |
+| BH-27 第一批驗收 | 已通過本機合成驗收，使用者已確認並合併。 | [驗收紀錄](devlog/architecture-explorer.md) |
 | BH-28 轉接器內部圖 | 已完成，介面、頁面事件、遞迴、上限與未授權不開檔皆有測試。 | [範圍與驗收](architecture-explorer.md#bh-28-轉接器內部圖) |
 | BH-29 Go 端點與示範資料 | 已完成，三種狀態、參數錯誤與錯誤遮蔽皆有測試。 | [範圍與驗收](architecture-explorer.md#bh-29-go-端點與示範資料) |
 | BH-30 內部展開 | 已完成展開與收合、內外銜接、未定位呼叫，以及受限和不可用說明。四種寬度重播通過。 | [範圍與驗收](architecture-explorer.md#bh-30-內部展開) |
-| BH-31 第二批驗收 | 待第一批確認，依賴 BH-28、BH-30。 | [範圍與驗收](architecture-explorer.md#bh-31-第二批驗收) |
+| BH-31 第二批驗收 | 已通過網站、查詢及撤權、程式包三項合成驗收。 | [驗收紀錄](devlog/architecture-explorer.md#第二批) |
 | BH-32 Agent 查詢 | 選配，待使用者確認。 | [範圍與驗收](architecture-explorer.md#bh-32-agent-查詢) |
 
 ## 站點導入

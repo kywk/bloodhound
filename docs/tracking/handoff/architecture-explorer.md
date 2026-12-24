@@ -1,12 +1,11 @@
-# 架構探索開工交接
+# 架構探索交接
 
 [規格](../../requirements/architecture-explorer.md) · [設計](../../architecture/architecture-explorer.md) · [任務分工](../architecture-explorer.md)
 
 ## 目前狀態
 
-- 日期為 2026-12-25。第一批 BH-24 至 BH-27 已完成，結果見[驗收紀錄](../devlog/architecture-explorer.md)。
-- 分支為 `feature/architecture-explorer`，從 `main` 的 `81598e5` 建立，工作樹位於 `~/workspace/worktrees/bloodhound/architecture-explorer`。分支未推送。
-- 下一步由使用者確認第一批，再進第二批 BH-28 至 BH-31。
+- 日期為 2026-12-25。第一批與第二批（BH-24 至 BH-31）已完成並合併到本機 `main`，未推送。結果見[驗收紀錄](../devlog/architecture-explorer.md)。
+- 只剩第三批 BH-32，為選配。使用者確認需要 Agent 查詢後才開工。
 
 ## 已定案，不必再問
 
@@ -19,9 +18,9 @@
 ## 開工順序
 
 1. 讀 [AGENTS.md](../../../AGENTS.md)、規格、設計、任務分工。寫網站前載入可用的前端設計與現代網頁技能。
-2. 在上述工作樹確認分支與乾淨狀態，依 [README](../../../README.md#試跑合成案例) 設定快取變數。
-3. 第二批先做 BH-28 與 BH-29，再做 BH-30 與 BH-31。
-4. 每項任務先寫會失敗的接縫測試，再實作、驗收、更新任務表並提交。
+2. 從 `main` 建立新分支與 `~/workspace/` 下的隔離工作樹，依 [README](../../../README.md#試跑合成案例) 設定快取變數。
+3. 依[設計](../../architecture/architecture-explorer.md#agent-查詢第三批選配)實作 BH-32。Go 走訪規則須與 `graph-model.js` 相同。
+4. 先寫會失敗的接縫測試，再實作、驗收、更新任務表並提交。
 
 ## 容易出錯之處
 
