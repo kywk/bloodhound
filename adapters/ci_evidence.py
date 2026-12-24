@@ -11,6 +11,7 @@ from pathlib import Path
 
 USES = {"forward", "derive", "display", "branch", "request", "unknown",
         "strict", "tolerant", "ignore", "validate"}
+SHA = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
 BAD_FILE = (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error)
 
 

@@ -2,7 +2,7 @@
 
 [架構總覽](overview.md) · [規格](../requirements/architecture-explorer.md) · [任務分工](../tracking/architecture-explorer.md) · [ADR 0008](../adr/0008-architecture-explorer.md) · [ADR 0009](../adr/0009-internal-call-visibility.md)
 
-第一批已實作，內部圖與 Agent 查詢待後續批次。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
+跨服務圖與內部圖已實作，Agent 查詢為選配，尚未開工。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
 
 ## 資料流
 
@@ -151,7 +151,9 @@ Go 以 stdin 送出下列請求，沿用既有命令、45 秒期限與錯誤遮�
 - 只回傳相對路徑。遇到絕對路徑或 `..` 時捨棄該節點並列缺口。不回傳 docstring、簽章、節錄或 CodeGraph ID。
 - 同一對節點的多個呼叫行合併於 `lines`。
 
-前端以跨服務關係的 `sites` 比對內部節點的檔案與行號範圍，取最小範圍連到下游 API。比不到的位置或 `siteCount` 超過 `sites` 的部分，列為「未能定位的對外呼叫」。
+前端以跨服務關係的 `sites` 比對內部節點的檔案與行號範圍，取最小範圍連到下游 API。比不到的位置或 `siteCount` 超過 `sites` 的部分，列為「未能定位的對外呼叫」，並保留起點到該 API 的原線。
+
+展開只適用於起點。入口方法接在起點之後，其他方法依走訪層數往右排列，被呼叫端再往右移。畫面沿用 300 個節點、1,000 條關係的上限，優先保留內部方法。收合、更換起點或重新載入時丟棄內部資料，再次展開會重新核對讀權。
 
 示範模式改讀 `fixtures/go-demo/internals.json`，內容為以操作 ID 與版本查找的合成回應。未收錄者回傳 `unavailable`。
 

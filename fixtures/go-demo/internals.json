@@ -1,0 +1,55 @@
+{
+  "orders:GET /orders/{id}@2.1.0": {
+    "state": "available", "entry": 0, "truncated": false, "gaps": [],
+    "nodes": [
+      {"name": "demo::OrderController::get", "kind": "method", "file": "OrderController.java", "line": 7, "endLine": 9},
+      {"name": "demo::OrderService::load", "kind": "method", "file": "OrderService.java", "line": 4, "endLine": 4},
+      {"name": "demo::OrderAudit::viewed", "kind": "method", "file": "OrderAudit.java", "line": 5, "endLine": 8},
+      {"name": "demo::DefaultOrderService::load", "kind": "method", "file": "DefaultOrderService.java", "line": 10, "endLine": 16},
+      {"name": "demo::DefaultOrderService::retry", "kind": "method", "file": "DefaultOrderService.java", "line": 18, "endLine": 24},
+      {"name": "demo::OrderClient::fetch", "kind": "method", "file": "OrderClient.java", "line": 1, "endLine": 8}
+    ],
+    "links": [
+      {"caller": 0, "callee": 1, "basis": "call", "lines": [8]},
+      {"caller": 0, "callee": 2, "basis": "call", "lines": [9]},
+      {"caller": 1, "callee": 3, "basis": "inferred", "lines": [4]},
+      {"caller": 3, "callee": 4, "basis": "call", "lines": [12]},
+      {"caller": 4, "callee": 5, "basis": "call", "lines": [20]},
+      {"caller": 4, "callee": 4, "basis": "call", "lines": [22]}
+    ]
+  },
+  "billing:GET /invoices/{id}@1.4.0": {
+    "state": "available", "entry": 0, "truncated": false, "gaps": [],
+    "nodes": [
+      {"name": "demo::InvoiceController::get", "kind": "method", "file": "InvoiceController.java", "line": 11, "endLine": 14},
+      {"name": "demo::InvoiceTax::factor", "kind": "method", "file": "InvoiceTax.java", "line": 3, "endLine": 6},
+      {"name": "demo::InvoiceService::total", "kind": "method", "file": "InvoiceService.java", "line": 1, "endLine": 1}
+    ],
+    "links": [
+      {"caller": 0, "callee": 1, "basis": "call", "lines": [12]},
+      {"caller": 0, "callee": 2, "basis": "call", "lines": [13]}
+    ]
+  },
+  "billing:GET /invoices/{id}@2.0.0": {
+    "state": "available", "entry": 0, "truncated": false, "gaps": [],
+    "nodes": [
+      {"name": "demo::InvoiceController::get", "kind": "method", "file": "InvoiceController.java", "line": 11, "endLine": 13},
+      {"name": "demo::InvoiceNext::total", "kind": "method", "file": "InvoiceNext.java", "line": 1, "endLine": 2}
+    ],
+    "links": [
+      {"caller": 0, "callee": 1, "basis": "call", "lines": [12]}
+    ]
+  },
+  "portal:feature/order@3.0.0": {
+    "state": "available", "entry": 0, "truncated": false, "gaps": [],
+    "nodes": [
+      {"name": "OrderView", "kind": "component", "file": "OrderView.vue", "line": 1, "endLine": 24},
+      {"name": "submit", "kind": "function", "file": "OrderView.vue", "line": 9, "endLine": 14},
+      {"name": "saveOrder", "kind": "function", "file": "orderApi.ts", "line": 3, "endLine": 6}
+    ],
+    "links": [
+      {"caller": 0, "callee": 1, "basis": "inferred", "lines": [2]},
+      {"caller": 1, "callee": 2, "basis": "call", "lines": [11]}
+    ]
+  }
+}

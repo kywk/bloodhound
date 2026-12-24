@@ -1,18 +1,21 @@
 import { $, request, button, date, el, error, icon, options, pagedList, renderGaps, toast } from './ui.js';
 import { openScope } from './scope.js';
 import {
-  LIMITS, buildModel, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
+  LIMITS, buildInside, buildModel, expand, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
 } from './graph-model.js';
 import { createGraph } from './graph-view.js';
 
 const protocols = { http: 'HTTP', sap: 'SAP RFC', ui: '前端功能' };
-const bases = { call: '直接呼叫', inferred: '推論' };
+const bases = { call: '直接呼叫', inferred: '推論', entry: '入口' };
+const methodKinds = { method: '方法', function: '函式', component: '元件', file: '檔案' };
 // Checked for color vision against the dark canvas. Yellow is kept for the start.
 const palette = ['#338ced', '#e76624', '#00a888', '#eb6263', '#1899c4', '#e24d8b', '#0aac23', '#9887ef'];
 const narrow = matchMedia('(max-width: 900px)');
 
 let state = readState(location.search);
 let data, model, current, selected, epoch = 0, loading;
+// Methods of the current start. Collapsing drops them, so expanding checks access again.
+let inside;
 let colors = new Map();
 const graph = createGraph($('graph'), {
   onSelect: item => select(item), onOpen: item => openItem(item), onZoom: percent => { $('zoom').textContent = percent + '%'; }
@@ -38,6 +41,7 @@ async function load(next) {
     const response = await request('graph?' + params, { signal: loading.signal });
     if (turn !== epoch) return;
     data = response.data;
+    collapse();
     model = buildModel(data);
     state = { ...next, environment: data.environment };
     renderScope();
@@ -56,6 +60,7 @@ async function load(next) {
 
 // Nothing already on screen may outlive a lost authorization.
 function clear() {
+  collapse();
   data = model = current = selected = undefined;
   for (const id of ['results', 'nodes', 'links', 'detail', 'gaps', 'trail', 'matches']) $(id).replaceChildren();
   for (const id of ['canvas-area', 'list-area', 'results-pages', 'direction', 'depth-group']) $(id).hidden = true;
@@ -74,7 +79,7 @@ function go(change) {
 }
 const openOperation = op => go({ focus: op.id, version: op.version, service: '' });
 const openService = name => go({ service: name, focus: '', version: '' });
-const openItem = item => (item.operations ? openService(item.name) : openOperation(item));
+const openItem = item => (item.internal ? select(item) : item.operations ? openService(item.name) : openOperation(item));
 
 window.addEventListener('popstate', () => {
   const next = readState(location.search);
@@ -86,6 +91,65 @@ window.addEventListener('popstate', () => {
     show({ replace: true });
   }
 });
+
+/* Methods inside the start */
+
+function collapse() {
+  inside?.loading?.abort();
+  inside = undefined;
+}
+
+async function toggleInside(op) {
+  if (inside) {
+    collapse();
+    showInside();
+    return;
+  }
+  const asked = inside = { key: op.key, state: 'loading', loading: new AbortController() };
+  showInside();
+  let answer;
+  try {
+    const { service, id: operation, version, protocol } = op;
+    const response = await request('graph/internals?' + new URLSearchParams({ service, operation, version, protocol }),
+      { signal: asked.loading.signal });
+    answer = response.data;
+  } catch (err) {
+    if (inside !== asked) return;
+    if (err.status === 401) {
+      clear();
+      error('load-error', err.message, () => load(state));
+      return;
+    }
+    answer = { state: 'unavailable', gaps: [err.message] };
+  }
+  if (inside !== asked) return;
+  inside = { key: op.key, state: answer.state, gaps: answer.gaps };
+  if (answer.state === 'available') Object.assign(inside, buildInside(op, answer));
+  showInside();
+}
+
+// Redraw around the start without losing the keyboard position on the button.
+function showInside() {
+  const kept = selected;
+  const held = document.activeElement?.id === 'inside';
+  show({ replace: true });
+  if (kept && kept !== selected && !kept.internal) select(kept);
+  if (held) $('inside')?.focus();
+}
+
+function insideNote() {
+  if (!inside) return null;
+  const text = {
+    loading: '讀取內部方法中…',
+    restricted: '內部方法只提供給原始碼讀者。請向站點管理者申請，跨服務關係仍可使用。',
+    unavailable: inside.gaps?.length ? inside.gaps.join(' ') + ' 跨服務關係仍可使用。' : '無法取得這個版本的內部方法。',
+    available: [inside.truncated && '內部方法已到顯示上限，仍有未展開的呼叫。', ...(inside.gaps || [])].filter(Boolean).join(' ')
+  }[inside.state];
+  const note = el('p', 'hint', text);
+  note.id = 'inside-note';
+  note.setAttribute('role', 'status');
+  return text ? note : null;
+}
 
 /* Scope and directory */
 
@@ -170,9 +234,11 @@ function show({ replace = false } = {}) {
   error('notice', missing);
 
   const service = !start && state.service;
+  if (inside && inside.key !== start?.key) collapse();
   if (start) current = walk(model, start, state.direction, state.depth);
   else if (service) current = serviceView(model, service);
   else current = overviewView(model);
+  if (inside?.state === 'available') current = expand(current, start, inside);
 
   const url = address(state);
   if (url !== location.pathname + location.search) {
@@ -198,6 +264,7 @@ function show({ replace = false } = {}) {
   const limit = current.sizeLimited ? '已到顯示上限，仍有未顯示的關係'
     : current.depthLimited && '已到深度上限，仍有未展開的關係';
   $('state').replaceChildren(current.nodes.length + ' ' + unit + ' · ' + current.links.length + ' 條關係',
+    ...(current.methods ? [' · 含 ' + current.methods + ' 個內部方法'] : []),
     ...(limit ? [' · ', el('span', 'limit', limit)] : []));
   markDirectory();
   $('canvas-area').hidden = shape !== 'graph';
@@ -231,6 +298,7 @@ function assignColors(start) {
   const rest = busy.size - entries.length + (start ? 1 : 0);
   if (rest) entries.push(el('li', '', el('span', 'swatch'), '其他 ' + rest + ' 個服務'));
   $('legend-services').replaceChildren(...entries);
+  $('legend-method').hidden = !current.methods;
 }
 
 function renderGraph(start) {
@@ -241,6 +309,7 @@ function renderGraph(start) {
 
 function level(node) {
   if (!focused()) return node.item.operations ? node.item.operations.length + ' 項操作' : node.item.service === state.service ? '服務內' : '直接對端';
+  if (node.item.internal) return node.level === 1 ? '內部入口' : '內部第 ' + node.level + ' 層';
   if (!node.level) return '起點';
   return (node.level < 0 ? '呼叫端' : '被呼叫端') + '第 ' + Math.abs(node.level) + ' 層';
 }
@@ -259,17 +328,18 @@ function renderList() {
     const row = el('tr', '', el('td', '', name(item)), el('td', '', item.service),
       el('td', 'mono', item.version || '—'), el('td', '', level(node)));
     row.dataset.key = item.key;
+    row.classList.toggle('method', !!item.internal);
     return row;
   }, { empty: empty('目前範圍沒有操作'), onPage: markSelected });
   pagedList($('links'), $('links-pages'), current.links, link => el('tr', '',
     el('td', '', name(link.caller)), el('td', '', name(link.callee)),
-    el('td', '', basisTag(link.basis)), el('td', '', link.sites ? sites(link) : link.count + ' 條操作關係')),
+    el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : link.count + ' 條操作關係')),
   { empty: empty('索引中找不到關係') });
 }
 
 function identity(item) {
   const image = item.operations ? 'server' : item.protocol === 'ui' ? 'screen' : item.protocol === 'sap' ? 'box' : 'code';
-  const about = item.operations ? item.operations.length + ' 項操作'
+  const about = item.internal ? item.service + ' · 內部' + (methodKinds[item.kind] || '方法') : item.operations ? item.operations.length + ' 項操作'
     : item.service + ' · ' + (protocols[item.protocol] || item.protocol) + (item.module ? ' · ' + item.module : '');
   return el('div', 'identity', el('span', 'badge', icon(image)),
     el('div', '', el('p', 'detail-name' + (item.operations ? '' : ' mono'), item.name), el('p', 'hint', about)));
@@ -311,7 +381,8 @@ function select(item, move = false) {
   if (item) $('detail-title').className = 'hidden-label';
   else $('detail-title').className = '';
   $('detail-title').textContent = item ? '明細' : '如何閱讀';
-  $('detail').replaceChildren(...(item ? (item.operations ? serviceDetail(item) : operationDetail(item)) : guide()));
+  $('detail').replaceChildren(...(!item ? guide() : item.internal ? methodDetail(item)
+    : item.operations ? serviceDetail(item) : operationDetail(item)));
   if (move && narrow.matches) $('detail-title').focus();
 }
 
@@ -355,12 +426,35 @@ function operationDetail(op) {
   return [
     identity(op),
     op.parallel ? el('p', 'hint', '目前範圍有這項操作的其他版本，各自列為一個節點。') : null,
-    el('div', 'actions', analyze, start ? null : button('outline', '設為起點', () => openOperation(op)), cameraButton(op)),
+    el('div', 'actions', analyze, start ? null : button('outline', '設為起點', () => openOperation(op)),
+      start && op.protocol !== 'sap' ? insideButton(op) : null, cameraButton(op)),
+    start ? insideNote() : null,
     blocked ? reason : null,
     peers('呼叫端', op.in, 'caller', describe),
     peers('被呼叫端', op.out, 'callee', describe),
+    start && inside?.unlocated?.length ? peers('未能定位的對外呼叫', inside.unlocated, 'callee', describe) : null,
     el('section', 'relations', copyField('識別碼', op.id), copyField('版本', op.version))
   ].filter(Boolean);
+}
+
+function insideButton(op) {
+  const b = button('outline', inside ? '收合內部方法' : '展開內部方法', () => toggleInside(op));
+  b.id = 'inside';
+  b.prepend(icon('code'));
+  return b;
+}
+
+function methodDetail(item) {
+  const describe = (link, peer) => el('div', 'meta', peer.service,
+    link.basis === 'entry' ? el('span', 'hint', '由此進入') : sites(link));
+  return [
+    identity(item),
+    el('div', 'actions', cameraButton(item)),
+    peers('呼叫端', item.in, 'caller', describe),
+    peers('被呼叫端', item.out, 'callee', describe),
+    el('section', 'relations', copyField('完整名稱', item.full),
+      copyField('位置', item.file + ':' + item.line + (item.endLine > item.line ? '-' + item.endLine : '')))
+  ];
 }
 
 function serviceDetail(item) {
@@ -411,7 +505,7 @@ $('copy').onclick = () => copyText(location.origin + address({ ...state, at: dat
 $('copy-list').onclick = () => copyText([
   $('stage-title').textContent + '（' + data.environment + '，' + date(data.at) + '）', $('state').textContent,
   ...current.links.map(link => '- ' + [link.caller, link.callee]
-    .map(item => (item.operations ? item.name : item.service + ' ' + item.name + ' @ ' + item.version)).join(' → ') +
+    .map(item => (item.operations || item.internal ? item.name : item.service + ' ' + item.name + ' @ ' + item.version)).join(' → ') +
     '（' + bases[link.basis] + (link.sites?.length ? '，' + link.sites.map(place).join('、') : '') + '）'),
   $('caveat').textContent
 ].join('\n'), '已複製清單');

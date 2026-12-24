@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 from playwright.sync_api import expect, sync_playwright
@@ -314,6 +315,73 @@ def check_graph(page, base, width):
     assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
 
 
+def check_inside(page, base, width):
+    """Cases U, W and X: expand one operation, then lose access or the index."""
+    start = base + "/explore.html?view=list&focus=orders:GET /orders/%7Bid%7D"
+    page.goto(start, wait_until="networkidle")
+    detail, inside, note = page.locator("#detail"), page.locator("#inside"), page.locator("#inside-note")
+    inside.focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#state")).to_contain_text("含 6 個內部方法")
+    expect(inside).to_have_text("收合內部方法")
+    expect(inside).to_be_focused()
+    # Six methods and seven links join. The RFC now hangs from the method that calls it.
+    assert totals(page) == ("節點 14", "關係 14"), totals(page)
+    links = page.locator("#links tr")
+    assert "推論" in links.filter(has_text="DefaultOrderService::load").first.inner_text()
+    rfc = links.filter(has_text="Z_DEMO_ORDER")
+    assert rfc.count() == 1 and rfc.locator("button").first.inner_text() == "OrderClient::fetch"
+    page.locator("#nodes button").filter(has_text="OrderClient::fetch").click()
+    expect(detail).to_contain_text("OrderClient.java:1-8")
+    expect(detail).to_contain_text("demo::OrderClient::fetch")
+    detail.get_by_role("button", name="Z_DEMO_ORDER").click()
+    expect(page.locator("#stage-title")).to_have_text("Z_DEMO_ORDER")
+    assert "內部方法" not in page.inner_text("#state") and inside.count() == 0, "an RFC has no methods here"
+    if width > 900:
+        page.goto(start.replace("list", "graph"), wait_until="networkidle")
+        assert page.is_hidden("#legend-method")
+        inside.click()
+        expect(page.locator("#graph")).to_have_attribute("aria-label", re.compile("14 個節點 · 14 條關係"))
+        assert page.is_visible("#legend-method")
+        if os.getenv("BH_SCREENSHOTS"):
+            page.wait_for_timeout(700)
+            page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"explore-inside-{width}.png")
+        inside.click()
+        expect(page.locator("#state")).to_have_text("8 個節點 · 7 條關係")
+    # One of two call sites lies outside every known method.
+    page.goto(base + "/explore.html?view=list&focus=billing:GET /invoices/%7Bid%7D", wait_until="networkidle")
+    inside.click()
+    expect(detail).to_contain_text("未能定位的對外呼叫")
+    lost = detail.locator("section").filter(has_text="未能定位的對外呼叫")
+    lost.locator("summary").click()
+    expect(lost.locator(".sites li")).to_have_text("InvoiceService.java:2")
+    assert page.locator("#links tr").filter(has_text="GET /orders/{id}").filter(has_text="InvoiceService::total").count() == 1
+    page.goto(base + "/explore.html?view=list&focus=audit:POST /audit", wait_until="networkidle")
+    before = totals(page)
+    inside.click()
+    expect(note).to_contain_text("無法取得這個版本的內部方法")
+    assert totals(page) == before
+    # Collapsing forgets the methods, so a revoked reader cannot open them again.
+    page.goto(start, wait_until="networkidle")
+    inside.click()
+    expect(page.locator("#nodes")).to_contain_text("OrderClient::fetch")
+    empty = {"entry": 0, "truncated": False, "nodes": [], "links": [], "gaps": []}
+    page.route("**/api/graph/internals?*", lambda route: route.fulfill(json=dict(empty, state="restricted")))
+    inside.click()
+    inside.click()
+    expect(note).to_contain_text("只提供給原始碼讀者")
+    assert totals(page) == ("節點 8", "關係 7") and "OrderClient::fetch" not in page.inner_text("main")
+    page.unroute("**/api/graph/internals?*")
+    page.route("**/api/graph/internals?*", lambda route: route.fulfill(status=401, json={"error": "請由站點登入"}))
+    inside.click()
+    inside.click()
+    expect(page.locator("#load-error")).to_contain_text("請由站點登入")
+    assert page.locator("#nodes tr").count() == 0 and not page.inner_text("#detail")
+    page.unroute("**/api/graph/internals?*")
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    page.goto(start, wait_until="networkidle")
+
+
 def check_share(page, base):
     page.evaluate("""navigator.clipboard.writeText = text => { window.copied = text; return Promise.resolve(); }""")
     page.fill("#query", "invoices")
@@ -392,6 +460,7 @@ def explore(browser, base, width, height):
     check_graph(page, base, width)
     if os.getenv("BH_SCREENSHOTS"):
         page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"explore-list-{width}.png", full_page=True)
+    check_inside(page, base, width)
     check_share(page, base)
     check_limits(page, base)
     assert not errors, errors

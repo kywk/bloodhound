@@ -206,3 +206,109 @@ func TestGraphAuthorizationAndRevocation(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+
+const internalsPath = "/api/graph/internals?service=orders&operation=orders:GET%20/orders/%7Bid%7D&version=2.1.0&protocol=http"
+
+func readInternals(t *testing.T, s *Server, path string) internalGraph {
+	t.Helper()
+	w := call(s, "analyst", "demo", "GET", path, "")
+	var g internalGraph
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &g) != nil || g.Nodes == nil || g.Links == nil || g.Gaps == nil {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	return g
+}
+
+func TestInternalsInDemoMode(t *testing.T) {
+	s, err := New(t.Context(), "", demoPath, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := readInternals(t, s, internalsPath)
+	if g.State != "available" || g.Nodes[g.Entry].Name != "demo::OrderController::get" || len(g.Nodes) != 6 {
+		t.Fatal(g)
+	}
+	if g := readInternals(t, s, strings.Replace(internalsPath, "2.1.0", "9.9.9", 1)); g.State != "unavailable" || len(g.Gaps) == 0 {
+		t.Fatal(g)
+	}
+	// Every sample belongs to a listed operation and passes the same checks.
+	var known map[string]internalGraph
+	var cat impact.Catalog
+	if readFile(filepath.Join(filepath.Dir(demoPath), "internals.json"), &known) != nil || readFile(demoPath, &cat) != nil {
+		t.Fatal("unreadable samples")
+	}
+	for _, o := range cat.Operations {
+		if g, ok := known[o.ID+"@"+o.Version]; ok && (g.State != "available" || !g.valid()) {
+			t.Fatal(o.ID, g)
+		}
+		delete(known, o.ID+"@"+o.Version)
+	}
+	if len(known) != 0 {
+		t.Fatal("samples without an operation", known)
+	}
+}
+
+func TestInternalsRequestAndAuthorization(t *testing.T) {
+	s, p := fixture(t, ai.Provider{})
+	for _, name := range []string{"service", "operation", "version", "protocol"} {
+		u, _ := url.Parse(internalsPath)
+		q := u.Query()
+		q.Del(name)
+		if w := call(s, "analyst", "demo", "GET", u.Path+"?"+q.Encode(), ""); w.Code != 400 {
+			t.Fatal(name, w.Code)
+		}
+	}
+	if w := call(s, "analyst", "demo", "GET", strings.Replace(internalsPath, "=http", "=sap", 1), ""); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	for _, user := range []string{"", "stranger"} {
+		if w := call(s, user, "demo", "GET", internalsPath, ""); w.Code != 401 {
+			t.Fatal(user, w.Code)
+		}
+	}
+	if g := readInternals(t, s, internalsPath); g.State != "unavailable" {
+		t.Fatal("a project without an adapter has no index", g)
+	}
+
+	dir := t.TempDir()
+	request, reply := filepath.Join(dir, "request.json"), filepath.Join(dir, "reply.json")
+	p.Adapter = []string{"sh", "-c", `cat >"$0"; cat "$1"`, request, reply}
+	if err := persist(s.cfg, config{ProxyKeyEnv: "PROXY_KEY", Projects: []Project{p}}); err != nil {
+		t.Fatal(err)
+	}
+	node := `{"name":"n","kind":"method","file":"src/A.java","line":1,"endLine":2,"docstring":"secret"}`
+	for name, tc := range map[string]struct{ body, state string }{
+		"available":     {`{"state":"available","nodes":[` + node + `],"links":[{"caller":0,"callee":0,"basis":"call"}]}`, "available"},
+		"restricted":    {`{"state":"restricted","nodes":[` + node + `],"gaps":["secret"]}`, "restricted"},
+		"unavailable":   {`{"state":"unavailable","nodes":[` + node + `],"gaps":["reason"]}`, "unavailable"},
+		"other state":   {`{"state":"secret","nodes":[` + node + `]}`, "unavailable"},
+		"catalog reply": {`{"operations":[],"edges":[],"gaps":["secret"]}`, "unavailable"},
+		"malformed":     {`secret`, "unavailable"},
+		"entry":         {`{"state":"available","entry":1,"nodes":[` + node + `]}`, "unavailable"},
+		"link":          {`{"state":"available","nodes":[` + node + `],"links":[{"caller":0,"callee":1,"basis":"call"}]}`, "unavailable"},
+		"basis":         {`{"state":"available","nodes":[` + node + `],"links":[{"caller":0,"callee":0,"basis":"secret"}]}`, "unavailable"},
+		"path":          {`{"state":"available","nodes":[` + strings.Replace(node, "src/", "/secret/", 1) + `]}`, "unavailable"},
+		"parent path":   {`{"state":"available","nodes":[` + strings.Replace(node, "src/", "../secret/", 1) + `]}`, "unavailable"},
+		"too many":      {`{"state":"available","nodes":[` + strings.Repeat(node+",", 300) + node + `]}`, "unavailable"},
+	} {
+		if err := os.WriteFile(reply, []byte(tc.body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		g := readInternals(t, s, internalsPath)
+		if g.State != tc.state || tc.state != "available" && len(g.Nodes)+len(g.Links) != 0 {
+			t.Fatal(name, g)
+		}
+		if w := call(s, "analyst", "demo", "GET", internalsPath, ""); strings.Contains(w.Body.String(), "secret") {
+			t.Fatal(name, w.Body.String())
+		}
+	}
+	var sent internalQuery
+	want := internalQuery{"internals", "demo", "analyst", "orders", "orders:GET /orders/{id}", "2.1.0", "http"}
+	if readFile(request, &sent) != nil || sent != want {
+		t.Fatal(sent)
+	}
+	os.Remove(reply)
+	if g := readInternals(t, s, internalsPath); g.State != "unavailable" || strings.Contains(strings.Join(g.Gaps, ""), dir) {
+		t.Fatal(g)
+	}
+}

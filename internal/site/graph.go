@@ -2,8 +2,12 @@ package site
 
 import (
 	"cmp"
+	"context"
+	"io/fs"
 	"net/http"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"bloodhound/internal/impact"
 )
@@ -115,4 +119,110 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request, a identity) {
 	respond(w, 200, map[string]any{"project": a.p.ID, "user": a.user, "demo": a.p.Demo,
 		"environment": scope.Environment, "at": scope.At, "environments": a.p.Environments,
 		"nodes": nodes, "links": links, "gaps": gaps})
+}
+
+// An operation expands into at most this many methods and calls.
+const internalNodes, internalLinks = 300, 1000
+
+type internalNode struct {
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	EndLine int    `json:"endLine"`
+}
+
+type internalLink struct {
+	Caller int    `json:"caller"`
+	Callee int    `json:"callee"`
+	Basis  string `json:"basis"`
+	Lines  []int  `json:"lines"`
+}
+
+type internalGraph struct {
+	State     string         `json:"state"`
+	Entry     int            `json:"entry"`
+	Truncated bool           `json:"truncated"`
+	Nodes     []internalNode `json:"nodes"`
+	Links     []internalLink `json:"links"`
+	Gaps      []string       `json:"gaps"`
+}
+
+type internalQuery struct {
+	View      string `json:"view"`
+	Project   string `json:"project"`
+	User      string `json:"user"`
+	Service   string `json:"service"`
+	Operation string `json:"operation"`
+	Version   string `json:"version"`
+	Protocol  string `json:"protocol"`
+}
+
+func noInternals(state string, gaps ...string) internalGraph {
+	return internalGraph{State: state, Nodes: []internalNode{}, Links: []internalLink{}, Gaps: append([]string{}, gaps...)}
+}
+
+func (g internalGraph) valid() bool {
+	if len(g.Nodes) > internalNodes || len(g.Links) > internalLinks || g.Entry < 0 || g.Entry >= len(g.Nodes) {
+		return false
+	}
+	for _, n := range g.Nodes {
+		if n.Name == "" || n.Kind == "" || !fs.ValidPath(n.File) || strings.Contains(n.File, "\\") || n.Line < 1 || n.EndLine < n.Line {
+			return false
+		}
+	}
+	for _, l := range g.Links {
+		if min(l.Caller, l.Callee) < 0 || max(l.Caller, l.Callee) >= len(g.Nodes) || l.Basis != "call" && l.Basis != "inferred" {
+			return false
+		}
+	}
+	return true
+}
+
+// The adapter checks the reader before it opens an index. Its answer is still
+// untrusted output, so only a well-formed graph passes.
+func (s *Server) loadInternals(ctx context.Context, a identity, q internalQuery) internalGraph {
+	const reason = "無法取得這個版本的內部方法。"
+	var g internalGraph
+	switch {
+	case a.p.Demo:
+		var known map[string]internalGraph
+		if readFile(filepath.Join(filepath.Dir(s.demo), "internals.json"), &known) != nil {
+			return noInternals("unavailable", reason)
+		}
+		g = known[q.Operation+"@"+q.Version]
+	case len(a.p.Adapter) == 0 || runAdapter(ctx, a.p, q, &g) != nil:
+		return noInternals("unavailable", reason)
+	}
+	switch {
+	case g.State == "restricted":
+		return noInternals("restricted")
+	case g.State == "unavailable" && len(g.Gaps) > 0:
+		return noInternals("unavailable", g.Gaps...)
+	case g.State != "available" || !g.valid():
+		return noInternals("unavailable", reason)
+	}
+	if g.Links == nil {
+		g.Links = []internalLink{}
+	}
+	if g.Gaps == nil {
+		g.Gaps = []string{}
+	}
+	for i := range g.Links {
+		if g.Links[i].Lines == nil {
+			g.Links[i].Lines = []int{}
+		}
+	}
+	return g
+}
+
+func (s *Server) internals(w http.ResponseWriter, r *http.Request, a identity) {
+	v := r.URL.Query()
+	q := internalQuery{View: "internals", Project: a.p.ID, User: a.user, Service: v.Get("service"),
+		Operation: v.Get("operation"), Version: v.Get("version"), Protocol: v.Get("protocol")}
+	if q.Service == "" || q.Operation == "" || q.Version == "" || q.Protocol != "http" && q.Protocol != "ui" {
+		fail(w, 400, "請指定服務、操作、版本，以及 http 或 ui 協定")
+		return
+	}
+	respond(w, 200, s.loadInternals(r.Context(), a, q))
 }

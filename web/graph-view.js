@@ -22,7 +22,7 @@ function layout(view, pinned) {
     const angle = (seed & 0xffff) / 0xffff * TAU;
     const part = (seed >>> 16) / 0xffff;
     const own = node.key === pinned;
-    return { node, key: node.key, own, degree: 0, x: node.level * LAYER + (own ? 0 : (part - .5) * 90),
+    return { node, key: node.key, own, degree: 0, x: (node.place ?? node.level) * LAYER + (own ? 0 : (part - .5) * 90),
       y: own ? 0 : Math.sin(angle) * (60 + part * 160), z: own ? 0 : Math.cos(angle) * (40 + part * 90), fy: 0, fz: 0 };
   });
   const byItem = new Map(points.map(p => [p.node.item, p]));
@@ -33,7 +33,7 @@ function layout(view, pinned) {
     line.to.degree++;
   }
   // Busier nodes are larger, on a root scale so hubs do not crowd out the rest.
-  for (const p of points) p.size = p.own ? 17 : 8 + Math.min(10, 2.2 * Math.sqrt(p.degree));
+  for (const p of points) p.size = p.own ? 17 : p.node.item.internal ? 6 + Math.min(3, Math.sqrt(p.degree)) : 8 + Math.min(10, 2.2 * Math.sqrt(p.degree));
   const steps = points.length > 120 ? 40 : 90;
   // Small graphs need more room between siblings to stay readable.
   const force = small ? 95000 : 9000;
@@ -212,11 +212,11 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
     line.active = active;
     line.color = color;
     line.path = null;
-    line.alpha = (active ? 1 : (selected ? .38 : .72) * Math.min(from.fog, to.fog)) * (from.alpha ?? 1) * (to.alpha ?? 1);
+    line.alpha = (active ? 1 : (!selected || (selected === focus && from.node.item.internal) ? .72 : .38) * Math.min(from.fog, to.fog)) * (from.alpha ?? 1) * (to.alpha ?? 1);
     context.globalAlpha = line.alpha;
     context.strokeStyle = context.fillStyle = color;
     context.lineWidth = active ? 2 : 1.3;
-    context.setLineDash(link.basis === 'call' ? [] : [7, 6]);
+    context.setLineDash(link.basis === 'inferred' ? [7, 6] : []);
     context.beginPath();
     if (from === to) {
       context.arc(from.sx, from.sy - from.r * 1.9, from.r * 1.1, .7 * Math.PI, 2.3 * Math.PI);
@@ -478,6 +478,8 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
     for (const { from, to } of scene.lines) {
       if (from.key === key) neighbors.add(to.key);
       if (to.key === key) neighbors.add(from.key);
+      // The start stands for everything expanded from it.
+      if (key === focus && from.node.item.internal) neighbors.add(from.key).add(to.key);
     }
   }
 
