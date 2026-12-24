@@ -11,7 +11,7 @@ if grep -nE '^[[:space:]]*replace([[:space:]]|\()' go.mod; then bad "go.mod 有 
 grep -qE '^go 1\.26(\.[0-9]+)?$' go.mod || bad "go.mod 的 Go 下限不是 1.26"
 rudy=$(awk '$1=="github.com/kywk/rudy"{print $2} $1=="require"&&$2=="github.com/kywk/rudy"{print $3}' go.mod)
 echo "Rudy 版本：${rudy:-無}"
-[[ $rudy =~ ^v0\.0\.0-[0-9]{14}-[0-9a-f]{12}$ ]] || bad "沒有以精確版本引用 Rudy"
+[[ $rudy =~ ^v0\.(0\.0-[0-9]{14}-[0-9a-f]{12}|[1-9][0-9]*\.[0-9]+)$ ]] || bad "沒有以精確版本引用 Rudy"
 [[ $rudy != *-1231d7792e61 && $rudy != *-5549240ab71a ]] || bad "仍使用缺少回應上限或 JSON 物件模式的舊候選版"
 
 # 自行實作的 HTTP、A2A、Corgi 探索與簽章程式須移除。只看正式程式。

@@ -38,3 +38,18 @@
 ## 尚未驗證
 
 真實 Corgi Gateway、實際模型與 Agent、舊版程式留下的真實在途工作、正式 Runner 建置及程式包部署。瀏覽器畫面未重播，本次只修改 Corgi Project 欄位的標籤與提示。
+
+## 升級至 v0.2.0
+
+2026-12-25，以 `bba6f3a` 為基準，在 macOS arm64 的隔離工作樹驗證。使用 Go 1.26.0、Python 3.13.15、Node.js 22.24.0、OpenJDK 21.0.9。只用合成資料。
+
+Rudy 由候選版 `v0.0.0-20261224060041-50e04434f154` 改為正式版 `v0.2.0`（提交 `0844f25b26c7e4f1ac2b9c07b9cd0d97b14a5fa5`）。從公開 Go 代理下載，`go.sum` 的校驗值為 `h1:unPPEhw4sI5KSGrJaW4gW3CQ7rRcGreU7DDFmMISYRU=`，與提供者公布的相同。其他相依版本不變。
+
+| [v0.2.0 變更](https://github.com/kywk/rudy/blob/v0.2.0/CHANGELOG.md) | 對 Bloodhound 的影響 |
+|---|---|
+| 未設定 `MaxResponseBytes` 時，一般回應上限 32 MiB、事件串流 256 MiB | 無。三管道已明確設為 2 MiB。 |
+| 移除 `RunOptions.RemoteDeadline` 與 `corgi.Reason*` | 無，未使用。 |
+| `Runtime.Transport` 改為 `*http.Transport` | 無，未設定。 |
+| 外部 Agent 回報完成但未附成果時，`Run` 查件一次，不重送 | 由 Rudy 處理，未另增站點案例。 |
+
+產品程式與測試案例未修改。`tests/rudy/check.sh` 的版號檢查改為同時接受候選版與 `v0.1.0` 以上的 `v0.x` 正式版。`bash tests/rudy/check.sh` 與 `sh ci/check.sh` 均通過，包含架構探索的站點測試。上述尚未驗證的項目仍待處理。
