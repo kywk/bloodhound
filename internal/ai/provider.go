@@ -104,7 +104,11 @@ func (p Provider) source() (rudy.Source, error) {
 	if err != nil || len(p.URL) > 2048 || u.String() != p.URL {
 		return rudy.Source{}, invalid
 	}
-	base := strings.TrimSuffix(p.URL, "/")
+	// Existing settings may hold a fully qualified host, which Rudy rejects.
+	if name := u.Hostname(); strings.HasSuffix(name, ".") {
+		u.Host = strings.Replace(u.Host, name, strings.TrimSuffix(name, "."), 1)
+	}
+	base := strings.TrimSuffix(u.String(), "/")
 	if path := strings.TrimSuffix(u.EscapedPath(), "/"); path != "" {
 		for _, part := range strings.Split(path[1:], "/") {
 			if !segment.MatchString(part) {
@@ -128,10 +132,10 @@ func (p Provider) source() (rudy.Source, error) {
 	}
 	switch p.Mode {
 	case "llm":
-		if strings.TrimSpace(p.Model) == "" || strings.TrimSpace(p.Model) != p.Model {
+		if strings.TrimSpace(p.Model) == "" {
 			return rudy.Source{}, errors.New("模型名稱無效")
 		}
-		s.Kind, s.Protocol, s.Model = rudy.SourceModel, rudy.ChatCompletions, p.Model
+		s.Kind, s.Protocol, s.Model = rudy.SourceModel, rudy.ChatCompletions, strings.TrimSpace(p.Model)
 		s.Capabilities = []rudy.Capability{rudy.CapabilityJSONObject}
 		s.Endpoint += "/v1"
 	case "a2a":
