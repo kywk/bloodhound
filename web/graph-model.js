@@ -88,6 +88,78 @@ export function walk(model, start, direction, depth) {
   return view(levels, links, { depth: more && !size, size });
 }
 
+// Turn one /api/graph/internals answer into items, and find the method around
+// each outgoing call of the operation. Calls outside every method stay separate.
+export function buildInside(start, data) {
+  const items = data.nodes.map((node, index) => ({
+    ...node, key: 'method:' + index, internal: true, protocol: 'method', service: start.service, version: start.version,
+    // Class and method are enough on screen. The detail shows the full name.
+    full: node.name, name: node.name.split('::').slice(-2).join('::'), out: [], in: []
+  }));
+  const entry = items[data.entry];
+  const links = data.links.map(({ caller, callee, basis, lines }) => ({
+    caller: items[caller], callee: items[callee], basis, siteCount: lines.length,
+    sites: lines.map(line => ({ file: items[caller].file, line }))
+  }));
+  const steps = new Map([[entry, 1]]);
+  for (const item of steps.keys()) {
+    for (const link of links) {
+      if (link.caller === item && !steps.has(link.callee)) steps.set(link.callee, steps.get(item) + 1);
+    }
+  }
+  const around = site => items.filter(item => steps.has(item) && item.file === site.file &&
+    item.line <= site.line && site.line <= item.endLine)
+    .sort((a, b) => a.endLine - a.line - b.endLine + b.line)[0];
+  const outgoing = [], unlocated = [];
+  for (const link of start.out) {
+    const groups = new Map();
+    for (const site of link.sites) {
+      const item = around(site);
+      if (!groups.has(item)) groups.set(item, []);
+      groups.get(item).push(site);
+    }
+    const rest = groups.get(undefined) || [];
+    groups.delete(undefined);
+    for (const [caller, sites] of groups) outgoing.push({ ...link, caller, sites, siteCount: sites.length });
+    const missing = link.siteCount - link.sites.length + rest.length;
+    if (missing || !groups.size) unlocated.push({ ...link, sites: rest, siteCount: missing });
+  }
+  for (const link of [...links, ...outgoing]) {
+    link.caller.out.push(link);
+    if (link.callee.internal) link.callee.in.push(link);
+  }
+  const way = { caller: start, callee: entry, basis: 'entry', sites: [], siteCount: 0 };
+  entry.in.unshift(way);
+  return { steps, links: [way, ...links], outgoing, unlocated, truncated: data.truncated, gaps: data.gaps };
+}
+
+// Methods sit between the start and its callees, which move right to make room.
+export function expand(current, start, inside) {
+  const deepest = Math.max(...inside.steps.values());
+  const step = Math.min(.8, 3.2 / deepest);
+  const levels = new Map([[start, 0]]);
+  const places = new Map([[start, 0]]);
+  let size = false;
+  const add = (item, level, place) => {
+    if (levels.size >= LIMITS.nodes) {
+      size = true;
+      return;
+    }
+    levels.set(item, level);
+    places.set(item, place);
+  };
+  for (const [item, depth] of inside.steps) add(item, depth, depth * step);
+  for (const { item, level } of current.nodes) {
+    if (item !== start) add(item, level, level > 0 ? level + deepest * step : level);
+  }
+  const links = [...inside.links, ...inside.outgoing, ...inside.unlocated,
+    ...current.links.filter(link => link.caller !== start)]
+    .filter(link => levels.has(link.caller) && levels.has(link.callee));
+  const result = view(levels, links, { depth: current.depthLimited, size: size || current.sizeLimited });
+  for (const node of result.nodes) node.place = places.get(node.item);
+  return { ...result, methods: result.nodes.filter(node => node.item.internal).length };
+}
+
 function overview(services, links) {
   const items = new Map([...services].map(([name, operations]) =>
     [name, { key: 'service:' + name, service: name, name, operations, internal: 0, out: [], in: [] }]));
