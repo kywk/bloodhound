@@ -7,7 +7,7 @@ import re
 import sys
 
 import psycopg
-from dogstack.deployment import end_deployment, record_deployment
+from raggle.deployment import end_deployment, record_deployment
 
 
 def main():
@@ -20,15 +20,15 @@ def main():
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", args.commit):
         parser.error("expected full deployed commit SHA")
-    if not os.getenv("DOGSTACK_DSN"):
-        parser.error("missing DOGSTACK_DSN")
+    if not os.getenv("RAGGLE_DSN"):
+        parser.error("missing RAGGLE_DSN")
     if any(not value.strip() for value in vars(args).values() if isinstance(value, str)):
         parser.error("empty deployment identity")
     if args.started_at.utcoffset() is None or (args.ended_at and args.ended_at.utcoffset() is None):
         parser.error("timestamps must include a timezone")
     if args.ended_at and args.ended_at <= args.started_at:
         parser.error("end time must be after start time")
-    with psycopg.connect(os.environ["DOGSTACK_DSN"]) as conn, conn.transaction():
+    with psycopg.connect(os.environ["RAGGLE_DSN"]) as conn, conn.transaction():
         deployment_id = record_deployment(
             conn, environment=args.environment, service=args.service, artifact=args.artifact,
             commit=args.commit, instance=args.instance, started_at=args.started_at, release=args.release,

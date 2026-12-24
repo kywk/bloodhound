@@ -9,7 +9,7 @@ verify:
 service-indexes:
   stage: test
   rules:
-    - if: '$DOGSTACK_CHECKOUT'
+    - if: '$RAGGLE_CHECKOUT'
   script:
     - python3 -B tests/ci_reference.py -v
 

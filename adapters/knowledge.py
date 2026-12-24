@@ -1,4 +1,4 @@
-"""One audited Dogstack read for the Bloodhound subprocess protocol."""
+"""One audited Raggle read for the Bloodhound subprocess protocol."""
 
 import json
 import os
@@ -165,7 +165,7 @@ def operations_for(nodes, ranks):
 
 
 def convert(relation, nodes, operations, bundles, gaps, symbol_range=None):
-    """Dogstack calls point upstream. Field flow already points downstream."""
+    """Raggle calls point upstream. Field flow already points downstream."""
     call = relation.kind in ("uses", "call")
     source, target = (relation.target, relation.source) if call else (relation.source, relation.target)
     if source not in nodes or target not in nodes or relation.origin == "ai_proposed":
@@ -249,11 +249,11 @@ def read(client, db, reader, site, request):
 
 def run(site_file, request):
     import psycopg
-    from dogstack.access import ReaderIdentity
-    from dogstack.deployment import resolve_deployment
-    from dogstack.graph import graph
-    from dogstack.read import get
-    from dogstack.search import find, search
+    from raggle.access import ReaderIdentity
+    from raggle.deployment import resolve_deployment
+    from raggle.graph import graph
+    from raggle.read import get
+    from raggle.search import find, search
     from types import SimpleNamespace
 
     project = nonempty(request["project"])

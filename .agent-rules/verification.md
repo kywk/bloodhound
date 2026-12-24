@@ -7,10 +7,10 @@
 | 變更 | 重播 |
 |---|---|
 | 網站 | 啟動 `-demo`，另執行 `python3 -B tests/web_smoke.py 8765`。 |
-| 前後端腳本 | 依[準備建置環境](../docs/examples/ci/README.md#準備建置環境)指定 `DOGSTACK_CHECKOUT`，執行 `python3 -B tests/ci_reference.py -v`。 |
+| 前後端腳本 | 依[準備建置環境](../docs/examples/ci/README.md#準備建置環境)指定 `RAGGLE_CHECKOUT`，執行 `python3 -B tests/ci_reference.py -v`。 |
 | 匯入與發布 | 在空白一次性資料庫設定 `BH_TEST_ADMIN_DSN`，執行 `python3 -B tests/ci_postgres.py -v`。 |
 | 查詢及撤權 | 依[轉接器驗收](../adapters/README.md#合成測試)另備空白資料庫，執行 `go build -o .local/bloodhound .` 和 `BH_TEST_SERVER="$PWD/.local/bloodhound" python3 -B adapters/postgres_smoke.py -v`。 |
 | 程式包 | 重播[打包與驗證](../ci/README.md#快速驗證)，用合成啟動命令驗證回復行為。 |
 | 文件 | 執行 `python3 -B ci/check_docs.py` 及 `git diff --check`，另查核新增檔案。 |
 
-可直接使用 [ci/integration.sh](../ci/README.md#重播整合測試) 串接上述兩項資料庫測試。資料庫須先完成 Dogstack migrations，測試會建立角色與合成資料。兩個整合腳本皆禁止指向共用或正式資料庫。容器暫存資料只能 bind mount 至執行主機的專屬 `~/workspace/tests/bloodhound/<任務>/docker/postgres`，核對實際來源後才執行。結束時停止本次測試服務、清理可重建資料並保留[合成重播紀錄](../docs/tracking/devlog/ci-delivery.md)。
+可直接使用 [ci/integration.sh](../ci/README.md#重播整合測試) 串接上述兩項資料庫測試。資料庫須先完成 Raggle migrations，測試會建立角色與合成資料。兩個整合腳本皆禁止指向共用或正式資料庫。容器暫存資料只能 bind mount 至執行主機的專屬 `~/workspace/tests/bloodhound/<任務>/docker/postgres`，核對實際來源後才執行。結束時停止本次測試服務、清理可重建資料並保留[合成重播紀錄](../docs/tracking/devlog/ci-delivery.md)。

@@ -114,7 +114,7 @@ def content_digest(snapshot):
 
 def incident_index(snapshot, root):
     # Local modules come from the trusted tools checkout, never the indexed tree.
-    from dogstack.snapshot import validate_snapshot
+    from raggle.snapshot import validate_snapshot
     import incident_java
     import incident_links
 
@@ -210,7 +210,7 @@ def generate(args):
         root, output = Path(temp).resolve(), Path(stage) / "result"
         output.mkdir()
         checkout(args.root, args.commit, root)
-        analyze = ["dogstack", "analyze", "--root", root, "--commit", args.commit,
+        analyze = ["raggle", "analyze", "--root", root, "--commit", args.commit,
                    "--service", args.service, "--repo", args.repo]
         if args.config:
             config = (root / args.config).resolve()
@@ -243,7 +243,7 @@ def check_bundle(args):
     path = args.bundle / "manifest.json"
     require(not path.is_symlink(), "linked manifest")
     manifest = json.loads(path.read_bytes())
-    require(manifest["dogstack"]["state"] == "complete", "Dogstack snapshot unavailable")
+    require(manifest["dogstack"]["state"] == "complete", "Raggle snapshot unavailable")
     verify(manifest, args)
     state = manifest["codegraph"]["index"]["state"]
     require(state in ("complete", "unavailable"), "unexpected CodeGraph status")
@@ -304,9 +304,9 @@ def publish(args):
         jobs.append(("embed", "--service", args.service, "--commit", args.commit))
     for command in jobs:
         if command[0] == "embed":
-            for var in ("DOGSTACK_EMBED_BASE_URL", "DOGSTACK_EMBED_MODEL", "DOGSTACK_EMBED_DIMENSIONS"):
+            for var in ("RAGGLE_EMBED_BASE_URL", "RAGGLE_EMBED_MODEL", "RAGGLE_EMBED_DIMENSIONS"):
                 require(os.getenv(var), f"missing {var}, released without embedding update")
-        result = run_json(["dogstack", *command])
+        result = run_json(["raggle", *command])
         require(result["status"] == "complete", f"{command[0]} did not complete")
         if command[0] in ("import", "promote"):
             ref = result["snapshot"]

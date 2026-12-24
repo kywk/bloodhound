@@ -1,4 +1,4 @@
-"""Offline smoke test using the public Nuxt and Spring fixtures of a Dogstack checkout."""
+"""Offline smoke test using the public Nuxt and Spring fixtures of a Raggle checkout."""
 
 import hashlib
 import json
@@ -16,7 +16,7 @@ CI = Path(__file__).resolve().parents[1] / "docs/examples/ci"
 class ReferenceJobs(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = Path(os.environ["DOGSTACK_CHECKOUT"]).resolve()
+        cls.source = Path(os.environ["RAGGLE_CHECKOUT"]).resolve()
         cls.sha = subprocess.check_output(
             ["git", "-C", cls.source, "rev-parse", "HEAD"], text=True,
         ).strip()
@@ -35,7 +35,7 @@ class ReferenceJobs(unittest.TestCase):
                 def job(action, dest, *options, success=True, overrides=None):
                     cmd = ["sh", CI / f"{name}.sh", action, "--bundle", dest, *args, *options]
                     env = os.environ.copy()
-                    env.pop("DOGSTACK_DSN", None)
+                    env.pop("RAGGLE_DSN", None)
                     env.update(overrides or {})
                     result = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
                     self.assertEqual(result.returncode == 0, success, result.stderr)
@@ -103,7 +103,7 @@ print(json.dumps({"entries": [{
                 self.assertIn("artifact mismatch: codegraph.db", error)
 
                 # The two independent indexers must not discard each other's work.
-                for tool, saved in (("dogstack", "codegraph.db"), ("codegraph", "snapshot.json")):
+                for tool, saved in (("raggle", "codegraph.db"), ("codegraph", "snapshot.json")):
                     tools = root / ("missing-" + tool)
                     tools.mkdir()
                     (tools / tool).write_text("#!/bin/sh\nexit 23\n")
@@ -113,9 +113,9 @@ print(json.dumps({"entries": [{
                         overrides={"PATH": str(tools) + os.pathsep + os.environ["PATH"]})
                     manifest = json.loads((partial / "manifest.json").read_bytes())
                     self.assertEqual(manifest["sha256"], {saved: hashlib.sha256((partial / saved).read_bytes()).hexdigest()})
-                    status = manifest["codegraph"]["index"] if tool == "codegraph" else manifest[tool]
+                    status = manifest["codegraph"]["index"] if tool == "codegraph" else manifest["dogstack"]
                     self.assertEqual(status["state"], "unavailable")
-                    if tool == "dogstack":
+                    if tool == "raggle":
                         self.assertIn("snapshot unavailable", job("release", partial, success=False))
 
 

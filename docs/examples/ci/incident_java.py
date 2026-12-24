@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-# Preserve offsets for Dogstack's file:owner#method@offset identities. Keep only
+# Preserve offsets for Raggle's file:owner#method@offset identities. Keep only
 # code-shaped strings, and only interpret them in a declaration or argument.
 _QUOTED = re.compile(
     r'//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)|"""(?:\\[\s\S]|(?!""")[\s\S])*?"""'

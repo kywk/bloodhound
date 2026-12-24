@@ -4,7 +4,7 @@
 
 ## 站點身分與設定
 
-從[站點範本](../examples/site.example.json)開始。範本引用合成資料與保留網域。請在部署端私有位置建立副本，更換專案、帳號、授權、資料來源和允許的目的地。所有相對路徑從程序工作目錄解析。每個專案可設定多份 `sources`，以及一組 [Dogstack 轉接器命令](../../adapters/README.md)。兩者至少提供一種。站點設定檔、轉接器、索引與對照檔限受信任的管理者更新。
+從[站點範本](../examples/site.example.json)開始。範本引用合成資料與保留網域。請在部署端私有位置建立副本，更換專案、帳號、授權、資料來源和允許的目的地。所有相對路徑從程序工作目錄解析。每個專案可設定多份 `sources`，以及一組 [Raggle 轉接器命令](../../adapters/README.md)。兩者至少提供一種。站點設定檔、轉接器、索引與對照檔限受信任的管理者更新。
 
 ```sh
 go build -o .local/bloodhound .
@@ -25,9 +25,9 @@ go build -o .local/bloodhound .
 
 ## SAP 契約及映射
 
-`sources` 是專案所有讀者都獲准讀取的資料，包含可提供給已啟用 AI 的節錄。不得將它當成繞過 Dogstack 的快照匯入方式。只放離線 RFC 契約、已審核的私有對照，或獨立的合成案例。Dogstack 已提供的 HTTP 操作無須在此重複宣告。
+`sources` 是專案所有讀者都獲准讀取的資料，包含可提供給已啟用 AI 的節錄。不得將它當成繞過 Raggle 的快照匯入方式。只放離線 RFC 契約、已審核的私有對照，或獨立的合成案例。Raggle 已提供的 HTTP 操作無須在此重複宣告。
 
-以下範例將一個 SAP 輸出欄位對應到由 Dogstack 提供的 HTTP 操作。消費端的 `version` 應替換為該操作實際的完整 Git SHA。完整合成格式見 [catalog.json](../../fixtures/go-demo/catalog.json)。
+以下範例將一個 SAP 輸出欄位對應到由 Raggle 提供的 HTTP 操作。消費端的 `version` 應替換為該操作實際的完整 Git SHA。完整合成格式見 [catalog.json](../../fixtures/go-demo/catalog.json)。
 
 ```json
 {
@@ -47,7 +47,7 @@ go build -o .local/bloodhound .
 }
 ```
 
-- 操作的 `id` 需能區分不同系統，搭配 `version` 唯一。`protocol` 為 `sap`、`http` 或 `ui`。`start` 含起點，`end` 不含終點。省略區間代表持續有效。`candidate:true` 需指定才選入。靜態與 Dogstack 來源使用不同服務名稱。
+- 操作的 `id` 需能區分不同系統，搭配 `version` 唯一。`protocol` 為 `sap`、`http` 或 `ui`。`start` 含起點，`end` 不含終點。省略區間代表持續有效。`candidate:true` 需指定才選入。靜態與 Raggle 來源使用不同服務名稱。
 - `direction` 支援 `input`、`output`、`changing`、`tables`。使用 `ITEMS[].PRICE` 這類能辨識結構的欄位路徑。`upstream` 指提供端版本，未指定代表經核對可適用於全部提供端版本。每一條映射都要明列消費端版本。
 - `forward` 傳遞到 `target`，整包透傳以 `field` 和 `target` 均為 `*` 表示。`derive` 表示衍生值，`request` 表示後續輸入參數。`display`、`branch`、`validate` 表示顯示、條件或驗證。只有 `read` 或 `unknown` 時不確定實際效果。
 - `strict` 搭配 `accepts` 表示可接受的值或型別。`field:"*"` 與 `strict` 表示拒絕未知欄位。`ignore`、`tolerant` 只有在已核對解析相容、未使用且未傳遞時才可宣告 `complete:true`。`group` 標記同一版操作內共同使用的欄位。`risk` 可記錄有證據的語意變更風險。

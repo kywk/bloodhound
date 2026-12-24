@@ -1,4 +1,4 @@
-"""Synthetic Spring incident sites. Run with Dogstack v3 on PYTHONPATH."""
+"""Synthetic Spring incident sites. Run with Raggle v3 on PYTHONPATH."""
 from copy import deepcopy
 from pathlib import Path
 import sys
@@ -6,9 +6,9 @@ import tempfile
 import unittest
 
 try:
-    from dogstack.snapshot import validate_snapshot
+    from raggle.snapshot import validate_snapshot
 except ModuleNotFoundError as exc:
-    if exc.name != "dogstack":
+    if exc.name != "raggle":
         raise
     validate_snapshot = None
 

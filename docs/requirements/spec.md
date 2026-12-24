@@ -6,7 +6,7 @@
 
 ## 前後端服務的 CI/CD
 
-本專案提供 [GitLab CI 與獨立腳本範例](../examples/ci/README.md)。首版支援 Nuxt／Vue（JS、TS）與 Spring Java（OpenAPI），其他框架沿用服務與版本交接格式。各服務從同一版本建立 CodeGraph 與供 RAG 使用的 Dogstack v3 快照，集中保存於部署端私有空間。保留可定位的來源、擷取缺口及各索引的可用狀態。
+本專案提供 [GitLab CI 與獨立腳本範例](../examples/ci/README.md)。首版支援 Nuxt／Vue（JS、TS）與 Spring Java（OpenAPI），其他框架沿用服務與版本交接格式。各服務從同一版本建立 CodeGraph 與供 RAG 使用的 Raggle v3 快照，集中保存於部署端私有空間。保留可定位的來源、擷取缺口及各索引的可用狀態。
 
 合併請求建立預覽，受保護主線發布正式知識，CD 在實際部署成功後另登記生效時間、環境、執行個體與版本。建置索引或向量失敗時須保留同版可用資料、標明缺口並可單獨重試，不能阻擋業務部署或借用其他版本的證據。
 

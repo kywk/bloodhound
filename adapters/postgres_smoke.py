@@ -1,4 +1,4 @@
-"""Opt-in integration test. Use an isolated, disposable, migrated Dogstack cluster."""
+"""Opt-in integration test. Use an isolated, disposable, migrated Raggle cluster."""
 
 import json
 import os
@@ -16,9 +16,9 @@ import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from dogstack.analyze import analyze
-from dogstack.deployment import record_deployment
-from dogstack.store import import_snapshot, promote_snapshot
+from raggle.analyze import analyze
+from raggle.deployment import record_deployment
+from raggle.store import import_snapshot, promote_snapshot
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "docs/examples/ci"))
@@ -83,7 +83,7 @@ const item = await querySummary("/summary")
       "api_prefixes": [{"prefix": "/summary", "service": "demo-summary"}]})
 
 
-@unittest.skipUnless(os.getenv("BH_TEST_ADMIN_DSN"), "requires disposable Dogstack cluster")
+@unittest.skipUnless(os.getenv("BH_TEST_ADMIN_DSN"), "requires disposable Raggle cluster")
 class Integration(unittest.TestCase):
     def through_server(self, root, site, env):
         proxy = secrets.token_hex(24)

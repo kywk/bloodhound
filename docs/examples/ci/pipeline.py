@@ -8,7 +8,8 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-ENV = os.environ
+# Services set up before Raggle was renamed still use DOGSTACK_ variables.
+ENV = {"RAGGLE_" + k.removeprefix("DOGSTACK_"): v for k, v in os.environ.items() if k.startswith("DOGSTACK_")} | os.environ
 
 
 def need(key):
@@ -38,7 +39,7 @@ def run(script, *params, allow=(), dsn=""):
             "XDG_CACHE_HOME", "SSL_CERT_FILE", "GIT_CONFIG_NOSYSTEM"}
     env = {k: v for k, v in ENV.items() if k in keep or k.startswith(allow)}
     if dsn:
-        env["DOGSTACK_DSN"] = need(dsn)
+        env["RAGGLE_DSN"] = need(dsn)
     subprocess.run([sys.executable, "-B", HERE / script, *params], check=True, env=env)
 
 
@@ -54,9 +55,9 @@ def record(service):
 
 
 def execute(job):
-    service = need("DOGSTACK_SERVICE")
+    service = need("RAGGLE_SERVICE")
     if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", service):
-        raise ValueError("invalid DOGSTACK_SERVICE")
+        raise ValueError("invalid RAGGLE_SERVICE")
     protected = ENV.get("CI_COMMIT_REF_PROTECTED") == "true"
     if job == "record":
         if not protected or ENV.get("CI_PIPELINE_SOURCE") == "merge_request_event":
@@ -121,7 +122,7 @@ def execute(job):
             invoke("verify", bundle)
     else:
         extra = ["--skip-embed"] if flag("BH_SKIP_EMBED") else []
-        invoke("release", bundle, "--select", *extra, dsn="DOGSTACK_DSN", allow=("DOGSTACK_EMBED_",))
+        invoke("release", bundle, "--select", *extra, dsn="RAGGLE_DSN", allow=("RAGGLE_EMBED_",))
 
 
 if __name__ == "__main__":

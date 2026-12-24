@@ -8,7 +8,7 @@
 | `internal/site/` | HTTP、MCP、身分、資料來源、報告與背景工作。 |
 | `internal/impact/` | 欄位規則、逐跳走訪及統計。 |
 | `internal/ai/` | 案件判讀的三種管道。 |
-| [adapters/](../adapters/README.md) | Dogstack 與同版證據查詢，含整合重播。 |
+| [adapters/](../adapters/README.md) | Raggle 與同版證據查詢，含整合重播。 |
 | [.gitlab-ci.yml](../.gitlab-ci.yml)、[ci/](../ci/README.md) | Bloodhound 自身的驗證、打包及部署。 |
 | [docs/examples/ci/](../docs/examples/ci/README.md) | 被分析服務的索引、AI 提案與部署登記。 |
 | `fixtures/`、`tests/` | 公開合成來源、規則對照和跨元件測試。 |

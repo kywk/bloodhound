@@ -1,4 +1,4 @@
-"""Full service CI/CD replay. Requires an empty, migrated, disposable Dogstack database."""
+"""Full service CI/CD replay. Requires an empty, migrated, disposable Raggle database."""
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -47,7 +47,7 @@ class Gateway(BaseHTTPRequestHandler):
 class Pipeline(unittest.TestCase):
     def test_jobs(self):
         dsn = os.environ.pop("BH_TEST_ADMIN_DSN")
-        checkout = Path(os.environ["DOGSTACK_CHECKOUT"]).resolve()
+        checkout = Path(os.environ["RAGGLE_CHECKOUT"]).resolve()
         commit = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
         with tempfile.TemporaryDirectory() as tmp, psycopg.connect(dsn) as admin:
             gateway = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), Gateway))
@@ -66,15 +66,15 @@ class Pipeline(unittest.TestCase):
                 reader = make_conninfo(dsn, dbname=admin.info.dbname, user=role, password=password)
                 storage = Path(tmp).resolve()
                 env = {k: v for k, v in os.environ.items()
-                       if not k.startswith(("CI_", "BH_", "DOGSTACK_", "PG", "DEPLOYED_", "REMOVED_"))}
+                       if not k.startswith(("CI_", "BH_", "RAGGLE_", "DOGSTACK_", "PG", "DEPLOYED_", "REMOVED_"))}
                 env.update(CI_PROJECT_DIR=str(checkout), CI_PROJECT_URL="https://example.invalid/" + service,
                            CI_COMMIT_SHA=commit, CI_PIPELINE_SOURCE="push", CI_DEFAULT_BRANCH="main",
-                           CI_COMMIT_BRANCH="main", CI_COMMIT_REF_PROTECTED="true", DOGSTACK_DSN=reader,
-                           DOGSTACK_SERVICE=service, BH_PROFILE=profile, BH_SERVICE_DIR="fixtures/" + fixture,
+                           CI_COMMIT_BRANCH="main", CI_COMMIT_REF_PROTECTED="true", RAGGLE_DSN=reader,
+                           RAGGLE_SERVICE=service, BH_PROFILE=profile, BH_SERVICE_DIR="fixtures/" + fixture,
                            BH_PRIVATE_ROOT=str(storage / "release"), BH_INCLUDE_SOURCES="1", BH_INCIDENT_INDEX="1",
                            BH_AI_COMMAND=str(CI / "llm_gateway.py"), BH_AI_ENDPOINT=url + "/chat/completions",
                            BH_AI_MODEL="demo", BH_AI_KEY="demo", BH_CD_DSN=reader,
-                           DOGSTACK_EMBED_BASE_URL=url, DOGSTACK_EMBED_MODEL="demo", DOGSTACK_EMBED_DIMENSIONS="4",
+                           RAGGLE_EMBED_BASE_URL=url, RAGGLE_EMBED_MODEL="demo", RAGGLE_EMBED_DIMENSIONS="4",
                            DEPLOYED_AT="2026-02-01T10:00:00+08:00", DEPLOYED_COMMIT=commit,
                            DEPLOYED_ENVIRONMENT="test", DEPLOYED_ARTIFACT="demo", DEPLOYED_INSTANCE="one",
                            DEPLOYED_RELEASE="r1")
@@ -87,7 +87,7 @@ class Pipeline(unittest.TestCase):
                     return proc.stderr
 
                 mr = dict(CI_PIPELINE_SOURCE="merge_request_event", CI_MERGE_REQUEST_SOURCE_PROJECT_ID="1",
-                          CI_PROJECT_ID="1", CI_COMMIT_REF_PROTECTED="false", DOGSTACK_DSN="invalid")
+                          CI_PROJECT_ID="1", CI_COMMIT_REF_PROTECTED="false", RAGGLE_DSN="invalid")
                 job("index", 1, False, **(mr | {"CI_PROJECT_ID": "2"}))
                 job("index", 2, **mr)
                 job("index", 3, **mr, BH_PREVIEW_ROOT=str(storage / "preview"), BH_PREVIEW_DSN=reader)
@@ -100,7 +100,7 @@ class Pipeline(unittest.TestCase):
                 self.assertFalse(version.exists())
                 job("propose", 9)
                 self.assertTrue((version / "proposals/9/metadata.proposed.yaml").is_file())
-                self.assertIn("missing DOGSTACK_EMBED_MODEL", job("index", 10, False, DOGSTACK_EMBED_MODEL=""))
+                self.assertIn("missing RAGGLE_EMBED_MODEL", job("index", 10, False, RAGGLE_EMBED_MODEL=""))
                 self.assertEqual(json.loads((version / "published.json").read_bytes())["run"], "10")
                 args = ["--service", service, "--repo", env["CI_PROJECT_URL"], "--commit", commit]
                 subprocess.run(["sh", CI / (profile + ".sh"), "embed", *args, "--bundle", version / "10"],

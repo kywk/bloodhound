@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from dogstack.analyze import analyze
+from raggle.analyze import analyze
 
 CI = Path(__file__).resolve().parents[1] / "docs/examples/ci"
 sys.path.insert(0, str(CI))
@@ -22,7 +22,7 @@ def build(storage, service, commit, run, *, code="E-17", offset=0):
     bundle.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve() / "project"
-        shutil.copytree(Path(os.environ["DOGSTACK_CHECKOUT"]) / "fixtures/spring", root)
+        shutil.copytree(Path(os.environ["RAGGLE_CHECKOUT"]) / "fixtures/spring", root)
         config = root / "config.json"
         config.write_text(json.dumps(json.loads(config.read_bytes()) | {"max_call_depth": 4}))
         controller = root / "src/main/java/demo/spring/WidgetController.java"

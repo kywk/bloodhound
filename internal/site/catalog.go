@@ -120,7 +120,7 @@ func (c *selection) appendPart(part impact.Catalog) error {
 
 // Only operator-supplied executables and argument lists are accepted.
 func adapterCatalog(ctx context.Context, p Project, user string, scope impact.Scope, query string, local []impact.Operation) (impact.Catalog, error) {
-	// SAP systems with imported contracts are not Dogstack services.
+	// SAP systems with imported contracts are not Raggle services.
 	pins := maps.Clone(scope.Versions)
 	for _, op := range local {
 		delete(pins, op.Service)

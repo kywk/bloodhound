@@ -7,7 +7,7 @@
 ```mermaid
 flowchart LR
     CI["前後端 CI/CD"] --> CG["集中保存的 CodeGraph 索引"]
-    CI --> KB["Dogstack 版本化知識與檢索"]
+    CI --> KB["Raggle 版本化知識與檢索"]
     EN["各服務自行補充知識，可直連 LLM Gateway"] -.-> CI
     CD["CD 成功登記實際部署版本"] --> S
     RFC["SAP 模組與 RFC 契約"] --> S["操作與版本選取"]
@@ -37,7 +37,7 @@ flowchart LR
 
 ### 兩條發布流程
 
-被分析服務由[索引作業](../examples/ci/README.md)從固定 Git 版本產生每次建置的私有產物。Dogstack 決定哪些資料可讀。選擇紀錄只決定同版的哪份 CI 清單可供比對。前端與後端均由自己的 CD 提供實際生效時間與下線時間。索引和 AI 作業失敗由該服務重試。
+被分析服務由[索引作業](../examples/ci/README.md)從固定 Git 版本產生每次建置的私有產物。Raggle 決定哪些資料可讀。選擇紀錄只決定同版的哪份 CI 清單可供比對。前端與後端均由自己的 CD 提供實際生效時間與下線時間。索引和 AI 作業失敗由該服務重試。
 
 Bloodhound 由[專案管線](../../ci/README.md)建置，部署單位是 Go 執行檔、轉接器和參考工具。站點資料、Python 環境、索引與報告獨立保存。部署失敗時切回舊程式包，資料庫與部署事件保持原狀。
 
@@ -59,11 +59,11 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 |---|---|
 | [main.go](../../main.go)、[web](../../web/) | Go 內嵌靜態 HTML、CSS 與 JavaScript，使用同源 HTTP API。 |
 | [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復及 MCP 取證。 |
-| [adapters](../../adapters/README.md) | 在獲准的版本上透過 Dogstack Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
+| [adapters](../../adapters/README.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
 | [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的請求與回覆處理。 |
 
-每次查詢依[站點設定](../guides/site.md)合併可讀的離線契約和知識庫操作。搜尋以欄位字面比對與 Dogstack 命中結果協助選取。分析時重新載入完整可讀關聯，以免搜尋排名截掉下游。Docker 或 SAP 連線都不是 Go 伺服器的必要條件。
+每次查詢依[站點設定](../guides/site.md)合併可讀的離線契約和知識庫操作。搜尋以欄位字面比對與 Raggle 命中結果協助選取。分析時重新載入完整可讀關聯，以免搜尋排名截掉下游。Docker 或 SAP 連線都不是 Go 伺服器的必要條件。
 
 網站使用原生 ES 模組。變更案與目錄選取在 [app.js](../../web/app.js)，查詢時間和版本由 [scope.js](../../web/scope.js) 處理。[report.js](../../web/report.js) 管理固定報告、證據與判讀進度，[paths.js](../../web/paths.js) 負責路徑搜尋、分頁和逐跳內容。[settings.js](../../web/settings.js) 處理管理者設定。三種清單共用 [ui.js](../../web/ui.js) 的分頁元件。分頁只限制當下建立的畫面元素，搜尋和統計仍涵蓋本案全部路徑。
 

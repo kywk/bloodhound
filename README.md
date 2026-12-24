@@ -7,7 +7,7 @@
 | 試跑欄位異動 | [合成案例](#試跑合成案例) |
 | 替前後端服務建索引 | [CI/CD 操作指南](docs/examples/ci/README.md)、[GitLab 範本](docs/examples/ci/gitlab-ci.yml) |
 | 驗證和部署 Bloodhound | [發布指南](ci/README.md)、[根目錄管線](.gitlab-ci.yml) |
-| 接入真實資料 | [站點與 SAP](docs/guides/site.md)、[Dogstack 與 CodeGraph](adapters/README.md) |
+| 接入真實資料 | [站點與 SAP](docs/guides/site.md)、[Raggle 與 CodeGraph](adapters/README.md) |
 | 核對結果 | [測試命令](.agent-rules/verification.md)、[CI/CD 驗收](docs/tracking/devlog/ci-delivery.md) |
 
 ## 試跑合成案例
@@ -38,8 +38,8 @@ go run . -demo -data "$PWD/.local/reports"
 
 ## 串接服務
 
-1. 依 [CI/CD 範例](docs/examples/ci/README.md)在 Nuxt／Vue 或 Spring 服務產生 CodeGraph、Dogstack v3 快照和版本清單。MR 可先驗證或匯入預覽，受保護主線發布正式知識。服務 CI 可獨立向 LLM Gateway 取得待審查提案。CD 另登記實際上線與退場事件。
-2. 依[資料轉接器指南](adapters/README.md)配置 Python 3.12、Dogstack client、PostgreSQL 讀者及私有索引位置。依[站點指南](docs/guides/site.md)掛載 SAP 離線契約與欄位對照，接入登入代理。
+1. 依 [CI/CD 範例](docs/examples/ci/README.md)在 Nuxt／Vue 或 Spring 服務產生 CodeGraph、Raggle v3 快照和版本清單。MR 可先驗證或匯入預覽，受保護主線發布正式知識。服務 CI 可獨立向 LLM Gateway 取得待審查提案。CD 另登記實際上線與退場事件。
+2. 依[資料轉接器指南](adapters/README.md)配置 Python 3.12、Raggle client、PostgreSQL 讀者及私有索引位置。依[站點指南](docs/guides/site.md)掛載 SAP 離線契約與欄位對照，接入登入代理。
 3. 管理者可啟用[直連 LLM、外部 A2A Agent 或 Corgi](docs/guides/providers.md)。Bloodhound 主動呼叫外部 Agent。MCP 僅提供執行中案件的證據查詢。
 
 Go 服務已取代舊版 Python 伺服器、CLI 和 v2 快照流程。舊報告網址與資料庫不會自動移轉。詳見[架構](docs/architecture/overview.md)、[規格](docs/requirements/spec.md)、[詞彙](GLOSSARY.md)及[驗收紀錄](docs/tracking/devlog/go-rebuild.md)。
