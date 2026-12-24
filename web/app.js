@@ -10,11 +10,16 @@ for (const b of document.querySelectorAll('.close')) {
   b.onclick = () => b.closest('dialog').close();
 }
 
-async function getCatalog(settings, query = '', signal) {
+function scopeParams(settings) {
   const params = new URLSearchParams();
   for (const key of ['environment', 'at', 'versions']) {
     if (settings[key]) params.set(key, key === 'versions' ? JSON.stringify(settings[key]) : settings[key]);
   }
+  return params;
+}
+
+async function getCatalog(settings, query = '', signal) {
+  const params = scopeParams(settings);
   if (query) params.set('query', query);
   const search = params.toString();
   const { data } = await request(search ? 'catalog?' + search : 'catalog', { signal });
@@ -106,7 +111,9 @@ function renderExamples(ops) {
   section.hidden = !buttons.length;
 }
 
-async function loadCatalog(next = {}, reset = false) {
+// The explorer hands over one operation together with its scope. The operation is
+// looked up in the authorized catalog, never trusted from the address.
+async function loadCatalog(next = {}, reset = false, wanted) {
   const epoch = ++catalogEpoch;
   controls(true);
   error('catalog-error');
@@ -132,12 +139,15 @@ async function loadCatalog(next = {}, reset = false) {
     renderGaps($('catalog-gaps'), data.gaps);
     const ops = upstream(data);
     renderExamples(ops);
-    selectOperation((!reset && ops.find(op => sameOperation(op, selected))) || ops[0], reset);
+    $('explore').href = '/explore.html?' + scopeParams(scope);
+    const match = ops.find(op => sameOperation(op, wanted || selected));
+    selectOperation((!reset && match) || ops[0], reset);
+    if (wanted && !match) error('case-error', '連結指定的操作不在目前範圍，已改選其他操作。請重新選擇。');
   } catch (err) {
     if (epoch !== catalogEpoch) return;
     if (catalog) $('environment').value = catalog.environment;
     else $('selected').textContent = '目錄載入失敗';
-    error('catalog-error', err.message, () => loadCatalog(next, reset));
+    error('catalog-error', err.message, () => loadCatalog(next, reset, wanted));
     controls();
   }
 }
@@ -340,6 +350,19 @@ $('back-to-case').onclick = () => {
   $('case-title').scrollIntoView({ block: 'start' });
 };
 $('admin').onclick = () => openSettings(catalog);
+
+function requested() {
+  const params = new URLSearchParams(location.search);
+  if (!params.get('operation') || params.get('report')) return [];
+  const settings = { environment: params.get('environment'), at: params.get('at') };
+  try {
+    settings.versions = JSON.parse(params.get('versions') || 'null') || undefined;
+  } catch {
+    // Without readable pins the operation is looked up in the default versions.
+  }
+  return [settings, false, { id: params.get('operation'), version: params.get('version') }];
+}
+
 controls(true);
-loadCatalog();
+loadCatalog(...requested());
 restoreLocation();

@@ -13,6 +13,22 @@
 | BH-22 Raggle 更名 | 匯入、指令、變數與文件改用 Raggle。既有索引、資料庫角色及服務的舊 CI 變數仍可使用。 | [CI 測試](../../tests/test_ci.py)、[索引變數](../examples/ci/README.md) |
 | BH-23 改用 Rudy | 三種判讀管道改由 Rudy 通訊，移除自製的 HTTP、A2A 與 Corgi 程式。連線測試不再推論，Corgi 成果須有有效回條，重啟後可查回遺失的 Corgi 送件。獨立驗收已通過，待真實 Gateway 重播與正式 Runner 建置。 | [管道指南](../guides/providers.md)、[升級步驟](../guides/site.md#升級至-rudy-版本)、[切換紀錄](devlog/rudy.md) |
 
+## 架構探索
+
+接手前先讀[開工交接](handoff/architecture-explorer.md)。
+
+| 任務 | 狀態 | 驗收依據 |
+|---|---|---|
+| BH-24 圖資料 API | 已完成 `GET /api/graph`、關聯標記與去重轉移。變更前後的 184 件合成案內容相同。 | [範圍與驗收](architecture-explorer.md#bh-24-圖資料-api) |
+| BH-25 API 列表與清單檢視 | 已完成搜尋、篩選、排序、明細、清單、分享連結及帶入變更案。 | [範圍與驗收](architecture-explorer.md#bh-25-api-列表與清單檢視) |
+| BH-26 3D 呼叫圖 | 已完成桌面版互動圖，窄螢幕只保留清單。300 個節點、1,000 條關係的實測低於效能目標。 | [範圍與驗收](architecture-explorer.md#bh-26-3d-呼叫圖) |
+| BH-27 第一批驗收 | 已通過本機合成驗收，待使用者確認後進入第二批。 | [驗收紀錄](devlog/architecture-explorer.md) |
+| BH-28 轉接器內部圖 | 待第一批確認，第二批。 | [範圍與驗收](architecture-explorer.md#bh-28-轉接器內部圖) |
+| BH-29 Go 端點與示範資料 | 待第一批確認，第二批，可與 BH-28 平行。 | [範圍與驗收](architecture-explorer.md#bh-29-go-端點與示範資料) |
+| BH-30 內部展開 | 待第一批確認，依賴 BH-29。 | [範圍與驗收](architecture-explorer.md#bh-30-內部展開) |
+| BH-31 第二批驗收 | 待第一批確認，依賴 BH-28、BH-30。 | [範圍與驗收](architecture-explorer.md#bh-31-第二批驗收) |
+| BH-32 Agent 查詢 | 選配，待使用者確認。 | [範圍與驗收](architecture-explorer.md#bh-32-agent-查詢) |
+
 ## 站點導入
 
 - 部署端維護者配置登入代理、資料集、私有 RFC 與 SDK 對照，驗證實際授權及測量大量快照的查詢時間。

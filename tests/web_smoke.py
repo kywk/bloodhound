@@ -158,9 +158,254 @@ def run(browser, base, width, height):
     page.close()
 
 
+def synthetic(count, pairs, **extra):
+    nodes = [dict(id=f"s{i % 7}:GET /n/{i}", service=f"s{i % 7}", protocol="http", name=f"GET /n/{i}", version="v1")
+             for i in range(count)]
+    links = [dict(caller=a, callee=b, basis="call", siteCount=1, sites=[dict(file="Demo.java", line=1)]) for a, b in pairs]
+    return dict(dict(project="demo", user="demo", demo=True, environment="demo", environments=["demo"],
+                     at="2026-12-25T00:00:00Z", nodes=nodes, links=links, gaps=[]), **extra)
+
+
+def totals(page):
+    return page.inner_text("#nodes-title"), page.inner_text("#links-title")
+
+
+def check_directory(page):
+    expect(page.locator("#matches")).to_have_text("8 項操作")
+    assert page.inner_text("#stage-title") == "服務總覽"
+    assert page.inner_text("#caveat").startswith("沒有線不代表沒有呼叫")
+    page.select_option("#sort", "callers")
+    assert "GET /orders/{id}" in page.locator(".result").first.inner_text()
+    assert "呼叫端 5" in page.locator(".result").first.inner_text()
+    page.select_option("#protocol", "ui")
+    assert page.locator(".result").count() == 2
+    page.select_option("#protocol", "")
+    page.fill("#query", "no-such-api")
+    expect(page.locator("#results")).to_contain_text("沒有符合的操作")
+    # The keyboard alone finds a starting point without leaving the page.
+    page.locator("#stage-title").focus()
+    page.keyboard.press("Control+k")
+    expect(page.locator("#query")).to_be_focused()
+    page.keyboard.type("orders get {id}")
+    page.keyboard.press("Enter")
+    expect(page.locator("#stage-title")).to_have_text("GET /orders/{id}")
+
+
+def set_depth(page, depth):
+    while (now := int(page.inner_text("#depth").split()[0])) != depth:
+        page.click("#depth-up" if now < depth else "#depth-down")
+
+
+def check_calls(page):
+    """Cases O and Y: directions, layers, sources and the keyboard."""
+    page.goto(page.url.split("?")[0] + "?view=list&focus=orders:GET /orders/%7Bid%7D", wait_until="networkidle")
+    assert totals(page) == ("節點 8", "關係 7")
+    for direction, depth, expected in (("callees", 3, ("節點 2", "關係 1")), ("callers", 1, ("節點 6", "關係 5")),
+                                       ("callers", 2, ("節點 7", "關係 6"))):
+        page.locator(f'[name="direction"][value="{direction}"]').check(force=True)
+        set_depth(page, depth)
+        assert totals(page) == expected, (direction, depth, totals(page))
+        assert ("已到深度上限" in page.inner_text("#state")) == (depth == 1)
+    assert "呼叫端第 2 層" in page.locator("#nodes tr").filter(has_text="結帳確認").inner_text()
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    row = page.locator("#links tr").filter(has_text="GET /invoices/{id}").first
+    row.locator("summary").focus()
+    page.keyboard.press("Enter")
+    expect(row.locator(".sites li").first).to_be_visible()
+    page.locator("#nodes button").filter(has_text="結帳確認").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#detail")).to_contain_text("前端功能不能作為變更起點")
+    assert page.locator("#detail").get_by_role("button", name="建立變更案").is_disabled()
+    page.locator("#detail").get_by_role("button", name="設為起點").click()
+    expect(page.locator("#stage-title")).to_have_text("結帳確認")
+    page.go_back()
+    expect(page.locator("#stage-title")).to_have_text("GET /orders/{id}")
+    page.locator("#trail").get_by_role("button", name="orders").click()
+    assert totals(page) == ("節點 7", "關係 6")
+
+
+def check_graph(page, base, width):
+    """The graph and the list describe the same view, and the canvas reacts to input."""
+    page.goto(base + "/explore.html", wait_until="networkidle")
+    assert page.is_visible("#graph") == (width > 900)
+    if width <= 900:
+        # Small screens keep the list only, even when a shared link asks for the graph.
+        page.goto(base + "/explore.html?view=graph", wait_until="networkidle")
+        assert page.is_hidden("#graph") and page.is_hidden("#views") and page.is_visible("#list-area")
+        return
+    page.goto(base + "/explore.html?view=graph&focus=orders:GET /orders/%7Bid%7D", wait_until="networkidle")
+    canvas = page.locator("#graph")
+    expect(canvas).to_be_visible()
+    assert "8 個節點 · 7 條關係" in canvas.get_attribute("aria-label")
+    assert page.is_visible("#caveat") and page.locator("#legend-services li").count() == 8
+    assert page.locator("#legend-services li").first.inner_text() == "起點"
+    pixels = "document.querySelector('#graph').toDataURL()"
+    page.wait_for_timeout(600)
+    moving = page.evaluate(pixels)
+    page.wait_for_timeout(100)
+    assert page.evaluate(pixels) != moving, "calls flow until paused"
+    page.click("#flow")
+    page.wait_for_timeout(100)
+    frames = [page.evaluate(pixels)]
+    page.wait_for_timeout(200)
+    assert page.evaluate(pixels) == frames[0], "a paused graph must not repaint"
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+    def changed(action):
+        action()
+        page.wait_for_timeout(600)
+        frames.append(page.evaluate(pixels))
+        assert frames[-1] != frames[-2]
+
+    def drag():
+        page.mouse.move(x - 40, y - 60)
+        page.mouse.down()
+        page.mouse.move(x + 60, y - 20, steps=4)
+        page.mouse.up()
+
+    def pan():
+        page.keyboard.down("Shift")
+        drag()
+        page.keyboard.up("Shift")
+
+    canvas.scroll_into_view_if_needed()
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    changed(drag)
+    changed(pan)
+    changed(lambda: page.mouse.wheel(0, -200))
+    changed(lambda: page.click("#zoom-out"))
+    changed(lambda: page.click("#reset"))
+    assert page.inner_text("#stage-title") == "GET /orders/{id}", "dragging must not select or open a node"
+    # Centering puts the selected node under the middle of the canvas.
+    page.locator("#detail").get_by_role("button", name="GET /invoices/{id}").click()
+    expect(page.locator("#stage-title")).to_have_text("GET /invoices/{id}")
+    page.wait_for_timeout(600)
+    page.click("#center")
+    page.wait_for_timeout(600)
+    canvas.click()
+    expect(page.locator(".detail-name")).to_have_text("GET /invoices/{id}")
+    # In a service view the same node is not the start until it is double-clicked.
+    page.locator("#trail").get_by_role("button", name="billing").click()
+    page.wait_for_timeout(600)
+    find = """([box, target]) => {
+        const canvas = document.querySelector('#graph');
+        for (let y = 10; y < box.height; y += 8) for (let x = 10; x < box.width - 60; x += 8) {
+            const at = {clientX: box.x + x, clientY: box.y + y, bubbles: true};
+            canvas.dispatchEvent(new MouseEvent('click', at));
+            if (document.querySelector('.detail-name')?.textContent === target) return [box.x + x, box.y + y];
+        }
+    }"""
+    spot = page.evaluate(find, [canvas.bounding_box(), "GET /orders/{id}"])
+    page.mouse.dblclick(*spot)
+    expect(page.locator("#stage-title")).to_have_text("GET /orders/{id}")
+    # Hiding both panels leaves the graph in place, and the shortcut brings search back.
+    page.click("#toggle-directory")
+    page.click("#toggle-detail")
+    expect(page.locator("#directory")).to_be_hidden()
+    assert canvas.bounding_box()["width"] == width
+    page.keyboard.press("Control+k")
+    expect(page.locator("#query")).to_be_focused()
+    page.click("#toggle-detail")
+    title, links = page.inner_text("#state").split(" · ")[:2]
+    page.locator('[name="view"][value="list"]').check(force=True)
+    assert totals(page) == ("節點 " + title.split()[0], "關係 " + links.split()[0])
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+
+
+def check_share(page, base):
+    page.evaluate("""navigator.clipboard.writeText = text => { window.copied = text; return Promise.resolve(); }""")
+    page.fill("#query", "invoices")
+    page.locator(".result").first.click()
+    page.click("#copy")
+    link = page.evaluate("window.copied")
+    assert "at=20" in link and "focus=billing" in link
+    seen = []
+    page.route("**/api/graph?*", lambda route: (seen.append(route.request.url), route.continue_()))
+    page.goto(link, wait_until="networkidle")
+    assert len(seen) == 1 and "at=20" in seen[0], "the link must reload under the visitor's own identity"
+    expect(page.locator("#stage-title")).to_have_text("GET /invoices/{id}")
+    page.locator("#detail").get_by_role("button", name="建立變更案").click()
+    page.wait_for_selector("#run:enabled")
+    assert "GET /invoices/{id}" in page.inner_text("#selected") and "1.4.0" in page.inner_text("#selected")
+    page.click("#run")
+    page.wait_for_selector("#report .path")
+    page.goto(base + "/explore.html?focus=gone:GET /x", wait_until="networkidle")
+    expect(page.locator("#notice")).to_contain_text("不在目前範圍")
+    page.unroute("**/api/graph?*")
+
+
+def check_limits(page, base):
+    """Cases S and T with answers the demo catalog cannot produce."""
+    answer = {}
+    page.route("**/api/graph?*", lambda route: route.fulfill(**answer))
+
+    def visit(query, **response):
+        answer.clear()
+        answer.update(response)
+        page.goto(base + "/explore.html?view=list&" + query, wait_until="networkidle")
+
+    visit("focus=s0:GET /n/0", json=synthetic(3, [(0, 1), (1, 2), (2, 0)], gaps=["部分服務查無可讀的生效版本。"]))
+    assert totals(page) == ("節點 3", "關係 3") and "上限" not in page.inner_text("#state")
+    page.locator("#gaps summary").click()
+    expect(page.locator("#gaps li")).to_have_text("部分服務查無可讀的生效版本。")
+    visit("focus=s0:GET /n/0&depth=8&direction=callees", json=synthetic(12, [(i, i + 1) for i in range(11)]))
+    assert totals(page) == ("節點 9", "關係 8") and "已到深度上限" in page.inner_text("#state")
+    visit("focus=s0:GET /n/0", json=synthetic(5000, [(i, 0) for i in range(1, 5000)]))
+    assert totals(page)[0] == "節點 300" and "已到顯示上限" in page.inner_text("#state")
+    assert page.locator(".result").count() == 20 and page.locator("#nodes tr").count() == 20
+    page.locator("#results-pages").get_by_text("下一頁").click()
+    assert page.locator(".result").count() == 20
+    markup = "<img src=x onerror=alert(1)>"
+    hostile = synthetic(1, [])
+    hostile["nodes"][0]["name"] = markup
+    visit("focus=s0:GET /n/0", json=hostile)
+    assert page.inner_text("#stage-title") == markup and page.locator("main img").count() == 0
+    # A failed refresh keeps the screen. A lost sign-in clears it.
+    answer.clear()
+    answer.update(status=400, json={"error": "知識庫無法查詢或授權已失效"})
+    page.click("#scope-open")
+    page.click("#scope-form .primary")
+    expect(page.locator("#load-error")).to_contain_text("授權已失效")
+    assert page.locator("#nodes tr").count() == 1
+    answer.update(status=401)
+    page.locator("#load-error button").click()
+    expect(page.locator("#nodes tr")).to_have_count(0)
+    assert page.locator(".result").count() == 0 and not page.inner_text("#detail")
+    page.unroute("**/api/graph?*")
+
+
+def explore(browser, base, width, height):
+    errors = []
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" and
+            not ("status of 40" in msg.text and "/api/graph" in msg.location.get("url", "")) else None)
+    page.set_default_timeout(5000)
+    page.goto(base, wait_until="networkidle")
+    page.get_by_role("link", name="架構探索").click()
+    check_directory(page)
+    if os.getenv("BH_SCREENSHOTS"):
+        page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"explore-{width}.png")
+    check_calls(page)
+    check_graph(page, base, width)
+    if os.getenv("BH_SCREENSHOTS"):
+        page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"explore-list-{width}.png", full_page=True)
+    check_share(page, base)
+    check_limits(page, base)
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
+    base = "http://127.0.0.1:" + sys.argv[1]
+    # Optional widths after the port let separate processes share the work.
+    widths = [int(w) for w in sys.argv[2:]] or [1440, 1024, 390, 320]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for width, height in [(1440, 960), (1024, 768), (390, 844), (320, 680)]:
-            run(browser, "http://127.0.0.1:" + sys.argv[1], width, height)
+            if width in widths:
+                run(browser, base, width, height)
+                explore(browser, base, width, height)
         browser.close()

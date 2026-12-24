@@ -42,6 +42,7 @@ func New(ctx context.Context, cfg, demo, dir string, assets fs.FS) (*Server, err
 	}
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/catalog", s.auth(s.catalog))
+	api.HandleFunc("GET /api/graph", s.auth(s.graph))
 	api.HandleFunc("POST /api/reports", s.auth(s.create))
 	api.HandleFunc("GET /api/reports/{id}", s.auth(s.get))
 	api.HandleFunc("GET /api/settings", s.auth(s.manage))
@@ -108,15 +109,22 @@ func scopeDefaults(p Project, scope *impact.Scope) {
 		scope.Versions = map[string][]string{}
 	}
 }
-func (s *Server) catalog(w http.ResponseWriter, r *http.Request, a identity) {
+func queryScope(w http.ResponseWriter, r *http.Request, p Project) (impact.Scope, bool) {
 	q := r.URL.Query()
 	scope := impact.Scope{Environment: q.Get("environment"), At: q.Get("at")}
 	if v := q.Get("versions"); v != "" && json.Unmarshal([]byte(v), &scope.Versions) != nil {
 		fail(w, 400, "候選版本格式錯誤")
+		return scope, false
+	}
+	scopeDefaults(p, &scope)
+	return scope, true
+}
+func (s *Server) catalog(w http.ResponseWriter, r *http.Request, a identity) {
+	scope, ok := queryScope(w, r, a.p)
+	if !ok {
 		return
 	}
-	scopeDefaults(a.p, &scope)
-	c, err := loadCatalog(r.Context(), a.p, a.user, scope, q.Get("query"))
+	c, err := loadCatalog(r.Context(), a.p, a.user, scope, r.URL.Query().Get("query"))
 	if err != nil {
 		fail(w, 400, err.Error())
 		return

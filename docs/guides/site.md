@@ -58,6 +58,7 @@ go build -o .local/bloodhound .
 | 路徑 | 用途 |
 |---|---|
 | `GET /api/catalog` | 依 `environment`、含時區的 `at`、`versions` 和 `query` 取得可見操作、欄位與缺口。`versions` 是經 URL 編碼的 JSON。 |
+| `GET /api/graph` | 依相同的 `environment`、`at` 與 `versions` 取得可讀操作的呼叫圖，供架構探索頁使用。只含操作、呼叫方向、依據與來源位置，不含欄位與節錄。格式見[設計](../architecture/architecture-explorer.md#跨服務圖契約)。 |
 | `POST /api/reports` | 送出下例 JSON，回傳 201、報告 ID、固定分析和 AI 狀態。 |
 | `GET /api/reports/{id}` | 重驗原使用者、固定版本和證據。撤權或無法核對時隱藏原報告。 |
 | `GET /api/settings`、`PUT /api/settings` | 管理者讀取或整份取代專案設定，不回傳密鑰值。 |
@@ -79,6 +80,8 @@ go build -o .local/bloodhound .
 網站的「時間與版本」可逐筆加入服務及候選版本，或貼上整份 JSON。套用時會一併納入尚未按「加入版本」的輸入。同一服務的相同版本只會加入一次。
 
 建立與讀取報告會傳回 `ETag`。網頁在 AI 判讀期間及點開來源時，可帶 `If-None-Match` 重查。伺服器先核對當下讀權與證據，通過且內容相同才回應 304。撤權或證據已變更時回應 404 並清除畫面上的報告。維持 `Cache-Control: no-store`，代理不可自行回覆快取內容。
+
+架構探索頁為 `/explore.html`，與工作台使用相同的登入代理。複製的連結含起點與資料時間，開啟時仍依開啟者的身分重新查詢。`sources` 的對照若用於補充呼叫關係，每筆關聯都視為消費端直接呼叫提供端，缺少 `file` 與 `line` 或 `symbol` 時列為推論。
 
 報告網址為 `/?report=<id>`。單一 Go 程序使用私有資料目錄，以暫存檔同步再更名保存報告、任務 ID 和設定。檔案含證據與執行狀態，須限制存取、設定保留期限與備份。不同程序不要共用同一個寫入目錄。切換資料來源或刪除歷史快照可能使原報告無法重新驗證。
 

@@ -76,6 +76,7 @@ class Query(unittest.TestCase):
         self.assertEqual(result["edges"], [{
             "from": GET.id, "to": PAGE.id, "upstream": API.commit, "version": WEB.commit,
             "direction": "output", "use": "unknown", "field": "*", "file": "pages/x.vue", "line": 2,
+            "relation": "call",
         }])
         self.assertTrue(any("正式快照" in gap for gap in result["gaps"]))
         del client.visible[PAGE]
@@ -112,6 +113,33 @@ class Query(unittest.TestCase):
         self.assertEqual((edge["from"], edge["to"], edge["field"], edge["target"]),
                          (GET.id, operation.id, "price", "gross"))
         self.assertEqual(edge["upstream"], API.commit)
+
+    def test_relations_are_graded_without_adding_edges(self):
+        source, target = Node(API, "schema_field", "source"), Node(WEB, "schema_field", "target")
+        operation = Node(WEB, "operation", "web:GET /y")
+        fields = {"direction": "output", "path": "price", "type": "number"}
+        nodes = {GET: {"title": "", "attributes": {}}, operation: {"title": "", "attributes": {}},
+                 source: {"attributes": dict(fields, operation_id=GET.id)},
+                 target: {"attributes": dict(fields, operation_id=operation.id)}}
+        ops = knowledge.operations_for(nodes, {})
+
+        def edges(*kinds):
+            for kind in kinds:
+                call = kind in ("uses", "call")
+                ends = (operation, GET) if call else (source, target)
+                yield from knowledge.convert(relation(*ends, kind), nodes, ops, {}, set())
+
+        for kind, expected in dict(uses="call", call="call", forward="flow", derive="flow", validate="flow",
+                                   read="flow", deserialize="flow", supplies="supply").items():
+            with self.subTest(kind=kind):
+                self.assertEqual([e["relation"] for e in knowledge.merge(edges(kind))], [expected])
+        # A dropped generic call marks the specific edge that replaces it.
+        kept, = knowledge.merge(edges("uses", "forward"))
+        self.assertEqual((kept["use"], kept["relation"]), ("forward", "call"))
+        # Kinds that analysis cannot tell apart remain one edge, in any order.
+        for kinds in (("read", "supplies"), ("supplies", "read")):
+            kept, = knowledge.merge(edges(*kinds))
+            self.assertEqual(kept["relation"], "flow")
 
     def test_verified_snapshot_skip_keeps_foreign_field_relations(self):
         field = Node(API, "schema_field", "price")
