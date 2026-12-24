@@ -9,9 +9,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 if __package__:
-    from .ci_evidence import bundle_for, enrich
+    from . import internals
+    from .ci_evidence import SHA, bundle_for, enrich
 else:
-    from ci_evidence import bundle_for, enrich
+    import internals
+    from ci_evidence import SHA, bundle_for, enrich
 
 
 KINDS = ("operation", "feature", "schema_field")
@@ -20,7 +22,6 @@ RELATIONS = ("uses", "call", "supplies", "forward", "derive", "validate", "read"
 CALL, FLOW, SUPPLY = "call", "flow", "supply"
 STRENGTH = (CALL, FLOW, SUPPLY)
 LIMIT = 5000
-SHA = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
 
 
 def nonempty(value):
@@ -289,13 +290,19 @@ def run(site_file, request):
     )
     client = SimpleNamespace(resolve_deployment=resolve_deployment, find=find, search=search, graph=graph, get=get)
     with psycopg.connect(nonempty(os.environ[site["dsn_env"]]), autocommit=True) as db:
-        return read(client, db, reader, site, request)
+        view = internals.read if request.get("view") == "internals" else read
+        return view(client, db, reader, site, request)
 
 
 if __name__ == "__main__":
+    request = None
     try:
-        result = run(sys.argv[1], json.load(sys.stdin))
+        request = json.load(sys.stdin)
+        result = run(sys.argv[1], request)
     except Exception:
         # Do not include connection errors, file names, or denied identifiers.
-        result = {"operations": [], "edges": [], "gaps": ["無法確認知識庫讀權、查詢條件或站點設定。"]}
+        if isinstance(request, dict) and request.get("view") == "internals":
+            result = internals.unavailable()
+        else:
+            result = {"operations": [], "edges": [], "gaps": ["無法確認知識庫讀權、查詢條件或站點設定。"]}
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
