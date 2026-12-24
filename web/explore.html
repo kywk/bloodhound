@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/explore.css">
   <link rel="modulepreload" href="/ui.js">
   <link rel="modulepreload" href="/graph-model.js">
+  <link rel="modulepreload" href="/graph-view.js">
   <script src="/explore.js" type="module"></script>
 </head>
 <body>
@@ -21,6 +22,14 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="M8 12h1q3 0 3-3V8q0-3 4-3M9 12q3 0 3 3v1q0 3 4 3"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M6.5 14.5C3.800 17 2.500 19.300 3.500 20.300c1.500 1.500 6.800-1.300 11.800-6.300s7.700-10.200 6.200-11.700c-1-1-3.300.3-5.800 2.900"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.500h.01M7 17.500h.01"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
   <symbol id="i-focus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
@@ -42,7 +51,7 @@
 </header>
 
 <main>
-  <section class="directory" aria-labelledby="directory-title">
+  <section class="directory" id="directory" aria-labelledby="directory-title">
     <div class="row">
       <h1 id="directory-title">API 目錄</h1>
       <button type="button" class="link" id="scope-open" disabled><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
@@ -67,29 +76,59 @@
 
   <section class="stage" aria-labelledby="stage-title">
     <div class="toolbar">
-      <div class="where">
-        <nav id="trail" aria-label="目前範圍"></nav>
-        <h2 id="stage-title" tabindex="-1">服務總覽</h2>
+      <button type="button" class="tool" id="toggle-directory" aria-controls="directory" aria-expanded="true" aria-label="API 目錄" title="收合或展開目錄"><svg class="icon"><use href="#i-panel"/></svg></button>
+      <nav id="trail" aria-label="目前範圍"></nav>
+      <div class="controls">
+        <fieldset id="direction" class="segments" hidden>
+          <legend class="hidden-label">呼叫方向</legend>
+          <label><input type="radio" name="direction" value="callers"><span>呼叫端</span></label>
+          <label><input type="radio" name="direction" value="both"><span>雙向</span></label>
+          <label><input type="radio" name="direction" value="callees"><span>被呼叫端</span></label>
+        </fieldset>
+        <div id="depth-group" class="stepper" role="group" aria-label="展開深度" hidden>
+          <span>深度</span>
+          <button type="button" id="depth-down" aria-label="減少一層"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <output id="depth"></output>
+          <button type="button" id="depth-up" aria-label="增加一層"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div>
+        <fieldset class="segments" id="views">
+          <legend class="hidden-label">檢視方式</legend>
+          <label><input type="radio" name="view" value="graph"><span><svg class="icon"><use href="#i-box"/></svg>3D 圖</span></label>
+          <label><input type="radio" name="view" value="list"><span><svg class="icon"><use href="#i-list"/></svg>清單</span></label>
+        </fieldset>
+        <button type="button" class="tool" id="copy" aria-label="複製連結" title="複製連結" disabled><svg class="icon"><use href="#i-link"/></svg></button>
+        <button type="button" class="tool" id="toggle-detail" aria-controls="detail-panel" aria-expanded="true" aria-label="明細" title="收合或展開明細"><svg class="icon flip"><use href="#i-panel"/></svg></button>
       </div>
-      <button type="button" class="outline" id="copy" disabled><svg class="icon"><use href="#i-link"/></svg>複製連結</button>
     </div>
-    <div class="controls">
-      <fieldset id="direction" class="segments" hidden>
-        <legend class="hidden-label">呼叫方向</legend>
-        <label><input type="radio" name="direction" value="callers"><span>呼叫端</span></label>
-        <label><input type="radio" name="direction" value="both"><span>雙向</span></label>
-        <label><input type="radio" name="direction" value="callees"><span>被呼叫端</span></label>
-      </fieldset>
-      <label id="depth-label" hidden>深度<select id="depth"></select></label>
-      <fieldset class="segments" id="views" hidden>
-        <legend class="hidden-label">檢視方式</legend>
-        <label><input type="radio" name="view" value="graph"><span>圖</span></label>
-        <label><input type="radio" name="view" value="list"><span>清單</span></label>
-      </fieldset>
+    <div class="scene">
+    <div class="heading">
+      <h2 id="stage-title" tabindex="-1">服務總覽</h2>
+      <div id="state" role="status">讀取呼叫關係中…</div>
+      <div id="notice" role="alert" hidden></div>
     </div>
-    <div id="state" role="status">讀取呼叫關係中…</div>
-    <div id="notice" role="alert" hidden></div>
-    <div id="canvas-area" hidden></div>
+    <div id="canvas-area" hidden>
+      <canvas id="graph" role="img" aria-describedby="graph-help"></canvas>
+      <div class="camera" role="group" aria-label="視角">
+        <button type="button" id="orbit" aria-pressed="false" aria-label="自動旋轉" title="自動旋轉"><svg class="icon"><use href="#i-orbit"/></svg></button>
+        <button type="button" id="flow" aria-pressed="true" aria-label="呼叫流向動態" title="播放或暫停呼叫流向"><svg class="icon playing"><use href="#i-pause"/></svg><svg class="icon paused"><use href="#i-play"/></svg></button>
+        <button type="button" id="zoom-in" aria-label="放大" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <span id="zoom" aria-hidden="true">100%</span>
+        <button type="button" id="zoom-out" aria-label="縮小" title="縮小"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <button type="button" id="center" aria-label="聚焦選取的節點" title="聚焦選取的節點"><svg class="icon"><use href="#i-focus"/></svg></button>
+        <button type="button" id="reset" aria-label="重設視角" title="重設視角"><svg class="icon"><use href="#i-fit"/></svg></button>
+      </div>
+      <div id="legend">
+        <ul id="legend-services" aria-label="服務顏色"></ul>
+        <ul aria-label="形狀與線條">
+          <li><svg viewBox="0 0 14 14" class="mark"><circle cx="7" cy="7" r="5"/></svg>HTTP</li>
+          <li><svg viewBox="0 0 14 14" class="mark"><path d="m7 1 6 6-6 6-6-6Z"/></svg>SAP RFC</li>
+          <li><svg viewBox="0 0 14 14" class="mark"><rect x="2" y="2" width="10" height="10" rx="2.5"/></svg>前端功能</li>
+          <li><svg viewBox="0 0 30 14" class="line"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>直接呼叫</li>
+          <li><svg viewBox="0 0 30 14" class="line inferred"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>推論</li>
+        </ul>
+      </div>
+    </div>
+    </div>
     <div id="list-area" hidden>
       <div class="row">
         <h3 id="nodes-title">節點</h3>
@@ -114,10 +153,11 @@
     <footer>
       <p id="caveat">沒有線不代表沒有呼叫。動態呼叫與未索引的服務可能缺漏。</p>
       <div id="gaps"></div>
+      <p id="graph-help">點選看明細　雙擊設為起點　拖曳旋轉　右鍵平移　滾輪縮放</p>
     </footer>
   </section>
 
-  <section class="detail" aria-labelledby="detail-title">
+  <section class="detail" id="detail-panel" aria-labelledby="detail-title">
     <h2 id="detail-title" tabindex="-1">明細</h2>
     <div id="detail"></div>
   </section>

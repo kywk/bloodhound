@@ -3,13 +3,20 @@ import { openScope } from './scope.js';
 import {
   LIMITS, buildModel, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
 } from './graph-model.js';
+import { createGraph } from './graph-view.js';
 
 const protocols = { http: 'HTTP', sap: 'SAP RFC', ui: '前端功能' };
 const bases = { call: '直接呼叫', inferred: '推論' };
+// Checked for color vision against the dark canvas. Yellow is kept for the start.
+const palette = ['#338ced', '#e76624', '#00a888', '#eb6263', '#1899c4', '#e24d8b', '#0aac23', '#9887ef'];
 const narrow = matchMedia('(max-width: 900px)');
 
 let state = readState(location.search);
 let data, model, current, selected, epoch = 0, loading;
+let colors = new Map();
+const graph = createGraph($('graph'), {
+  onSelect: item => select(item), onOpen: item => openItem(item), onZoom: percent => { $('zoom').textContent = percent + '%'; }
+});
 
 const focused = () => state.focus && findOperation(model, state.focus, state.version);
 const versionTag = op => el('span', 'mono hint version', op.version.length > 16 ? op.version.slice(0, 10) + '…' : op.version);
@@ -51,7 +58,8 @@ async function load(next) {
 function clear() {
   data = model = current = selected = undefined;
   for (const id of ['results', 'nodes', 'links', 'detail', 'gaps', 'trail', 'matches']) $(id).replaceChildren();
-  for (const id of ['canvas-area', 'list-area', 'results-pages', 'direction', 'depth-label']) $(id).hidden = true;
+  for (const id of ['canvas-area', 'list-area', 'results-pages', 'direction', 'depth-group']) $(id).hidden = true;
+  graph.show({ nodes: [], links: [] }, { colors });
   $('copy').disabled = $('scope-open').disabled = $('environment').disabled = true;
 }
 
@@ -141,6 +149,7 @@ document.addEventListener('keydown', event => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
   event.preventDefault();
   if (document.querySelector('dialog[open]')) return;
+  if (document.body.classList.contains('no-directory')) $('toggle-directory').click();
   $('query').focus();
   $('query').select();
 });
@@ -173,26 +182,61 @@ function show({ replace = false } = {}) {
   $('stage-title').classList.toggle('mono', !!start);
   document.title = (start?.name || service || '架構探索') + ' · Bloodhound';
   $('trail').replaceChildren(...[
-    (start || service) && button('link', '服務總覽', () => go({ focus: '', version: '', service: '' })),
+    start || service ? button('link', '總覽', () => go({ focus: '', version: '', service: '' })) : el('span', '', '總覽'),
     start && button('link', start.service, () => openService(start.service))
   ].filter(Boolean));
-  $('direction').hidden = $('depth-label').hidden = !start;
+  $('direction').hidden = $('depth-group').hidden = !start;
   document.querySelector(`[name="direction"][value="${state.direction}"]`).checked = true;
-  $('depth').value = state.depth;
+  $('depth').value = state.depth + ' 層';
+  $('depth-down').disabled = state.depth <= 1;
+  $('depth-up').disabled = state.depth >= LIMITS.depth;
+  // Small screens only get the list. The address keeps the choice for wider ones.
+  const shape = narrow.matches ? 'list' : state.view || 'graph';
+  $('views').hidden = narrow.matches;
+  document.querySelector(`[name="view"][value="${shape}"]`).checked = true;
   const unit = start || service ? '個節點' : '個服務';
-  $('state').textContent = [
-    current.nodes.length + ' ' + unit, current.links.length + ' 條關係',
-    current.sizeLimited && '已到顯示上限，仍有未顯示的關係',
-    current.depthLimited && '已到深度上限，仍有未展開的關係'
-  ].filter(Boolean).join(' · ');
+  const limit = current.sizeLimited ? '已到顯示上限，仍有未顯示的關係'
+    : current.depthLimited && '已到深度上限，仍有未展開的關係';
+  $('state').replaceChildren(current.nodes.length + ' ' + unit + ' · ' + current.links.length + ' 條關係',
+    ...(limit ? [' · ', el('span', 'limit', limit)] : []));
   markDirectory();
-  renderStage();
+  $('canvas-area').hidden = shape !== 'graph';
+  document.body.classList.toggle('immersive', shape === 'graph');
+  $('list-area').hidden = shape !== 'list';
+  if (shape === 'graph') renderGraph(start);
+  else renderList();
   select(start || (service && model.overview.get(service)));
 }
 
-function renderStage() {
-  renderList();
-  $('list-area').hidden = false;
+// A service keeps its color while it stays on screen. Later ones share a neutral tone.
+function assignColors(start) {
+  const busy = new Map();
+  for (const { item } of current.nodes) busy.set(item.service, (busy.get(item.service) || 0) + 1);
+  const kept = new Map([...colors].filter(([service]) => busy.has(service)));
+  const free = palette.filter(color => ![...kept.values()].includes(color));
+  for (const [service] of [...busy].sort((a, b) => b[1] - a[1])) {
+    if (!kept.has(service) && free.length) kept.set(service, free.shift());
+  }
+  colors = kept;
+  const entries = [...busy.keys()].filter(service => colors.has(service)).map(service => {
+    const swatch = el('span', 'swatch');
+    swatch.style.backgroundColor = colors.get(service);
+    return el('li', '', swatch, service);
+  });
+  if (start) {
+    const swatch = el('span', 'swatch');
+    swatch.classList.add('start');
+    entries.unshift(el('li', '', swatch, '起點'));
+  }
+  const rest = busy.size - entries.length + (start ? 1 : 0);
+  if (rest) entries.push(el('li', '', el('span', 'swatch'), '其他 ' + rest + ' 個服務'));
+  $('legend-services').replaceChildren(...entries);
+}
+
+function renderGraph(start) {
+  assignColors(start);
+  $('graph').setAttribute('aria-label', '呼叫關係圖，' + $('state').textContent + '。相同內容可切換為清單。');
+  graph.show(current, { focus: start?.key, colors });
 }
 
 function level(node) {
@@ -223,6 +267,26 @@ function renderList() {
   { empty: empty('索引中找不到關係') });
 }
 
+function identity(item) {
+  const image = item.operations ? 'server' : item.protocol === 'ui' ? 'screen' : item.protocol === 'sap' ? 'box' : 'code';
+  const about = item.operations ? item.operations.length + ' 項操作'
+    : item.service + ' · ' + (protocols[item.protocol] || item.protocol) + (item.module ? ' · ' + item.module : '');
+  return el('div', 'identity', el('span', 'badge', icon(image)),
+    el('div', '', el('p', 'detail-name' + (item.operations ? '' : ' mono'), item.name), el('p', 'hint', about)));
+}
+
+function copyField(label, value) {
+  const copy = button('tool', icon('copy'), () => copyText(value, '已複製' + label));
+  copy.setAttribute('aria-label', '複製' + label);
+  return el('div', 'field', el('span', 'hint', label), el('div', 'value', el('code', 'mono', value), copy));
+}
+
+const cameraButton = item => {
+  const b = button('outline camera-focus', '聚焦鏡頭', () => graph.center(item.key));
+  b.prepend(icon('focus'));
+  return b;
+};
+
 const basisTag = basis => el('span', 'basis ' + basis, bases[basis]);
 
 function sites(link) {
@@ -242,6 +306,10 @@ function markSelected() {
 function select(item, move = false) {
   selected = item;
   markSelected();
+  graph.select(item?.key);
+  $('center').disabled = !item;
+  if (item) $('detail-title').className = 'hidden-label';
+  else $('detail-title').className = '';
   $('detail-title').textContent = item ? '明細' : '如何閱讀';
   $('detail').replaceChildren(...(item ? (item.operations ? serviceDetail(item) : operationDetail(item)) : guide()));
   if (move && narrow.matches) $('detail-title').focus();
@@ -285,26 +353,23 @@ function operationDetail(op) {
   if (blocked) analyze.setAttribute('aria-describedby', reason.id);
   const describe = (link, peer) => el('div', 'meta', peer.service, versionTag(peer), sites(link));
   return [
-    el('p', 'detail-name mono', op.name),
-    facts([
-      ['服務', button('link', op.service, () => openService(op.service))], ['協定', protocolTag(op)],
-      ['版本', el('span', 'mono', op.version)], ['識別碼', el('span', 'mono', op.id)]
-    ]),
+    identity(op),
     op.parallel ? el('p', 'hint', '目前範圍有這項操作的其他版本，各自列為一個節點。') : null,
-    el('div', 'actions', start ? null : button('outline', '設為起點', () => openOperation(op)), analyze),
+    el('div', 'actions', analyze, start ? null : button('outline', '設為起點', () => openOperation(op)), cameraButton(op)),
     blocked ? reason : null,
     peers('呼叫端', op.in, 'caller', describe),
-    peers('被呼叫端', op.out, 'callee', describe)
+    peers('被呼叫端', op.out, 'callee', describe),
+    el('section', 'relations', copyField('識別碼', op.id), copyField('版本', op.version))
   ].filter(Boolean);
 }
 
 function serviceDetail(item) {
   const describe = link => el('div', 'meta', link.count + ' 條操作關係');
   return [
-    el('p', 'detail-name', item.name),
-    facts([['操作', item.operations.length + ' 項'], ['服務內互相呼叫', item.internal + ' 條']]),
+    identity(item),
+    facts([['服務內互相呼叫', item.internal + ' 條']]),
     state.service === item.name && !state.focus ? null
-      : el('div', 'actions', button('outline', '展開服務', () => openService(item.name))),
+      : el('div', 'actions', button('primary', '展開服務', () => openService(item.name)), cameraButton(item)),
     peers('呼叫端服務', item.in, 'caller', describe),
     peers('被呼叫端服務', item.out, 'callee', describe)
   ].filter(Boolean);
@@ -312,10 +377,26 @@ function serviceDetail(item) {
 
 /* Controls */
 
-$('depth').append(...Array.from({ length: LIMITS.depth }, (_, i) => new Option(i + 1 + ' 層', i + 1)));
-$('depth').onchange = () => go({ depth: Number($('depth').value) });
+$('depth-down').onclick = () => go({ depth: state.depth - 1 });
+$('depth-up').onclick = () => go({ depth: state.depth + 1 });
+for (const [id, name] of [['toggle-directory', 'no-directory'], ['toggle-detail', 'no-detail']]) {
+  $(id).onclick = () => $(id).setAttribute('aria-expanded', !document.body.classList.toggle(name));
+}
+for (const name of ['flow', 'orbit']) {
+  $(name).onclick = () => {
+    const on = $(name).getAttribute('aria-pressed') !== 'true';
+    $(name).setAttribute('aria-pressed', on);
+    graph[name](on);
+  };
+}
 $('direction').onchange = event => go({ direction: event.target.value });
 $('views').onchange = event => go({ view: event.target.value });
+
+$('zoom-in').onclick = () => graph.zoom(1.3);
+$('zoom-out').onclick = () => graph.zoom(1 / 1.3);
+$('reset').onclick = () => graph.reset();
+$('center').onclick = () => selected && graph.center(selected.key);
+narrow.addEventListener('change', () => model && show({ replace: true }));
 
 async function copyText(text, done) {
   try {
