@@ -33,7 +33,7 @@
 - 驗收發現兩種舊設定會使設定頁回 500，已修正：網址主機尾端帶點、模型名稱前後有空白。
 - `sh ci/check.sh` 的結果為模組驗證、格式、vet、Go race、JavaScript 語法、Java A–E、Python 測試及文件檢查均通過。[升級盤點命令](../../guides/site.md#升級至-rudy-版本)以一筆合成紀錄試跑。
 
-重播時依 [README](../../../README.md#試跑合成案例)設定隔離快取，再執行 `sh ci/check.sh`。Rudy 尚未公開，須先以 `GOPROXY` 指向含上述版本的本機來源。
+重播時依 [README](../../../README.md#試跑合成案例)設定隔離快取，再執行 `sh ci/check.sh`。Rudy 已公開，以全新快取從公開 Go 代理下載上述版本，校驗值與 `go.sum` 一致，完整檢查通過。
 
 ## 尚未驗證
 

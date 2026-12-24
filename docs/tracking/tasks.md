@@ -11,7 +11,7 @@
 | BH-21 工作台與效能 | 已完成操作、欄位及路徑分頁、風險與共同用途篩選、證據重驗、目錄與走訪優化。已重播合成案例及一次性資料庫。 | [效能與介面驗收](devlog/workbench-performance.md) |
 | CH-16 事發版本索引 | 已交付選配的服務建置證據、版本摘要與正式建置選擇。 | [跨專案驗收](devlog/ch16.md) |
 | BH-22 Raggle 更名 | 匯入、指令、變數與文件改用 Raggle。既有索引、資料庫角色及服務的舊 CI 變數仍可使用。 | [CI 測試](../../tests/test_ci.py)、[索引變數](../examples/ci/README.md) |
-| BH-23 改用 Rudy | 三種判讀管道改由 Rudy 通訊，移除自製的 HTTP、A2A 與 Corgi 程式。連線測試不再推論，Corgi 成果須有有效回條，重啟後可查回遺失的 Corgi 送件。待獨立驗收與真實 Gateway 重播，Rudy 公開後才能由正式 Runner 建置。 | [管道指南](../guides/providers.md)、[升級步驟](../guides/site.md#升級至-rudy-版本)、[切換紀錄](devlog/rudy.md) |
+| BH-23 改用 Rudy | 三種判讀管道改由 Rudy 通訊，移除自製的 HTTP、A2A 與 Corgi 程式。連線測試不再推論，Corgi 成果須有有效回條，重啟後可查回遺失的 Corgi 送件。獨立驗收已通過，待真實 Gateway 重播與正式 Runner 建置。 | [管道指南](../guides/providers.md)、[升級步驟](../guides/site.md#升級至-rudy-版本)、[切換紀錄](devlog/rudy.md) |
 
 ## 站點導入
 
