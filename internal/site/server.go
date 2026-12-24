@@ -152,8 +152,13 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 			fail(w, 400, err.Error())
 			return
 		}
-		if ai.Test(r.Context(), v) != nil {
-			fail(w, 502, "連線或回應驗證失敗，請核對端點及金鑰設定")
+		if err := ai.Test(r.Context(), v); err != nil {
+			reason := "連線或回應驗證失敗，請核對端點及金鑰設定"
+			var problem ai.Problem
+			if errors.As(err, &problem) {
+				reason = problem.Error()
+			}
+			fail(w, 502, reason)
 			return
 		}
 		respond(w, 200, map[string]bool{"ok": true})

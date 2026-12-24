@@ -52,11 +52,10 @@ func TestTimeWindowParallelVersionsAndMissingIndex(t *testing.T) {
 
 func TestSettingsAllowlistAndAdminProbe(t *testing.T) {
 	llm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var body map[string]any
-		if r.URL.Path != "/v1/chat/completions" || json.NewDecoder(r.Body).Decode(&body) != nil || body["model"] != "test" {
+		if r.Method != "GET" || r.URL.Path != "/v1/models" || r.Header.Get("Authorization") != "Bearer outbound" {
 			t.Error("wrong connection probe")
 		}
-		w.Write([]byte(`{"choices":[{"message":{"content":"{\"ok\":true}"}}]}`))
+		w.Write([]byte(`{"data":[{"id":"test"}]}`))
 	}))
 	defer llm.Close()
 	v := ai.Provider{URL: llm.URL, Mode: "llm", KeyEnv: "PROVIDER_KEY", Model: "test"}

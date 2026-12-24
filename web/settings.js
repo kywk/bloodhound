@@ -30,7 +30,7 @@ function providerEditor(mode, config) {
   fields.append(input('url', mode === 'a2a' ? 'A2A HTTP+JSON 基底網址（含版本）' : '服務根網址（省略 /v1）', 'https://…', 'url'));
   if (mode === 'llm') fields.append(input('model', '模型', '模型名稱'));
   if (mode === 'corgi') {
-    fields.append(el('div', 'pair', input('project', 'Project', '專案名稱'), input('alias', 'Agent 別名', '發布別名')));
+    fields.append(el('div', 'pair', input('project', 'Project 正式 ID', 'prj_…'), input('alias', 'Agent 別名', '發布別名')));
   }
   fields.append(el('div', 'pair',
     input('keyEnv', '金鑰環境變數', 'API_KEY', 'text', mode === 'corgi'),

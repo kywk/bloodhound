@@ -49,9 +49,9 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 |---|---|
 | 直連 LLM | 後台管理端點，伺服器送出獲准的資料並核對模型回覆。 |
 | 外部 Agent | Bloodhound 是 A2A 用戶端，直接向外部 Agent 派工與查件。Bloodhound 另提供 MCP 伺服器讓受權的 Agent 讀取該案證據。 |
-| Corgi | Go 消費端用受信任 Gateway 的 Workspace API Key，依 Project 與發布別名探索已配置的 Agent。核對可用狀態與輸入契約後，透過 A2A 1.0 送件，保存 messageId，取得 task.id 後依原身分查件並核對終態成果。 |
+| Corgi | Go 消費端用受信任 Gateway 的 Workspace API Key，依 Project 與發布別名探索已配置的 Agent。核對可用狀態、名片簽章與輸入契約後，透過 A2A 1.0 送件，保存 messageId，取得 task.id 後依原身分查件並核對終態成果。 |
 
-對照 Corgi `7d288704` 的消費端指南與 Go SDK，主要呼叫為 `GetAgent`、`SendMessage`、`GetTask`。結果依 Agent 契約從 Task 的 artifacts 取出。未收到任務 ID 時，依該目標支援的恢復能力查件，無法確認結果時保留待查。Corgi 的 API Key 僅提供 Agent 呼叫權，Bloodhound 仍須獨立核對報告和證據讀權。
+三種管道的通訊由 [Rudy](../adr/0007-rudy-for-ai-channels.md) 處理，涵蓋協定、連線限制、名片簽章、執行回條與查回。`internal/ai` 只轉換設定、核對成果結構並對應狀態。Corgi 的成果須有有效回條才採用。未收到任務 ID 時，Corgi 依原訊息識別碼查回，查無時保留待查。Corgi 的 API Key 僅提供 Agent 呼叫權，Bloodhound 仍須獨立核對報告和證據讀權。
 
 ## 執行中的元件
 
@@ -61,7 +61,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 | [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復及 MCP 取證。 |
 | [adapters](../../adapters/README.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
-| [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的請求與回覆處理。 |
+| [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的設定轉換、成果核對與狀態對應，通訊交由 Rudy。 |
 
 每次查詢依[站點設定](../guides/site.md)合併可讀的離線契約和知識庫操作。搜尋以欄位字面比對與 Raggle 命中結果協助選取。分析時重新載入完整可讀關聯，以免搜尋排名截掉下游。Docker 或 SAP 連線都不是 Go 伺服器的必要條件。
 
@@ -75,6 +75,6 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 ### 保存與授權
 
-單程序以專案私有 JSON 保存設定與報告，四個背景工作者處理判讀。送件前保存執行狀態，已取得任務 ID 時立即保存。重啟只接續排隊中的案件或查詢已知任務。曾開始送件卻無法核對受理結果時，保留「受理狀態不明」。
+單程序以專案私有 JSON 保存設定與報告，四個背景工作者處理判讀。送件前保存執行狀態，已取得任務 ID 時立即保存。重啟只接續排隊中的案件、查詢已知任務，或依原訊息識別碼查回 Corgi 任務。無法核對受理結果時，保留「受理狀態不明」，不重送。
 
 取用報告、AI 送件與寫入判讀、MCP 讀取都會重新核對案件身分和固定版本。重新分析所得的路徑或引用證據與原報告不符時停止提供。部署時間查詢的缺口保留原案紀錄。AI 結果須引用本案的一筆以上證據，並包含一至五項驗證步驟。

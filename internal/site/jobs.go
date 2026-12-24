@@ -178,7 +178,9 @@ func (s *Server) run(ctx context.Context, path string) {
 			log.Print("無法保存 AI 判讀狀態")
 		}
 	}
-	if r.Report.AI.Status == "running" && r.Task == "" {
+	// Without a task ID only Corgi can look up the original message.
+	lost := r.Report.AI.Status == "running" && r.Task == ""
+	if lost && r.Provider.Mode != "corgi" {
 		finish(assessment{Status: "uncertain"})
 		return
 	}
@@ -195,14 +197,24 @@ func (s *Server) run(ctx context.Context, path string) {
 		log.Print("判讀工作無法保存，未送件")
 		return
 	}
-	raw, err := ai.Run(ctx, v, r.Report.ID, r.packet(), r.Task, func(task string) error {
+	save := func(task string) error {
 		r.Task = task
 		return persist(path, r)
-	})
-	if ctx.Err() != nil && r.Task != "" {
+	}
+	var raw json.RawMessage
+	var err error
+	if lost {
+		raw, err = ai.Recover(ctx, v, r.Report.ID, save)
+	} else {
+		raw, err = ai.Run(ctx, v, r.Report.ID, r.packet(), r.Task, save)
+	}
+	// On shutdown, keep any work that the next start can look up.
+	if ctx.Err() != nil && (r.Task != "" || v.Mode == "corgi") {
 		return
 	}
 	switch {
+	case errors.Is(err, ai.ErrReceipt):
+		finish(assessment{Status: "invalid"})
 	case errors.Is(err, ai.ErrRejected):
 		finish(assessment{Status: "rejected"})
 	case errors.Is(err, ai.ErrCanceled):

@@ -21,7 +21,7 @@ go build -o .local/bloodhound .
 
 `readers` 中的 `reader` 可建案及讀取自己的報告。`admin` 另可設定、測試和啟用專案 AI。管理者無法透過報告網址讀取其他使用者的案件。`environments` 第一項是預設環境。後端只接受本機迴路 IP，反向代理須在相同主機或網路命名空間。靜態網站預設使用網域根目錄。
 
-`destinations` 綁定模式、完整基底 URL 與金鑰環境變數名稱，Corgi 另比對 `project` 和 `alias`。若核准內網 HTTPS 位址，在該筆目的地加上 `"private":true`。後台只允許使用這些組合。`settings` 可設定初始 `defaultMode` 與 `providers`，格式見[管道指南](providers.md)。後台儲存後，資料目錄中的專案設定優先，每次使用仍會重新核對目的地。若已撤銷其中的目的地，先由維運端修正或移出不再有效的設定檔。
+`destinations` 綁定模式、完整基底 URL 與金鑰環境變數名稱，Corgi 另比對 `project` 和 `alias`，`project` 填 Corgi 的正式 ID，不可用 slug。若核准內網 HTTPS 位址，在該筆目的地加上 `"private":true`。後台只允許使用這些組合。`settings` 可設定初始 `defaultMode` 與 `providers`，格式見[管道指南](providers.md)。後台儲存後，資料目錄中的專案設定優先，每次使用仍會重新核對目的地。若已撤銷其中的目的地，先由維運端修正或移出不再有效的設定檔。
 
 ## SAP 契約及映射
 
@@ -61,7 +61,7 @@ go build -o .local/bloodhound .
 | `POST /api/reports` | 送出下例 JSON，回傳 201、報告 ID、固定分析和 AI 狀態。 |
 | `GET /api/reports/{id}` | 重驗原使用者、固定版本和證據。撤權或無法核對時隱藏原報告。 |
 | `GET /api/settings`、`PUT /api/settings` | 管理者讀取或整份取代專案設定，不回傳密鑰值。 |
-| `POST /api/settings/test` | 管理者傳入單一 provider，測試獲准的端點，不附案件資料。 |
+| `POST /api/settings/test` | 管理者傳入單一 provider，測試獲准的端點，不推論、不建立任務。範圍見[管道指南](providers.md#基底網址與金鑰)。 |
 
 ```json
 {
@@ -81,6 +81,41 @@ go build -o .local/bloodhound .
 建立與讀取報告會傳回 `ETag`。網頁在 AI 判讀期間及點開來源時，可帶 `If-None-Match` 重查。伺服器先核對當下讀權與證據，通過且內容相同才回應 304。撤權或證據已變更時回應 404 並清除畫面上的報告。維持 `Cache-Control: no-store`，代理不可自行回覆快取內容。
 
 報告網址為 `/?report=<id>`。單一 Go 程序使用私有資料目錄，以暫存檔同步再更名保存報告、任務 ID 和設定。檔案含證據與執行狀態，須限制存取、設定保留期限與備份。不同程序不要共用同一個寫入目錄。切換資料來源或刪除歷史快照可能使原報告無法重新驗證。
+
+## 升級至 Rudy 版本
+
+判讀管道改用 Rudy 後，設定與報告格式不變，不需轉換。升級前先盤點在途工作，否則變更設定會使未完成的案件成為 `restricted`。
+
+1. **建置環境**　升級至 Go 1.26 以上，並確認建置主機能取得 `go.mod` 指定的 Rudy 版本。
+2. **停止收件**　在站點代理暫時拒絕 `POST /api/reports`，保持舊版執行與報告讀取。
+3. **盤點**　以服務帳號執行下列唯讀命令，參數為 `-data` 目錄。輸出只含專案、報告 ID、管道、狀態及有無任務 ID。
+
+```sh
+python3 - /var/lib/bloodhound <<'PY'
+import json, pathlib, sys
+for path in sorted(pathlib.Path(sys.argv[1]).glob("*/reports/*.json")):
+    r = json.loads(path.read_text())
+    state = r["Report"]["ai"]["status"]
+    if state in ("queued", "running", "uncertain"):
+        print(r["Project"], r["Report"]["id"], r["Provider"]["mode"], state, "task" if r["Task"] else "no-task")
+PY
+```
+
+4. **等待清空**　重複盤點，直到沒有 `queued` 與 `running`。`uncertain` 不會自動重查，請用報告 ID 作為訊息識別碼，與來源人工對帳。
+5. **停止舊版並備份**　複製站點設定與資料目錄。
+6. **修正 Corgi Project**　將 `destinations`、`settings.providers` 及資料目錄中 `<專案>/settings.json` 的 slug 改為相同的正式 ID。
+7. **啟用新版**　依[部署流程](../../ci/README.md#單機部署)切換，由管理者逐一測試連線，以合成案件核對判讀後恢復收件。Corgi Agent 須提供執行回條。
+
+無法等到清空時，不要變更這些案件使用的管道設定。新版啟動後依下表處理，任何情況都不會重送已開始的工作。
+
+| 停止時的狀態 | 新版的處理 |
+|---|---|
+| `queued` | 尚未送件，重新核對授權後送出一次。Corgi 若仍使用 slug 會在送件前失敗。 |
+| `running`，有任務 ID | 以原設定的目標查件。設定已變更或撤權時標為 `restricted`。 |
+| `running`，沒有任務 ID，Corgi | 依原訊息識別碼查回。查無時標為 `uncertain`。 |
+| `running`，沒有任務 ID，其他管道 | 標為 `uncertain`，由人員對帳。 |
+
+需要回復時，先停止收件並清空新版的在途工作，再切回舊程式包。正式 ID 在舊版同樣有效。
 
 ## 外部 Agent 補查證據
 

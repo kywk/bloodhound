@@ -4,7 +4,7 @@
 
 | 範圍 | 要求 |
 |---|---|
-| 服務 | Go 1.25 以上，套件依 [go.mod](../go.mod) 及 go.sum。標準庫 HTTP、內嵌原生 HTML、CSS 與 JavaScript，MCP 使用 Go SDK。 |
+| 服務 | Go 1.26 以上，套件依 [go.mod](../go.mod) 及 go.sum。標準庫 HTTP、內嵌原生 HTML、CSS 與 JavaScript，MCP 使用 Go SDK。判讀管道使用 [Rudy](../docs/adr/0007-rudy-for-ai-channels.md)，固定精確版本，不用 `replace`。 |
 | 服務資料 | 單程序、站點私有 JSON 設定和報告。合成模式不依賴外部系統。 |
 | 知識庫 | Python 3.12 以上、Raggle v3 client、psycopg 3、同版 migrations、PostgreSQL 與 pgvector。轉接器依授權讀取同版 CodeGraph SQLite。 |
 | 被分析服務 | Nuxt／Vue（JS、TS）和 Spring Java（OpenAPI 3 JSON）。SAP RFC 透過離線契約和審核過的映射接入。 |
