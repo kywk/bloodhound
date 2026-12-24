@@ -1,6 +1,7 @@
 package site
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -15,6 +16,8 @@ import (
 
 	"bloodhound/internal/ai"
 	"bloodhound/internal/impact"
+
+	"github.com/kywk/rudy/rudytest"
 )
 
 const demoPath = "../../fixtures/go-demo/catalog.json"
@@ -225,52 +228,123 @@ func TestOutboundA2AAndScopedMCP(t *testing.T) {
 	}
 }
 
-func TestDirectAndCorgi(t *testing.T) {
-	for _, mode := range []string{"llm", "corgi", "invalid", "rejected"} {
-		t.Run(mode, func(t *testing.T) {
-			var posts atomic.Int32
-			backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method == "POST" {
-					posts.Add(1)
-				}
-				switch r.URL.Path {
-				case "/v1/chat/completions":
-					content := answer
-					if mode == "invalid" {
-						content = strings.ReplaceAll(answer, "e1", "bad-id")
-					}
-					fmt.Fprintf(w, `{"choices":[{"message":{"content":%q}}]}`, content)
-				case "/v1/projects/demo/agents/review":
-					fmt.Fprintf(w, `{"alias":"review","status":"available","a2aHttpUrl":"http://%s/v1/projects/demo/agents/review/http","businessContractSchema":{"type":"object"}}`, r.Host)
-				case "/v1/projects/demo/agents/review/http/v1/message:send":
-					if mode == "rejected" {
-						fmt.Fprint(w, `{"task":{"id":"t1","status":{"state":"TASK_STATE_REJECTED"}}}`)
-						return
-					}
-					fmt.Fprint(w, `{"task":{"id":"t1","status":{"state":"TASK_STATE_COMPLETED"},"artifacts":[{"parts":[{"data":`+answer+`}]}]}}`)
-				default:
-					t.Error("unexpected route", r.URL.Path)
-					w.WriteHeader(404)
-				}
-			}))
-			defer backend.Close()
-			v := ai.Provider{Mode: "llm", Model: "demo", URL: backend.URL, KeyEnv: "PROVIDER_KEY"}
-			if mode == "corgi" || mode == "rejected" {
-				v.Mode = "corgi"
-				v.Project = "demo"
-				v.Alias = "review"
+// corgiProvider uses the synthetic Gateway and its credential.
+func corgiProvider(t *testing.T, c *rudytest.Corgi) ai.Provider {
+	t.Helper()
+	source := c.Source()
+	key, err := source.Runtime.Credentials.Resolve(t.Context(), source.CredentialRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GATEWAY_KEY", key)
+	return ai.Provider{Mode: "corgi", URL: source.Endpoint, KeyEnv: "GATEWAY_KEY", Project: source.Corgi.ProjectID, Alias: source.Corgi.Alias}
+}
+
+func TestDirectModel(t *testing.T) {
+	for content, want := range map[string]string{answer: "ready", strings.ReplaceAll(answer, "e1", "bad-id"): "invalid"} {
+		var posts atomic.Int32
+		backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != "POST" || r.URL.Path != "/v1/chat/completions" {
+				t.Error("unexpected route", r.URL.Path)
 			}
-			s, _ := fixture(t, v)
-			r := submit(t, s, change)
-			want := "ready"
-			if mode == "invalid" || mode == "rejected" {
-				want = mode
-			}
-			awaitStatus(t, s, r.ID, want)
-			if posts.Load() != 1 {
-				t.Fatal(posts.Load())
-			}
-		})
+			posts.Add(1)
+			fmt.Fprintf(w, `{"choices":[{"message":{"content":%q},"finish_reason":"stop"}]}`, content)
+		}))
+		s, _ := fixture(t, ai.Provider{Mode: "llm", Model: "demo", URL: backend.URL, KeyEnv: "PROVIDER_KEY"})
+		r := submit(t, s, change)
+		awaitStatus(t, s, r.ID, want)
+		backend.Close()
+		if posts.Load() != 1 {
+			t.Fatal(posts.Load())
+		}
+	}
+}
+
+func TestCorgi(t *testing.T) {
+	done := rudytest.TaskReply{Data: json.RawMessage(answer)}
+	for want, reply := range map[string]rudytest.CorgiReply{
+		"ready":    {TaskReply: done},
+		"invalid":  {TaskReply: done, Receipt: rudytest.ReceiptMissing},
+		"rejected": {TaskReply: rudytest.TaskReply{State: "TASK_STATE_REJECTED"}},
+	} {
+		c := rudytest.NewCorgi(t)
+		c.Reply(reply)
+		s, _ := fixture(t, corgiProvider(t, c))
+		r := submit(t, s, change)
+		awaitStatus(t, s, r.ID, want)
+		if c.Count(rudytest.Send) != 1 {
+			t.Fatal(c.Count(rudytest.Send))
+		}
+	}
+}
+
+// A restart before the task ID was saved looks up the original message once and
+// never submits again, whether or not Corgi knows the message.
+func TestRestartRecoversCorgi(t *testing.T) {
+	for want, fault := range map[string]rudytest.Fault{"ready": rudytest.LoseResponse(), "uncertain": rudytest.Disconnect()} {
+		c := rudytest.NewCorgi(t)
+		c.Reply(rudytest.CorgiReply{TaskReply: rudytest.TaskReply{Data: json.RawMessage(answer)}})
+		c.Fail(rudytest.Send, fault)
+		s, _ := fixture(t, corgiProvider(t, c))
+		r := submit(t, s, change)
+		awaitStatus(t, s, r.ID, want)
+		var rec record
+		if err := readFile(s.path("demo", r.ID), &rec); err != nil {
+			t.Fatal(err)
+		}
+		rec.Task, rec.Report.AI = "", assessment{Status: "running"}
+		if err := persist(s.path("demo", r.ID), rec); err != nil {
+			t.Fatal(err)
+		}
+		restored, err := New(t.Context(), s.cfg, "", s.dir, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		awaitStatus(t, restored, r.ID, want)
+		if c.Count(rudytest.Send) != 1 {
+			t.Fatal("resubmitted work")
+		}
+	}
+}
+
+// Shutdown leaves a lost Corgi submission for the next start to look up.
+func TestShutdownKeepsCorgiRunning(t *testing.T) {
+	c := rudytest.NewCorgi(t)
+	c.Fail(rudytest.Send, rudytest.Stall())
+	s, _ := fixture(t, corgiProvider(t, c))
+	idle := &Server{cfg: s.cfg, dir: s.dir, jobs: make(chan string, 1)}
+	r := submit(t, s, `{"mode":"off",`+change[1:])
+	var rec record
+	path := s.path("demo", r.ID)
+	if err := readFile(path, &rec); err != nil {
+		t.Fatal(err)
+	}
+	rec.Provider, rec.Report.Request.Mode, rec.Report.AI.Status = corgiProvider(t, c), "corgi", "queued"
+	if err := persist(path, rec); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	finished := make(chan struct{})
+	go func() { idle.run(ctx, path); close(finished) }()
+	for limit := time.Now().Add(6 * time.Second); c.Count(rudytest.Send) == 0 && time.Now().Before(limit); {
+		time.Sleep(10 * time.Millisecond)
+	}
+	cancel()
+	<-finished
+	if err := readFile(path, &rec); err != nil || rec.Report.AI.Status != "running" || c.Count(rudytest.Send) != 1 {
+		t.Fatal(rec.Report.AI, err, c.Count(rudytest.Send))
+	}
+}
+
+func TestConnectionTestExplainsProblem(t *testing.T) {
+	c := rudytest.NewCorgi(t)
+	v := corgiProvider(t, c)
+	v.Project = "demo-slug"
+	s, _ := fixture(t, v)
+	body, _ := json.Marshal(v)
+	w := call(s, "owner", "demo", "POST", "/api/settings/test", string(body))
+	if w.Code != 502 || !strings.Contains(w.Body.String(), "正式 ID") || strings.Contains(w.Body.String(), c.Source().Endpoint) || c.Count(rudytest.Send) != 0 {
+		t.Fatal(w.Code, w.Body.String())
 	}
 }
 

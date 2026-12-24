@@ -29,7 +29,7 @@
           "mode": "corgi",
           "url": "https://gateway.example.invalid/gw",
           "keyEnv": "BH_WORKSPACE_KEY",
-          "project": "demo",
+          "project": "prj_demo",
           "alias": "review"
         }
       ],
