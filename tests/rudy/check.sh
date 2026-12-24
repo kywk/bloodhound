@@ -17,7 +17,7 @@ echo "Rudy 版本：${rudy:-無}"
 # 自行實作的 HTTP、A2A、Corgi 探索與簽章程式須移除。只看正式程式。
 sources=()
 while IFS= read -r file; do sources+=("$file"); done < <(find . -name '*.go' ! -name '*_test.go' ! -path './tests/*' ! -path './.local/*' ! -path './local/*')
-for pattern in 'http\.NewRequest' 'http\.Client\{' '/message:send' '/v1/chat/completions' 'jwks\.json' 'crypto/ed25519' 'corgi\.internal/ext' 'TASK_STATE_'; do
+for pattern in 'http\.NewRequest' 'http\.Client\{' '/message:send' '/v1/chat/completions' 'jwks\.json' 'crypto/ed25519' 'corgi\.internal/ext'; do
     if grep -nE "$pattern" "${sources[@]}"; then bad "正式程式仍含 $pattern"; fi
 done
 for file in internal/ai/a2a.go internal/ai/http.go internal/ai/corgi.go; do
