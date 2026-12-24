@@ -43,6 +43,7 @@ func New(ctx context.Context, cfg, demo, dir string, assets fs.FS) (*Server, err
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/catalog", s.auth(s.catalog))
 	api.HandleFunc("GET /api/graph", s.auth(s.graph))
+	api.HandleFunc("GET /api/graph/internals", s.auth(s.internals))
 	api.HandleFunc("POST /api/reports", s.auth(s.create))
 	api.HandleFunc("GET /api/reports/{id}", s.auth(s.get))
 	api.HandleFunc("GET /api/settings", s.auth(s.manage))

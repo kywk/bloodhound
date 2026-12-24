@@ -126,22 +126,33 @@ func adapterCatalog(ctx context.Context, p Project, user string, scope impact.Sc
 		delete(pins, op.Service)
 	}
 	scope.Versions = pins
-	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	payload, _ := json.Marshal(struct {
+	var part impact.Catalog
+	err := runAdapter(ctx, p, struct {
 		impact.Scope
 		Project string `json:"project"`
 		User    string `json:"user"`
 		Query   string `json:"query"`
-	}{scope, p.ID, user, query})
-	cmd := exec.CommandContext(ctx, p.Adapter[0], p.Adapter[1:]...)
-	cmd.Stdin = bytes.NewReader(payload)
-	output, err := cmd.Output()
-	var part impact.Catalog
-	if err != nil || json.Unmarshal(output, &part) != nil {
+	}{scope, p.ID, user, query}, &part)
+	if err != nil {
 		return impact.Catalog{}, errors.New("知識庫無法查詢或授權已失效")
 	}
 	return part, nil
+}
+
+func runAdapter(ctx context.Context, p Project, request, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, p.Adapter[0], p.Adapter[1:]...)
+	cmd.Stdin = bytes.NewReader(payload)
+	output, err := cmd.Output()
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(output, out)
 }
 
 func (c *selection) finish(query string) {

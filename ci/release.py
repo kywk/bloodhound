@@ -13,7 +13,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = "bloodhound"
-FILES = ("adapters/knowledge.py", "adapters/ci_evidence.py", "fixtures/go-demo/catalog.json",
+FILES = ("adapters/knowledge.py", "adapters/ci_evidence.py", "adapters/internals.py",
+         "fixtures/go-demo/catalog.json", "fixtures/go-demo/internals.json",
          "docs/examples/site.example.json", "docs/examples/ci/backend.sh", "docs/examples/ci/frontend.sh",
          "docs/examples/ci/pipeline.py", "docs/examples/ci/service_index.py",
          "docs/examples/ci/incident_java.py", "docs/examples/ci/incident_links.py",
