@@ -1,4 +1,5 @@
 """Replay a large synthetic catalog and report against a loopback -demo server."""
+import os
 from statistics import median
 import sys
 
@@ -68,6 +69,66 @@ def measure(page, base, catalog, report):
     return picker, paths
 
 
+def measure_graph(page, base):
+    """Script and raster time for 300 nodes and 1,000 links, the display limit."""
+    nodes = [dict(id=f"n{i}", service=f"service-{i % 12}", protocol=("http", "sap", "ui")[i % 3],
+                  name=f"GET /orders/{i}", version="v1") for i in range(5000)]
+    # A tree reaches 299 nodes within eight layers. The other links stay inside it.
+    pairs = {((i - 1) // 3, i) for i in range(1, 300)}
+    step = 1
+    while len(pairs) < 1000:
+        pairs.update((i, i + 40 + step) for i in range(0, 250 - step, 3) if len(pairs) < 1000)
+        step += 1
+    links = [dict(caller=a, callee=b, basis="call" if a % 4 else "inferred", siteCount=1,
+                  sites=[dict(file="Demo.java", line=1)]) for a, b in sorted(pairs)]
+    page.route("**/api/graph?*", lambda route: route.fulfill(json=dict(
+        project="demo", user="demo", demo=True, environment="demo", environments=["demo"],
+        at="2026-12-25T00:00:00Z", nodes=nodes, links=links, gaps=[])))
+    page.goto(base + "/explore.html?view=graph&focus=n0&depth=8&direction=callees", wait_until="networkidle")
+    assert page.inner_text("#state").startswith("300 個節點 · 1000 條關係"), page.inner_text("#state")
+    assert page.locator(".result").count() == 20
+    page.wait_for_timeout(600)
+    if os.getenv("BH_SCREENSHOTS"):
+        page.screenshot(path=os.path.join(os.environ["BH_SCREENSHOTS"], "graph-limit.png"))
+    return page.evaluate("""async () => {
+        const canvas = document.querySelector('#graph');
+        const flush = () => canvas.getContext('2d').getImageData(0, 0, 1, 1);
+        const frames = [];
+        const native = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = callback => native(now => {
+            const start = performance.now();
+            callback(now);
+            flush();
+            frames.push(performance.now() - start);
+        });
+        const wait = () => new Promise(resolve => native(() => native(resolve)));
+        const first = [];
+        for (let i = 0; i < 5; i++) {
+            for (const [value, id] of [[7, '#depth-down'], [8, '#depth-up']]) {
+                frames.length = 0;
+                const start = performance.now();
+                document.querySelector(id).click();
+                const script = performance.now() - start;
+                while (!frames.length) await wait();
+                if (value === 8) first.push(script + frames[0]);
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+        frames.length = 0;
+        const box = canvas.getBoundingClientRect();
+        const send = (type, x) => canvas.dispatchEvent(new PointerEvent(type, {
+            pointerId: 1, clientX: box.x + 200 + x, clientY: box.y + 200 + x / 2, buttons: 1, bubbles: true}));
+        canvas.setPointerCapture = () => {};
+        send('pointerdown', 0);
+        for (let i = 1; i <= 60; i++) {
+            send('pointermove', i * 6);
+            await wait();
+        }
+        send('pointerup', 360);
+        return [first, frames];
+    }""")
+
+
 def verify_pages(page):
     assert page.locator("#paths .path").count() == 20
     page.locator("#path-browser nav").get_by_text("下一頁").click()
@@ -99,6 +160,10 @@ def main(base):
         for i, name in enumerate(("picker", "report")):
             samples = [r[i][0] for r in results[1:]]
             print(name, "ms", samples, "median", median(samples), "nodes", results[-1][i][1])
+        page = context.new_page()
+        for name, samples in zip(("graph layout and first frame", "graph drag frame"), measure_graph(page, base)):
+            samples.sort()
+            print(name, "ms median", round(median(samples), 1), "max", round(samples[-1], 1), "samples", len(samples))
         browser.close()
 
 

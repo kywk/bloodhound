@@ -4,16 +4,15 @@
 
 ## 目前狀態
 
-- 日期為 2026-12-25。需求與設計已定案，尚未撰寫功能程式。
+- 日期為 2026-12-25。第一批 BH-24 至 BH-27 已完成，結果見[驗收紀錄](../devlog/architecture-explorer.md)。
 - 分支為 `feature/architecture-explorer`，從 `main` 的 `81598e5` 建立，工作樹位於 `~/workspace/worktrees/bloodhound/architecture-explorer`。分支未推送。
-- 建立分支時執行 `sh ci/check.sh`，全部通過。此後只新增與修改文件。
-- 下一步是第一批，BH-24 至 BH-27。完成後停下回報，由使用者確認再進第二批。
+- 下一步由使用者確認第一批，再進第二批 BH-28 至 BH-31。
 
 ## 已定案，不必再問
 
 1. 三批交付，第三批為選配，未經確認不得開工。
 2. 內部方法只給 `source_users`，見 [ADR 0009](../../adr/0009-internal-call-visibility.md)。
-3. 獨立深色頁面、3D 圖加清單，以原生 Canvas 實作且不加前端套件，見 [ADR 0008](../../adr/0008-architecture-explorer.md)。
+3. 獨立深色頁面、桌面 3D 圖加清單，900 px 以下只有清單，以原生 Canvas 實作且不加前端套件，見 [ADR 0008](../../adr/0008-architecture-explorer.md)。
 4. 瀏覽器在本機走訪，內部圖展開時才查。
 5. 測試沿用三個既有接縫，見[測試決策](../../requirements/architecture-explorer.md#測試決策)。
 
@@ -21,7 +20,7 @@
 
 1. 讀 [AGENTS.md](../../../AGENTS.md)、規格、設計、任務分工。寫網站前載入可用的前端設計與現代網頁技能。
 2. 在上述工作樹確認分支與乾淨狀態，依 [README](../../../README.md#試跑合成案例) 設定快取變數。
-3. 先做 BH-24，或在取得使用者同意派工時，將 BH-24 與 BH-25 平行分派，再做 BH-26 與 BH-27。
+3. 第二批先做 BH-28 與 BH-29，再做 BH-30 與 BH-31。
 4. 每項任務先寫會失敗的接縫測試，再實作、驗收、更新任務表並提交。
 
 ## 容易出錯之處
