@@ -20,7 +20,7 @@
 | 任務 | 狀態 | 驗收依據 |
 |---|---|---|
 | BH-24 圖資料 API | 已完成 `GET /api/graph`、關聯標記與去重轉移。變更前後的 184 件合成案內容相同。 | [範圍與驗收](architecture-explorer.md#bh-24-圖資料-api) |
-| BH-25 API 列表與清單檢視 | 待開工，第一批，可與 BH-24 平行。 | [範圍與驗收](architecture-explorer.md#bh-25-api-列表與清單檢視) |
+| BH-25 API 列表與清單檢視 | 已完成搜尋、篩選、排序、明細、清單、分享連結及帶入變更案。 | [範圍與驗收](architecture-explorer.md#bh-25-api-列表與清單檢視) |
 | BH-26 3D 呼叫圖 | 待開工，第一批，依賴 BH-25。 | [範圍與驗收](architecture-explorer.md#bh-26-3d-呼叫圖) |
 | BH-27 第一批驗收 | 待開工，依賴 BH-24、BH-26。 | [範圍與驗收](architecture-explorer.md#bh-27-第一批驗收) |
 | BH-28 轉接器內部圖 | 待第一批確認，第二批。 | [範圍與驗收](architecture-explorer.md#bh-28-轉接器內部圖) |

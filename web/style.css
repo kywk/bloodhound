@@ -173,6 +173,10 @@ fieldset { min-inline-size: 0; padding: 0; border: none }
 }
 .project span, #user { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .project .icon { color: #aebad6 }
+.pages { display: flex; gap: 4px; margin-left: 10px; font-size: 13px; flex: none }
+.pages a { padding: 6px 10px; border-radius: 7px; color: #cdd7ee; text-decoration: none; white-space: nowrap }
+.pages a:hover { background: #ffffff15; color: #fff }
+.pages a[aria-current] { background: #ffffff1f; color: #fff; font-weight: 600 }
 #demo {
   border: 1px solid #a4baff48;
   background: #5374db2e;
@@ -466,6 +470,8 @@ body:has(dialog[open]) { overflow: hidden }
   .brand svg { width: 31px }
   #user, .project .icon { display: none }
   .project { font-size: 12px; padding-left: 9px }
+  .pages { margin-left: 0; gap: 0; font-size: 12px }
+  .pages a { padding-inline: 7px }
   #admin { font-size: 12px; padding-inline: 2px; gap: 4px }
   #demo { padding-inline: 4px; font-size: 10px }
   #avatar { width: 25px; height: 25px }
@@ -512,7 +518,8 @@ body:has(dialog[open]) { overflow: hidden }
   .provider-fields .pair, #scope .pair { grid-template-columns: minmax(0, 1fr) }
 }
 @media (max-width: 425px) {
-  .project { display: none }
+  .project, .pages a[aria-current] { display: none }
+  .brand { font-size: 0; gap: 0 }
   .filter .icon { display: none }
   #demo { margin-right: auto }
   .user { display: none }
