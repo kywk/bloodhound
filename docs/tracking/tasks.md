@@ -27,7 +27,7 @@
 | BH-29 Go 端點與示範資料 | 已完成，三種狀態、參數錯誤與錯誤遮蔽皆有測試。 | [範圍與驗收](architecture-explorer.md#bh-29-go-端點與示範資料) |
 | BH-30 內部展開 | 已完成展開與收合、內外銜接、未定位呼叫，以及受限和不可用說明。四種寬度重播通過。 | [範圍與驗收](architecture-explorer.md#bh-30-內部展開) |
 | BH-31 第二批驗收 | 已通過網站、查詢及撤權、程式包三項合成驗收。 | [驗收紀錄](devlog/architecture-explorer.md#第二批) |
-| BH-32 Agent 查詢 | 選配，待使用者確認。 | [範圍與驗收](architecture-explorer.md#bh-32-agent-查詢) |
+| BH-32 Agent 查詢 | 已完成兩個唯讀工具、獨立憑證與綁定讀者。走訪結果與頁面逐案相同。 | [驗收紀錄](devlog/architecture-explorer.md#第三批) |
 
 ## 站點導入
 

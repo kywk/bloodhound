@@ -58,7 +58,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 | 元件 | 職責 |
 |---|---|
 | [main.go](../../main.go)、[web](../../web/) | Go 內嵌靜態 HTML、CSS 與 JavaScript，使用同源 HTTP API。 |
-| [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復及 MCP 取證。 |
+| [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復、MCP 取證及選用的 Agent 呼叫關係查詢。 |
 | [adapters](../../adapters/README.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
 | [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的設定轉換、成果核對與狀態對應，通訊交由 Rudy。 |
@@ -75,7 +75,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 ### 架構探索
 
-唯讀頁面，將同一份有權讀取的目錄轉為呼叫圖。[graph.go](../../internal/site/graph.go) 轉換方向並聚合關係，[explore.js](../../web/explore.js) 管理目錄、清單與明細，[graph-model.js](../../web/graph-model.js) 在瀏覽器走訪，[graph-view.js](../../web/graph-view.js) 繪製 3D 圖。使用者展開單一操作時，[internals.py](../../adapters/internals.py) 先核對操作讀權與 `source_users`，再走訪同版 CodeGraph 的方法呼叫。資料流、契約與元件責任見[架構探索設計](architecture-explorer.md)，開發狀態見[任務表](../tracking/tasks.md)。
+唯讀頁面，將同一份有權讀取的目錄轉為呼叫圖。[graph.go](../../internal/site/graph.go) 轉換方向並聚合關係，[explore.js](../../web/explore.js) 管理目錄、清單與明細，[graph-model.js](../../web/graph-model.js) 在瀏覽器走訪，[graph-view.js](../../web/graph-view.js) 繪製 3D 圖。使用者展開單一操作時，[internals.py](../../adapters/internals.py) 先核對操作讀權與 `source_users`，再走訪同版 CodeGraph 的方法呼叫。選用的 Agent 查詢以綁定的讀者身分走訪同一份圖，規則由 [walk.go](../../internal/site/walk.go) 比照頁面。資料流、契約與元件責任見[架構探索設計](architecture-explorer.md)，開發狀態見[任務表](../tracking/tasks.md)。
 
 ### 保存與授權
 

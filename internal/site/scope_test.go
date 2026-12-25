@@ -79,6 +79,9 @@ func TestExampleConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := cfg.Projects[0]
+	if p.Explorer == nil || p.Readers[p.Explorer.User] == "" || !cfg.explorersIsolated() {
+		t.Fatal("the example explorer needs its own key and an existing reader")
+	}
 	for _, d := range p.Destinations {
 		v := ai.Provider{URL: d.URL, KeyEnv: d.KeyEnv, Mode: d.Mode, Project: d.Project, Alias: d.Alias, Model: "example"}
 		if _, err := p.authorize(v); err != nil {
