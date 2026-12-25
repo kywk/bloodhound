@@ -52,6 +52,9 @@ func New(ctx context.Context, cfg, demo, dir string, assets fs.FS) (*Server, err
 	api.HandleFunc("POST /mcp/{project}", s.mcp)
 	api.HandleFunc("GET /mcp/{project}", s.mcp)
 	api.HandleFunc("DELETE /mcp/{project}", s.mcp)
+	api.HandleFunc("POST /mcp/{project}/explore", s.explore)
+	api.HandleFunc("GET /mcp/{project}/explore", s.explore)
+	api.HandleFunc("DELETE /mcp/{project}/explore", s.explore)
 	if assets != nil {
 		api.Handle("GET /", http.FileServerFS(assets))
 	}

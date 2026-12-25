@@ -1,6 +1,6 @@
 # 設定案件判讀管道
 
-Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，三種管道的通訊由 [Rudy](../adr/0007-rudy-for-ai-channels.md) 處理。外部 Agent 的工作由 Bloodhound 透過 A2A 發起。Agent 如需另查證據，須另取得 MCP 讀權。送件失敗時保留原報告與所選管道。
+Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，三種管道的通訊由 [Rudy](../adr/0007-rudy-for-ai-channels.md) 處理。外部 Agent 的工作由 Bloodhound 透過 A2A 發起。Agent 如需另查證據，須另取得 MCP 讀權。不經案件、直接查詢呼叫關係的 Agent 使用[另一組憑證](site.md#agent-查詢呼叫關係)。送件失敗時保留原報告與所選管道。
 
 本頁適用於網站案件。前後端服務建置時的摘要與關鍵字提案由 [CI 自行呼叫模型](../examples/ci/README.md#ai-補充檢索資料)，使用獨立的設定與憑證。
 

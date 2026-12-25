@@ -4,22 +4,22 @@
 
 ## 目前狀態
 
-- 日期為 2026-12-25。第一批與第二批（BH-24 至 BH-31）已完成並合併到本機 `main`，未推送。結果見[驗收紀錄](../devlog/architecture-explorer.md)。
-- 只剩第三批 BH-32，為選配。使用者確認需要 Agent 查詢後才開工。
+- 日期為 2026-12-25。三批（BH-24 至 BH-32）皆已完成，結果見[驗收紀錄](../devlog/architecture-explorer.md)。
+- 沒有待開工的任務。後續為站點以真實資料試點，見[站點導入](../tasks.md#站點導入)。
 
 ## 已定案，不必再問
 
-1. 三批交付，第三批為選配，未經確認不得開工。
+1. 三批交付，第三批為選配，使用者已於 2026-12-25 確認開工。
 2. 內部方法只給 `source_users`，見 [ADR 0009](../../adr/0009-internal-call-visibility.md)。
 3. 獨立深色頁面、桌面 3D 圖加清單，900 px 以下只有清單，以原生 Canvas 實作且不加前端套件，見 [ADR 0008](../../adr/0008-architecture-explorer.md)。
 4. 瀏覽器在本機走訪，內部圖展開時才查。
 5. 測試沿用三個既有接縫，見[測試決策](../../requirements/architecture-explorer.md#測試決策)。
 
-## 開工順序
+## 後續修改的順序
 
 1. 讀 [AGENTS.md](../../../AGENTS.md)、規格、設計、任務分工。寫網站前載入可用的前端設計與現代網頁技能。
 2. 從 `main` 建立新分支與 `~/workspace/` 下的隔離工作樹，依 [README](../../../README.md#試跑合成案例) 設定快取變數。
-3. 依[設計](../../architecture/architecture-explorer.md#agent-查詢第三批選配)實作 BH-32。Go 走訪規則須與 `graph-model.js` 相同。
+3. 修改走訪規則時，`internal/site/walk.go` 與 `web/graph-model.js` 須一起改，並執行 `TestTraceMatchesPage`。沒有 Node.js 時該測試會略過。
 4. 先寫會失敗的接縫測試，再實作、驗收、更新任務表並提交。
 
 ## 容易出錯之處

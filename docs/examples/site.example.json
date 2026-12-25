@@ -14,6 +14,10 @@
         "fixtures/go-demo/catalog.json"
       ],
       "mcpKeyEnv": "BH_MCP_TOKEN",
+      "explorer": {
+        "keyEnv": "BH_EXPLORER_TOKEN",
+        "user": "analyst"
+      },
       "destinations": [
         {
           "mode": "llm",

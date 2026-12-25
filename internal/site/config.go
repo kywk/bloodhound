@@ -20,9 +20,16 @@ type Project struct {
 	Sources      []string          `json:"sources"`
 	Adapter      []string          `json:"adapter"`
 	MCPKeyEnv    string            `json:"mcpKeyEnv"`
+	Explorer     *Explorer         `json:"explorer,omitempty"`
 	Destinations []Destination     `json:"destinations"`
 	Settings     Settings          `json:"settings"`
 	Demo         bool              `json:"-"`
+}
+
+// Explorer lets an Agent query call relations as one existing reader.
+type Explorer struct {
+	KeyEnv string `json:"keyEnv"`
+	User   string `json:"user"`
 }
 type Destination struct {
 	Mode    string `json:"mode"`
@@ -62,10 +69,35 @@ func (s *Server) config() (config, error) {
 		}
 		seen[p.ID] = true
 	}
+	if !cfg.explorersIsolated() {
+		return cfg, errors.New("explorer needs its own key")
+	}
 	if len(seen) == 0 || os.Getenv(cfg.ProxyKeyEnv) == "" {
 		return cfg, errors.New("missing projects or proxy key")
 	}
 	return cfg, nil
+}
+
+// An unknown user is not a configuration error: removing a reader must close
+// that explorer without stopping the site.
+func (c config) explorersIsolated() bool {
+	used := map[string]bool{"": true, c.ProxyKeyEnv: true}
+	for _, p := range c.Projects {
+		used[p.MCPKeyEnv] = true
+		for _, d := range p.Destinations {
+			used[d.KeyEnv] = true
+		}
+	}
+	for _, p := range c.Projects {
+		if p.Explorer == nil {
+			continue
+		}
+		if used[p.Explorer.KeyEnv] {
+			return false
+		}
+		used[p.Explorer.KeyEnv] = true
+	}
+	return true
 }
 
 func bearer(r *http.Request, env string) bool {

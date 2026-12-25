@@ -2,7 +2,7 @@
 
 [架構總覽](overview.md) · [規格](../requirements/architecture-explorer.md) · [任務分工](../tracking/architecture-explorer.md) · [ADR 0008](../adr/0008-architecture-explorer.md) · [ADR 0009](../adr/0009-internal-call-visibility.md)
 
-跨服務圖與內部圖已實作，Agent 查詢為選配，尚未開工。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
+跨服務圖、內部圖與選配的 Agent 查詢皆已實作。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。
 
 ## 資料流
 
@@ -192,14 +192,20 @@ Go 以 stdin 送出下列請求，沿用既有命令、45 秒期限與錯誤遮�
 
 ## Agent 查詢（第三批，選配）
 
-專案新增選填的 `explorer`，內含 `keyEnv` 與 `user`。`user` 必須在 `readers`，金鑰環境變數不得與站點代理或案件 MCP 共用。端點為 `/mcp/{project}/explore`，每次呼叫以該使用者重新載入目錄。
+專案新增選填的 `explorer`，內含 `keyEnv` 與 `user`。金鑰環境變數不得與站點代理、案件 MCP、判讀目的地或其他專案的 `explorer` 共用，違反時站點設定無效。`user` 必須在 `readers`，否則端點回傳 401，但不影響網站。如此移除讀者時只會關閉該專案的 Agent 查詢。端點為 `/mcp/{project}/explore`，每次呼叫以該使用者重新載入目錄。
 
 | 工具 | 輸入 | 輸出 |
 |---|---|---|
-| `search_operations` | `query`、選填 `environment`、`at` | 最多 50 筆操作與總數 |
-| `trace_calls` | `operation`、`version`、`direction`、`depth` | 與畫面同規則的節點、關係、缺口與上限狀態 |
+| `search_operations` | `query`、選填 `environment`、`at` | 最多 50 筆操作、直接對端數、總數與缺口 |
+| `trace_calls` | `operation`、`version`、選填 `direction`、`depth`、`environment`、`at` | 與畫面同規則的節點、關係、缺口與上限狀態 |
 
-不提供內部方法。未設定 `explorer` 時端點回傳 401。既有案件取證端點與授權不變。
+- 搜尋規則與頁面相同，只比對操作識別碼、名稱、服務、模組與版本，不搜尋欄位。
+- `direction` 預設 `both`，`depth` 預設 3，範圍 1 至 8。超出範圍時回傳錯誤，不自動修正。
+- 兩個工具都回傳實際採用的 `environment` 與 `at`。將它們帶入 `trace_calls`，才能追查搜尋時看到的版本。
+- `links` 的 `caller`、`callee` 是該次回應 `nodes` 的索引。`nodes` 的 `level` 為負值時在呼叫端，正值時在被呼叫端。
+- 走訪在 Go 的 [walk.go](../../internal/site/walk.go) 與瀏覽器的 [graph-model.js](../../web/graph-model.js) 各有一份。測試以相同的合成圖逐一比對節點、關係、順序與上限狀態，兩者須一起修改。
+
+不提供內部方法、欄位與節錄，也不能指定候選版本。未設定 `explorer` 時端點回傳 401，示範模式亦同。既有案件取證端點與授權不變。
 
 ## 安全與失敗處理
 
