@@ -62,7 +62,7 @@ export function walk(model, start, direction, depth) {
   if (direction !== 'callees') sides.push({ sign: -1, seen: new Set([start]), edge: [start] });
   const peers = (op, sign) => (sign > 0 ? op.out.map(l => l.callee) : op.in.map(l => l.caller));
   let size = false;
-  for (let step = 1; step <= depth; step++) {
+  for (let step = 1; step <= depth && levels.size < model.operations.length; step++) {
     for (const side of sides) {
       const next = [];
       for (const op of side.edge) {
@@ -82,10 +82,41 @@ export function walk(model, start, direction, depth) {
       side.edge = next;
     }
   }
-  const more = sides.some(side => side.edge.some(op => peers(op, side.sign).some(peer => !levels.has(peer))));
+  const complete = levels.size === model.operations.length;
+  if (complete && model.links.length > LIMITS.links) {
+    return view(levels, nearestLinks(levels, depth), { size: true });
+  }
+  const more = !complete && sides.some(side => side.edge.some(op => peers(op, side.sign).some(peer => !levels.has(peer))));
   const links = [];
-  for (const op of levels.keys()) links.push(...op.out.filter(link => levels.has(link.callee)));
+  for (const op of levels.keys()) {
+    for (const link of op.out) {
+      if (!levels.has(link.callee)) continue;
+      if (links.length === LIMITS.links) {
+        return view(levels, nearestLinks(levels, depth), { depth: more && !size, size: true });
+      }
+      links.push(link);
+    }
+  }
   return view(levels, links, { depth: more && !size, size });
+}
+
+// Only overflowing walks change order. BFS visits callers by distance,
+// so replaying each band preserves ties without sorting every link.
+function nearestLinks(levels, depth) {
+  const links = [];
+  for (let band = 0; band <= depth; band++) {
+    for (const [op, level] of levels) {
+      const distance = Math.abs(level);
+      if (distance > band) break;
+      for (const link of op.out) {
+        const target = levels.get(link.callee);
+        if (target === undefined || Math.max(distance, Math.abs(target)) !== band) continue;
+        links.push(link);
+        if (links.length === LIMITS.links) return links;
+      }
+    }
+  }
+  return links;
 }
 
 // Turn one /api/graph/internals answer into items, and find the method around

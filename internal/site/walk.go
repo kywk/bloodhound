@@ -1,7 +1,6 @@
 package site
 
 import (
-	"cmp"
 	"slices"
 	"strings"
 )
@@ -92,7 +91,7 @@ func (m callModel) walk(start int, direction string, depth int) trace {
 		sides = append(sides, &walkSide{-1, map[int]bool{start: true}, []int{start}})
 	}
 	full := false
-	for step := 1; step <= depth; step++ {
+	for step := 1; step <= depth && len(order) < len(m.nodes); step++ {
 		for _, side := range sides {
 			var reached []int
 			for _, node := range side.edge {
@@ -117,6 +116,9 @@ func (m callModel) walk(start int, direction string, depth int) trace {
 	}
 	more := false
 	for _, side := range sides {
+		if len(order) == len(m.nodes) || more {
+			break
+		}
 		for _, node := range side.edge {
 			more = more || slices.ContainsFunc(m.next(node, side.sign), func(peer int) bool {
 				_, shown := levels[peer]
@@ -125,29 +127,65 @@ func (m callModel) walk(start int, direction string, depth int) trace {
 		}
 	}
 
-	t := trace{Nodes: make([]tracedNode, len(order)), Links: []graphLink{}, DepthLimited: more && !full}
+	t := trace{Nodes: make([]tracedNode, len(order)), DepthLimited: more && !full, SizeLimited: full}
 	place := make(map[int]int, len(order))
+	candidates := 0
 	for i, node := range order {
+		candidates += len(m.out[node])
 		place[node] = i
 		t.Nodes[i] = tracedNode{m.nodes[node], levels[node]}
 	}
-	for _, node := range order {
+	t.Links = make([]graphLink, 0, min(candidates, walkLinks))
+	// With every node visible the total is exact, even before collecting links.
+	if len(order) == len(m.nodes) && candidates > walkLinks {
+		t.SizeLimited = true
+		m.nearestLinks(&t, order, place, depth)
+		return t
+	}
+	for caller, node := range order {
 		for _, i := range m.out[node] {
 			l := m.links[i]
-			if callee, shown := place[l.Callee]; shown {
-				l.Caller, l.Callee = place[node], callee
+			callee, shown := place[l.Callee]
+			if !shown {
+				continue
+			}
+			if len(t.Links) == walkLinks {
+				t.SizeLimited = true
+				m.nearestLinks(&t, order, place, depth)
+				return t
+			}
+			l.Caller, l.Callee = caller, callee
+			t.Links = append(t.Links, l)
+		}
+	}
+	return t
+}
+
+// Only overflowing walks change order. BFS visits callers by distance,
+// so replaying each band preserves ties without sorting every link.
+func (m callModel) nearestLinks(t *trace, order []int, place map[int]int, depth int) {
+	t.Links = t.Links[:0]
+	distance := func(i int) int {
+		level := t.Nodes[i].Level
+		return max(level, -level)
+	}
+	for band := 0; band <= depth; band++ {
+		for caller, node := range order {
+			if distance(caller) > band {
+				break
+			}
+			for _, i := range m.out[node] {
+				l := m.links[i]
+				callee, shown := place[l.Callee]
+				if !shown || max(distance(caller), distance(callee)) != band {
+					continue
+				}
+				l.Caller, l.Callee = caller, callee
 				t.Links = append(t.Links, l)
+				if len(t.Links) == walkLinks {
+					return
+				}
 			}
 		}
 	}
-	if len(t.Links) > walkLinks {
-		rank := func(l graphLink) int {
-			a, b := t.Nodes[l.Caller].Level, t.Nodes[l.Callee].Level
-			return max(a, -a, b, -b)
-		}
-		slices.SortStableFunc(t.Links, func(a, b graphLink) int { return cmp.Compare(rank(a), rank(b)) })
-		t.Links, full = t.Links[:walkLinks], true
-	}
-	t.SizeLimited = full
-	return t
 }

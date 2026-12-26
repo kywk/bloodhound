@@ -448,3 +448,53 @@ console.log(JSON.stringify(Queries.map(q => {
 		t.Fatal("the cases no longer reach every limit", depth, size, cut)
 	}
 }
+
+// Exercise the walk independently of catalog decoding and graph construction.
+func BenchmarkDenseWalk(b *testing.B) {
+	nodes := make([]graphNode, walkNodes)
+	links := make([]graphLink, 0, len(nodes)*len(nodes))
+	for i := range nodes {
+		for j := range nodes {
+			links = append(links, graphLink{Caller: i, Callee: j})
+		}
+	}
+	model := newCallModel(nodes, links)
+	b.ReportAllocs()
+	for b.Loop() {
+		result := model.walk(0, "both", 3)
+		if !result.SizeLimited || len(result.Links) != walkLinks {
+			b.Fatal("missing link limit")
+		}
+	}
+}
+
+// At the exact limit retain encounter order. The first overflow promotes
+// nearer links (including a late self-loop) without reordering ties.
+func TestWalkOverflowOrder(t *testing.T) {
+	const size = 34
+	var links []graphLink
+	for i := 1; i < size; i++ {
+		links = append(links, graphLink{Caller: 0, Callee: i})
+	}
+	self := graphLink{Caller: 0, Callee: 0}
+	links = append(links, self)
+	for i := 1; len(links) <= walkLinks; i++ {
+		for j := 1; j < size && len(links) <= walkLinks; j++ {
+			links = append(links, graphLink{Caller: i, Callee: j})
+		}
+	}
+	for _, extra := range []int{0, 1} {
+		for _, n := range []int{walkLinks, walkLinks + 1} {
+			model := newCallModel(make([]graphNode, size+extra), links[:n])
+			got := model.walk(0, "callees", 1)
+			want := links[:walkLinks]
+			if n > walkLinks {
+				want = append([]graphLink{self}, links[:size-1]...)
+				want = append(want, links[size:walkLinks]...)
+			}
+			if got.SizeLimited != (n > walkLinks) || !reflect.DeepEqual(got.Links, want) {
+				t.Fatalf("wrong cutoff or tie order at %d links, %d isolated nodes", n, extra)
+			}
+		}
+	}
+}
