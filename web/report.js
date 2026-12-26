@@ -1,5 +1,5 @@
 import { $, request, button, date, directions, el, error, icon, kinds, modes, renderGaps, toast } from './ui.js';
-import { renderPaths } from './paths.js';
+import { renderPaths, verdicts } from './paths.js';
 import { sameResult } from './report-result.js';
 
 const aiStates = {
@@ -32,13 +32,23 @@ function snapshot(report) {
   $('snapshot').replaceChildren(detail);
 }
 
-function renderStats(stats) {
+function renderStats(stats, showVerdict) {
   const labels = {
     services: ['服務', 'server'], apis: ['API', 'code'], features: ['前端功能', 'screen'],
-    affected: ['有影響', 'affected'], unknown: ['待確認', 'unknown'], excluded: ['已排除', 'excluded']
+    affected: [verdicts.affected, 'affected'], unknown: [verdicts.unknown, 'unknown'],
+    excluded: [verdicts.excluded, 'excluded']
   };
-  $('stats').replaceChildren(...Object.entries(labels).map(([key, [label, image]]) =>
-    el('div', key, el('span', '', icon(image), label), el('strong', '', stats[key] ?? 0))));
+  $('stats').replaceChildren(...Object.entries(labels).map(([key, [label, image]]) => {
+    const title = el('span', '', icon(image), label);
+    const total = stats[key] ?? 0;
+    const count = el('strong', '', total);
+    if (!Object.hasOwn(verdicts, key) || !total) return el('div', key, title, count);
+    const action = button(key, title, () => showVerdict(key));
+    action.append(count);
+    action.setAttribute('aria-label', '查看' + label + '的 ' + total + ' 條路徑');
+    action.setAttribute('aria-controls', 'path-browser');
+    return action;
+  }));
 }
 
 function sourceLocation(source) {
@@ -191,10 +201,10 @@ function displayReport(data, epoch, etag) {
   $('copy').hidden = $('report').hidden = false;
   $('state').textContent = '分析完成';
   snapshot(data);
-  renderStats(data.stats);
   renderGaps($('gaps'), data.gaps);
   renderAI(data);
-  renderPaths(data, sourceButton);
+  const showVerdict = renderPaths(data, sourceButton);
+  renderStats(data.stats, showVerdict);
   schedulePoll(epoch);
 }
 

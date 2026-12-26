@@ -1,6 +1,6 @@
 import { $, button, el, icon, kinds, pagedList } from './ui.js';
 
-const statuses = { affected: '有影響', unknown: '待確認', excluded: '已排除' };
+export const verdicts = { affected: '有影響', unknown: '待確認', excluded: '已排除' };
 
 function hopRow(hop, index, sourceButton) {
   return el('li', 'hop', el('span', 'hop-number', index + 1),
@@ -12,7 +12,7 @@ function hopRow(hop, index, sourceButton) {
 }
 
 function pathSummary(path, changes) {
-  const status = Object.hasOwn(statuses, path.status) ? path.status : 'unknown';
+  const status = Object.hasOwn(verdicts, path.status) ? path.status : 'unknown';
   const hops = path.hops;
   const refs = path.changes.map(i => {
     const change = changes[i];
@@ -31,7 +31,7 @@ function pathSummary(path, changes) {
   }
   const count = combined ? refs.length + ' 條來源' : hops.length + ' 跳';
   return el('summary', '',
-    el('span', 'path-top', el('span', 'status ' + status, icon(status), statuses[status]),
+    el('span', 'path-top', el('span', 'status ' + status, icon(status), verdicts[status]),
       route, el('span', 'hint', count)),
     el('span', 'change-refs', ...refs, end && el('span', 'endpoint', combined ? '' : end.use + ' · ', end.operation)),
     path.risk ? el('span', 'risk', icon('warn'), path.risk) : null,
@@ -93,7 +93,7 @@ function groupPaths(paths, term) {
   const found = term ? paths.filter(path => matches(path, term)) : paths;
   const groups = { all: found, affected: [], unknown: [], excluded: [], risk: [], combined: [] };
   for (const path of found) {
-    const key = Object.hasOwn(statuses, path.status) ? path.status : 'unknown';
+    const key = Object.hasOwn(verdicts, path.status) ? path.status : 'unknown';
     groups[key].push(path);
     if (path.risk) groups.risk.push(path);
     if (path.changes.length > 1) groups.combined.push(path);
@@ -106,7 +106,7 @@ function pathFilters(all, select) {
   filters.id = 'filters';
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', '篩選判定結果');
-  const labels = { all: '全部', ...statuses };
+  const labels = { all: '全部', ...verdicts };
   if (all.risk.length) labels.risk = '有風險';
   if (all.combined.length) labels.combined = '多欄位';
   const buttons = Object.entries(labels).map(([key, label]) => {
@@ -144,14 +144,32 @@ export function renderPaths(report, sourceButton) {
     active = key;
     refresh();
   });
+  const reset = button('link', '清除篩選', () => {
+    search.value = '';
+    active = 'all';
+    refresh();
+    search.focus();
+  });
+  filters.append(reset);
   const result = el('span', 'hint');
   result.setAttribute('role', 'status');
   const header = el('div', 'path-tools',
     el('div', 'row path-title', el('h2', '', '影響路徑', result), expand),
     el('label', 'path-search', icon('search'), search), filters, nav);
   $('path-browser').replaceChildren(header, list);
+  let lastTerm = '';
+  let groups = all;
   search.oninput = refresh;
   refresh();
+
+  // Summary counts cover the entire report, independent of the current search.
+  return key => {
+    search.value = '';
+    active = key;
+    refresh();
+    header.scrollIntoView({ block: 'start' });
+    buttons.find(item => item.key === key).b.focus({ preventScroll: true });
+  };
 
   function updateExpand() {
     expand.hidden = !list.querySelector('details');
@@ -162,19 +180,17 @@ export function renderPaths(report, sourceButton) {
 
   function refresh() {
     const term = search.value.trim().toLowerCase();
-    const groups = term ? groupPaths(paths, term) : all;
+    if (term !== lastTerm) {
+      groups = term ? groupPaths(paths, term) : all;
+      lastTerm = term;
+    }
+    reset.hidden = active === 'all' && !search.value;
     for (const { key, b } of buttons) {
       b.setAttribute('aria-pressed', key === active);
       b.lastElementChild.textContent = groups[key].length;
     }
     result.textContent = groups[active].length + ' 條';
     const empty = el('div', 'panel empty', paths.length ? '沒有符合條件的路徑。' : '此案沒有可列出的路徑。');
-    if (paths.length) empty.append(button('link', '清除篩選', () => {
-      active = 'all';
-      search.value = '';
-      refresh();
-      search.focus();
-    }));
     pagedList(list, nav, groups[active],
       path => pathCard(path, report.request.changes, expanded, sourceButton, updateExpand),
       { empty, onPage: showPage });

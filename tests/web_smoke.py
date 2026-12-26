@@ -12,7 +12,7 @@ def check_report(page, width):
     page.click("#run")
     page.wait_for_selector("#report .path")
     assert "重複課稅" in page.inner_text("#paths")
-    print(width, page.inner_text("#stats").splitlines())
+    expect(page.locator("#stats strong")).to_have_text(["2", "2", "2", "4", "2", "1"])
     if os.getenv("BH_SCREENSHOTS"):
         page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"report-{width}.png")
     assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
@@ -25,8 +25,14 @@ def check_report(page, width):
     page.get_by_role("button", name="清除篩選").click()
     page.fill("#path-query", "結帳確認")
     assert page.locator(".path").count() == 1
-    page.fill("#path-query", "")
-    assert page.locator(".path").count() == 7
+    page.locator("#stats .unknown").press("Enter")
+    expect(page.locator("#path-query")).to_have_value("")
+    expect(page.locator(".filter[aria-pressed=true]")).to_be_focused()
+    expect(page.locator(".path .status")).to_have_text(["待確認", "待確認"])
+    page.get_by_role("button", name="清除篩選").click()
+    expect(page.locator("#path-query")).to_be_focused()
+    expect(page.locator(".path")).to_have_count(7)
+    expect(page.locator(".path[open]")).to_contain_text("重複課稅")
     page.click("#expand")
     with page.expect_response("**/api/reports/*") as checked:
         page.locator(".source-link").first.click()

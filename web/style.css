@@ -242,8 +242,11 @@ aside { min-height: 0; min-width: 0; border-right: 1px solid #dbe2ec; background
 .snapshot-info { padding: 12px 18px; font-size: 13px; line-height: 1.85; color: var(--sub) }
 .snapshot-info ol { margin-top: 8px; list-style: none; padding: 0 }
 #stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding-block: 20px }
-#stats > div { display: grid; justify-items: center; gap: 6px; color: var(--tone, var(--ink)) }
-#stats > div + div { border-left: 1px solid var(--line) }
+#stats > * { display: grid; justify-items: center; gap: 6px; color: var(--tone, var(--ink)) }
+#stats > * + * { border-left: 1px solid var(--line) }
+#stats button { outline-offset: -3px }
+#stats button:is(:hover, :focus-visible) { background: var(--wash) }
+#stats button strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px }
 #stats span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tone, var(--sub)) }
 #stats strong { font-size: 28px; letter-spacing: -.025em; line-height: 1.25; font-variant-numeric: tabular-nums }
 #ai { margin-top: 16px; padding: 18px 21px; line-height: 1.75; background: linear-gradient(115deg, var(--tint), white 65%); border-color: #d7def7 }
@@ -282,7 +285,7 @@ aside { min-height: 0; min-width: 0; border-right: 1px solid #dbe2ec; background
 }
 #expand { flex: none }
 .endpoint { color: var(--sub); font-size: 13px; font-weight: 500 }
-.empty .link { margin-left: 8px }
+.filters .link { margin-left: auto; min-height: 36px }
 .filters { display: flex; flex-wrap: wrap; border-bottom: 1px solid #d8dfeb; gap: clamp(8px, 1.6vw, 22px); margin: 0; row-gap: 0 }
 .filter { font-size: 13px; color: var(--sub); padding: 9px 3px; margin-bottom: -1px; border-bottom: 2px solid transparent; white-space: nowrap }
 .filter .icon { width: 15px; height: 15px }
@@ -292,10 +295,10 @@ aside { min-height: 0; min-width: 0; border-right: 1px solid #dbe2ec; background
 .filter[aria-pressed="true"], .filter:hover { color: var(--blue); border-color: var(--blue) }
 .filter[aria-pressed="true"] span { background: var(--tint) }
 .path { margin-top: 12px; overflow-wrap: anywhere }
-.path[open] { border-color: #b8c9ee }
+.path[open] { border-color: var(--color-brand-primary) }
 .path summary { position: relative; display: grid; gap: 8px; padding: 17px 42px 17px 19px; border-radius: 13px }
 .path summary::before { position: absolute; right: 17px; top: 26px; color: var(--muted); width: 7px; height: 7px }
-.path summary:hover { background: #f9fbff }
+.path summary:hover { background: var(--tint) }
 .path-top, .route, .risk, .hop-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
 .path-top > .hint { margin-left: auto }
 .status { color: var(--tone); background: var(--wash); padding: 4px 9px }
@@ -380,7 +383,7 @@ body:has(dialog[open]) { overflow: hidden }
 @media (max-width: 1110px) {
   .content { padding-inline: 22px }
   #stats { grid-template-columns: repeat(3, 1fr); gap: 18px 0 }
-  #stats > div:nth-child(4) { border-left: none }
+  #stats > *:nth-child(4) { border-left: none }
   .legend { grid-template-columns: 1fr; padding: 6px 18px }
   .legend > div { display: grid; grid-template-columns: 32px 56px 1fr; align-items: center; gap: 8px; padding: 14px 0 }
   .legend > div + div { border-left: none; border-top: 1px solid var(--line) }
