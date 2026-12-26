@@ -506,9 +506,7 @@ func gatedModel(t *testing.T, m mocks, after bool) (obj, *gate) {
 		t.Fatal(err)
 	}
 	g := &gate{arrived: make(chan struct{}, 16), release: make(chan struct{})}
-	proxy := httputil.NewSingleHostReverseProxy(target)
-	director := proxy.Director
-	proxy.Director = func(r *http.Request) { director(r); r.Host = target.Host }
+	proxy := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(target) }}
 	if after {
 		proxy.ModifyResponse = func(res *http.Response) error { g.hold(res.Request.Context()); return nil }
 	}

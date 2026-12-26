@@ -1,6 +1,6 @@
 # RU-21 獨立驗收
 
-黑箱案例在 `internal/site/rudy_*_test.go`（`package site_test`），只使用 `site.New` 與 HTTP 入口，三管道由 Rudy 的 `rudytest` 提供。預期值取自 Rudy `docs/tracking/p6.md` 的 RU-21 切換約定、PM 裁定與驗收矩陣。只用合成資料。
+黑箱案例在 `internal/site/rudy_*_test.go`（`package site_test`），只使用 `site.New` 與 HTTP 入口，三管道由 Rudy 的 `rudytest` 提供。預期值取自 Rudy `docs/tracking/p6.md` 的 RU-21 切換約定、PM 裁定與驗收矩陣。只用合成資料。`check.sh` 另核對通訊只經 Rudy，且以正式版號引用。
 
 ```sh
 # 隔離快取依根目錄 README 設定，Rudy 由公開 Go 代理下載。

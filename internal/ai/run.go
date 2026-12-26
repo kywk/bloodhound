@@ -70,12 +70,8 @@ func Run(ctx context.Context, p Provider, messageID string, packet json.RawMessa
 	result, err := runner.Runner{}.Run(ctx, source, req, rudy.RunOptions{
 		OnTask: func(_ context.Context, record rudy.TaskRecord) error { return save(record) },
 	})
-	switch {
-	case source.Kind == rudy.SourceCorgi && result.TaskID == "" && errors.Is(err, rudy.UnknownOutcome) && ctx.Err() == nil:
+	if source.Kind == rudy.SourceCorgi && result.TaskID == "" && errors.Is(err, rudy.UnknownOutcome) && ctx.Err() == nil {
 		return lookup(ctx, source, *result.Task, save)
-	case source.Kind == rudy.SourceAgent && err == nil && result.Status == rudy.StatusCompleted && result.TaskID != "" && result.RawOutput == nil:
-		// The reply to a submission may omit artifacts. Read the full task.
-		return judge(wait(ctx, source, *result.Task))
 	}
 	return judge(result, err)
 }

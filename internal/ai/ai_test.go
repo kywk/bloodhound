@@ -200,9 +200,10 @@ func TestAgent(t *testing.T) {
 }
 
 // An agent without a card fails the connection test but still accepts work. A
-// reply without artifacts is completed by reading the task.
+// reply without artifacts is completed by reading the task once.
 func TestAgentWithoutCard(t *testing.T) {
 	var sent, polled atomic.Int32
+	var empty atomic.Bool
 	saved := new(store)
 	base := handler(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
@@ -212,6 +213,10 @@ func TestAgentWithoutCard(t *testing.T) {
 		case "GET /review/tasks/t1":
 			if polled.Add(1); len(saved.ids) != 1 {
 				t.Error("polled before saving")
+			}
+			if empty.Load() {
+				io.WriteString(w, `{"id":"t1","status":{"state":"TASK_STATE_COMPLETED"}}`)
+				return
 			}
 			io.WriteString(w, `{"id":"t1","status":{"state":"TASK_STATE_COMPLETED"},"artifacts":[{"parts":[{"data":`+answerJSON+`}]}]}`)
 		case "GET /.well-known/agent-card.json":
@@ -229,6 +234,12 @@ func TestAgentWithoutCard(t *testing.T) {
 	got, err := run(t, p, "", saved)
 	if err != nil || string(got) != answerJSON || sent.Load() != 1 || polled.Load() != 1 {
 		t.Fatal(string(got), err)
+	}
+	// A task that never has a result is neither resubmitted nor polled again.
+	empty.Store(true)
+	*saved = store{}
+	if got, err := run(t, p, "", saved); !errors.Is(err, errResult) || got != nil || sent.Load() != 2 || polled.Load() != 2 {
+		t.Fatal(string(got), err, sent.Load(), polled.Load())
 	}
 }
 

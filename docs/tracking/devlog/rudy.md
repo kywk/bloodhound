@@ -50,6 +50,13 @@ Rudy 由候選版 `v0.0.0-20261224060041-50e04434f154` 改為正式版 `v0.2.0`�
 | 未設定 `MaxResponseBytes` 時，一般回應上限 32 MiB、事件串流 256 MiB | 無。三管道已明確設為 2 MiB。 |
 | 移除 `RunOptions.RemoteDeadline` 與 `corgi.Reason*` | 無，未使用。 |
 | `Runtime.Transport` 改為 `*http.Transport` | 無，未設定。 |
-| 外部 Agent 回報完成但未附成果時，`Run` 查件一次，不重送 | 由 Rudy 處理，未另增站點案例。 |
+| 外部 Agent 回報完成但未附成果時，`Run` 查件一次，不重送 | 取代 `internal/ai` 的相同處理，見[收尾](#收尾)。 |
 
 產品程式與測試案例未修改。`tests/rudy/check.sh` 的版號檢查改為同時接受候選版與 `v0.1.0` 以上的 `v0.x` 正式版。`bash tests/rudy/check.sh` 與 `sh ci/check.sh` 均通過，包含架構探索的站點測試。上述尚未驗證的項目仍待處理。
+
+## 收尾
+
+2026-12-26 移除已由 Rudy v0.2.0 取代的程式與檢查。
+
+- `internal/ai` 原有的補查分支與 Rudy 重複，Agent 始終沒有成果時會多查一次。移除後由 [TestAgentWithoutCard](../../../internal/ai/ai_test.go) 核對只送件一次、補查一次，且沒有成果時不採用。
+- `tests/rudy/check.sh` 只接受正式版號，不再列出已淘汰的候選版與已刪除的檔案。
