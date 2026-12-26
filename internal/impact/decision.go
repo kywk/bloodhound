@@ -10,6 +10,18 @@ var uses = map[string]string{
 
 type decision struct{ status, reason, risk string }
 
+// Missing evidence or an uncertain ancestor overrides even an explicit rule.
+func (s branch) decide(ch Change, e Edge, evidenceID string) decision {
+	if evidenceID == "" || s.uncertain {
+		return decision{"unknown", "缺少完整來源或上游映射仍待確認", ""}
+	}
+	verdict := evaluate(ch, e, s.direction)
+	if e.Risk != "" && verdict.status == "affected" && ch.Kind == "semantic_change" {
+		verdict.risk = e.Risk
+	}
+	return verdict
+}
+
 func evaluate(c Change, e Edge, direction string) decision {
 	pending := decision{"unknown", "缺少足以核對本次變更的解析、使用或傳遞證據", ""}
 	if c.Kind == "retire" {

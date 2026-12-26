@@ -225,59 +225,71 @@ func applicable(edges []*Edge, change Change) []*Edge {
 	return edges
 }
 
-func (t *traversal) follow(s branch, o Operation, e Edge) {
-	ch := t.changes[s.change]
-	id := t.reference(o, e)
-	target := e.Target
-	if target == "" || target == "*" {
-		target = s.field
-	} else if e.Field != "*" && s.field != e.Field {
-		target += strings.TrimPrefix(s.field, e.Field)
+// A mapping for a parent object also renames its nested fields.
+func (s branch) targetField(e Edge) string {
+	if e.Target == "" || e.Target == "*" {
+		return s.field
 	}
-	label := uses[e.Use]
+	if e.Field == "*" {
+		return e.Target
+	}
+	return e.Target + strings.TrimPrefix(s.field, e.Field)
+}
+
+func (s branch) consumerHop(o Operation, e Edge, id string, ch Change) Hop {
+	target, label := s.targetField(e), uses[e.Use]
 	if label == "" {
 		label = "用途待查"
 	}
 	if ch.Kind == "retire" {
-		label = "呼叫已下架操作"
-		target = ""
+		target, label = "", "呼叫已下架操作"
 	}
-	hops := make([]Hop, len(s.hops)+1)
-	copy(hops, s.hops)
-	hops[len(s.hops)] = hop(o, target, label, id)
-	verdict := evaluate(ch, e, s.direction)
-	if id == "" || s.uncertain {
-		verdict = decision{"unknown", "缺少完整來源或上游映射仍待確認", ""}
-	} else if e.Risk != "" && verdict.status == "affected" && ch.Kind == "semantic_change" {
-		verdict.risk = e.Risk
+	return hop(o, target, label, id)
+}
+
+func (t *traversal) recordUse(k groupKey, change int, hops []Hop) {
+	g := t.index[k]
+	if g == nil {
+		g = &group{key: k, uses: map[int][]Hop{}}
+		t.index[k] = g
+		t.groups = append(t.groups, g)
 	}
-	t.add(Path{Status: verdict.status, Reason: verdict.reason, Risk: verdict.risk, Changes: []int{s.change}, Hops: hops})
-	if e.Group != "" && verdict.status != "excluded" && id != "" {
-		k := groupKey{o.ID, o.Version, e.Group}
-		g := t.index[k]
-		if g == nil {
-			g = &group{key: k, uses: map[int][]Hop{}}
-			t.index[k] = g
-			t.groups = append(t.groups, g)
-		}
-		g.uses[s.change] = hops
+	g.uses[change] = hops
+}
+
+func nextDirection(e Edge) string {
+	if e.Target == "" && e.Field != "*" {
+		return ""
 	}
-	if ch.Kind == "retire" || o.Protocol == "ui" || verdict.status == "excluded" {
-		return
-	}
-	next := "output"
 	switch e.Use {
 	case "request":
-		next = "input"
+		return "input"
 	case "forward", "derive":
+		return "output"
 	default:
+		return ""
+	}
+}
+
+func (t *traversal) follow(s branch, o Operation, e Edge) {
+	ch := t.changes[s.change]
+	id := t.reference(o, e)
+	consumer := s.consumerHop(o, e, id, ch)
+	// Sibling paths must not share writable space for the next hop.
+	hops := make([]Hop, len(s.hops)+1)
+	copy(hops, s.hops)
+	hops[len(s.hops)] = consumer
+	verdict := s.decide(ch, e, id)
+	t.add(Path{Status: verdict.status, Reason: verdict.reason, Risk: verdict.risk, Changes: []int{s.change}, Hops: hops})
+	if e.Group != "" && verdict.status != "excluded" && id != "" {
+		t.recordUse(groupKey{o.ID, o.Version, e.Group}, s.change, hops)
+	}
+	next := nextDirection(e)
+	if next == "" || ch.Kind == "retire" || o.Protocol == "ui" || verdict.status == "excluded" {
 		return
 	}
-	if e.Target == "" && e.Field != "*" {
-		return
-	}
-	t.walk(branch{key: key{o.ID, o.Version, next, target}, change: s.change, hops: hops, ancestors: s.ancestors,
-		uncertain: s.uncertain || id == "" || verdict.status == "unknown"})
+	t.walk(branch{key: key{o.ID, o.Version, next, consumer.Field}, change: s.change, hops: hops, ancestors: s.ancestors,
+		uncertain: verdict.status == "unknown"})
 }
 
 func (t *traversal) combine() {

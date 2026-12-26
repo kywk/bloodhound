@@ -134,3 +134,40 @@ func TestEdgeBudgetIncludesLastPermittedEdge(t *testing.T) {
 		t.Fatalf("over limit: %+v", result)
 	}
 }
+
+func TestNestedRenameAndSharedUseOrder(t *testing.T) {
+	root := operation("catalog")
+	root.Fields = []Field{{"output", "location.city", "string"}, {"output", "location.zip", "string"}}
+	cat := Catalog{Operations: []Operation{root, operation("mapper"), operation("search"), operation("check")},
+		Edges: []Edge{
+			edge("catalog", "mapper", "location", "address", "forward", 1),
+			edge("mapper", "search", "address.city", "town", "request", 2),
+			edge("mapper", "search", "address.zip", "postal", "request", 3),
+			edge("search", "check", "town", "", "validate", 4),
+			edge("search", "check", "postal", "", "validate", 5),
+		}}
+	for i := 3; i < 5; i++ {
+		cat.Edges[i].Direction = "input"
+		cat.Edges[i].Group = "address check"
+	}
+	cat.Edges[4].Risk = "核對郵遞區號"
+	r, err := Analyze(cat, Request{Operation: "catalog", Version: "v1", Changes: []Change{
+		{Kind: "semantic_change", Direction: "output", Field: "location.zip", Before: "a", After: "b"},
+		{Kind: "remove", Direction: "output", Field: "location.city"},
+	}})
+	if err != nil || len(r.Paths) != 7 || len(r.Evidence) != 5 {
+		t.Fatal(err, r)
+	}
+	combined := r.Paths[6]
+	if combined.Status != "unknown" || len(combined.Changes) != 2 || combined.Changes[0] != 0 || combined.Changes[1] != 1 ||
+		r.Paths[2].Risk != "核對郵遞區號" || r.Stats.Affected != 6 {
+		t.Fatal(r.Paths)
+	}
+	var got []string
+	for _, h := range combined.Hops {
+		got = append(got, h.Field+":"+h.EvidenceID)
+	}
+	if strings.Join(got, ",") != "location.zip:,address.zip:e1,postal:e2,postal:e3,location.city:,address.city:e1,town:e4,town:e5" {
+		t.Fatal(got)
+	}
+}
