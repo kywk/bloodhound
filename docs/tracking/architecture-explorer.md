@@ -2,37 +2,7 @@
 
 [規格](../requirements/architecture-explorer.md) · [設計](../architecture/architecture-explorer.md) · [任務表](tasks.md) · [交接](handoff/architecture-explorer.md)
 
-## 批次與相依
-
-```mermaid
-flowchart LR
-    subgraph B1["第一批：API 列表與跨服務圖"]
-        T24["BH-24 圖資料 API"]
-        T25["BH-25 列表與清單"]
-        T26["BH-26 3D 圖"]
-        T27["BH-27 第一批驗收"]
-        T24 --> T27
-        T25 --> T26 --> T27
-    end
-    subgraph B2["第二批：服務內部圖"]
-        T28["BH-28 轉接器內部圖"]
-        T29["BH-29 Go 端點與示範資料"]
-        T30["BH-30 內部展開"]
-        T31["BH-31 第二批驗收"]
-        T28 --> T31
-        T29 --> T30 --> T31
-    end
-    subgraph B3["第三批：選配"]
-        T32["BH-32 Agent 查詢"]
-    end
-    T27 --> T28
-    T27 --> T29
-    T27 --> T32
-```
-
-每批都可單獨交付。第二批未完成時，畫面不得出現無法使用的展開按鈕。第三批須由使用者另行確認後開工。
-
-BH-24 與 BH-25 可依固定契約平行進行。BH-25 先以攔截的合成回應開發，BH-24 完成後改接真實端點。BH-28 與 BH-29 同理。同一檔案同時只由一項任務修改。
+以下為 BH-24 至 BH-32 的交付紀錄。三批均已完成，Agent 查詢由站點選配。
 
 ## 第一批
 
@@ -74,8 +44,6 @@ BH-24 與 BH-25 可依固定契約平行進行。BH-25 先以攔截的合成回�
 - **工作**　新增 `GET /api/graph/internals`，核對轉接器回應的狀態、索引範圍與數量上限，不合格時回傳 `unavailable`。示範資料至少涵蓋 `orders` 與 `billing`，檔案與行號能銜接示範目錄的呼叫位置。
 - **驗收**　三種狀態、參數錯誤、錯誤遮蔽，以及示範模式不需 Python 的測試。
 
-BH-28 與 BH-29 都會改 `ci/release.py`，由後完成者合併。
-
 ### BH-30 內部展開
 
 - **範圍**　`web/explore.*`、`web/graph-model.js`、`web/graph-view.js`。
@@ -95,10 +63,3 @@ BH-28 與 BH-29 都會改 `ci/release.py`，由後完成者合併。
 - **範圍**　`internal/site/config.go`、`internal/site/mcp.go`、走訪函式與測試、站點範本與管道指南。
 - **工作**　依[設計](../architecture/architecture-explorer.md#agent-查詢第三批選配)提供兩個唯讀工具。Go 走訪規則須與 `graph-model.js` 相同，以共用的合成案例核對。
 - **驗收**　憑證隔離、綁定使用者撤權、上限與方向測試通過。既有案件 MCP 測試不變。
-
-## 完成條件
-
-1. 任務列出的案例有自動測試，並記錄實際命令與結果。未執行的驗收明確標示。
-2. 規格、設計、指南與程式一致，任務表狀態已更新。
-3. 公開檔案只含合成資料，測試產物位於 `~/workspace/`。
-4. 每項任務至少一個獨立 commit，提交前依個人規範載入 `smart-commit`。推送與建立 PR 須由使用者要求。

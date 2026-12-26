@@ -6,7 +6,8 @@
 
 | 變更 | 重播 |
 |---|---|
-| 網站 | 啟動 `-demo`，另執行 `python3 -B tests/web_smoke.py 8765`。 |
+| 網站 | 啟動 `-demo`，執行 `python3 -B tests/web_smoke.py 8765`。大量資料與繪圖另跑 `python3 -B tests/web_scale.py 8765 --verify`。 |
+| 走訪與輪詢 | 走訪比對 `go test ./internal/site -run 'TestTraceMatchesPage|TestWalkOverflowOrder'`、`node tests/graph_walk.mjs`。輪詢比對 `node tests/report_result.mjs`。 |
 | 前後端腳本 | 依[準備建置環境](../docs/examples/ci/README.md#準備建置環境)指定 `RAGGLE_CHECKOUT`，執行 `python3 -B tests/ci_reference.py -v`。 |
 | 匯入與發布 | 在空白一次性資料庫設定 `BH_TEST_ADMIN_DSN`，執行 `python3 -B tests/ci_postgres.py -v`。 |
 | 查詢及撤權 | 依[轉接器驗收](../adapters/README.md#合成測試)另備空白資料庫，執行 `go build -o .local/bloodhound .` 和 `BH_TEST_SERVER="$PWD/.local/bloodhound" python3 -B adapters/postgres_smoke.py -v`。 |

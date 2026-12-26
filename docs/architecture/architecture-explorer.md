@@ -55,17 +55,11 @@ sequenceDiagram
 
 ## 元件責任
 
-| 元件 | 新增責任 | 維持不變 |
-|---|---|---|
-| `internal/site` | 兩個唯讀端點，將目錄轉為呼叫圖。新增 `graph.go`。 | 報告、判讀與 MCP 取證 |
-| `internal/impact` | `Edge` 增加選填的 `relation`，不參與判定。 | 走訪、判定、報告格式 |
-| `adapters/knowledge.py` | 標記關聯種類，新增 `internals` 查詢分派。 | 目錄查詢的既有欄位與授權 |
-| `adapters/internals.py` | 內部圖走訪。新增檔案，並加入程式包清單。 | 無 |
-| `web/explore.html` 等 | 列表、圖、清單、明細。 | 工作台只增加導覽與帶入操作 |
+Go 將目錄投影為跨服務圖。轉接器提供關聯標記與授權後的內部圖。瀏覽器負責走訪與顯示。`relation` 僅用於探索，不得進入分析結果，以免原報告重驗失敗。
 
 ## 跨服務圖契約
 
-`GET /api/graph` 接受 `environment`、`at`、`versions`，格式與錯誤處理同 `GET /api/catalog`。不接受 `query`，搜尋由瀏覽器處理。
+`GET /api/graph` 接受 `environment`、`at`、`versions`，格式與錯誤處理同 `GET /api/catalog`。搜尋由瀏覽器處理，`query` 不篩選回應。下例只保留兩個節點並重編索引。
 
 ```json
 {
@@ -73,14 +67,16 @@ sequenceDiagram
   "environment": "demo", "environments": ["demo"],
   "at": "2026-12-25T00:00:00Z",
   "nodes": [
-    {"id": "orders:GET /orders/{id}", "service": "orders", "protocol": "http",
-     "name": "GET /orders/{id}", "version": "2.1.0"},
     {"id": "sap:SD:Z_DEMO_ORDER", "service": "ERP-demo", "protocol": "sap",
-     "module": "SD", "name": "Z_DEMO_ORDER", "version": "2026.12"}
+     "module": "SD", "name": "Z_DEMO_ORDER", "version": "2026.12"},
+    {"id": "orders:GET /orders/{id}", "service": "orders", "protocol": "http",
+     "name": "GET /orders/{id}", "version": "2.1.0"}
   ],
   "links": [
-    {"caller": 0, "callee": 1, "basis": "call", "siteCount": 6,
-     "sites": [{"file": "OrderClient.java", "line": 2}]}
+    {"caller": 1, "callee": 0, "basis": "call", "siteCount": 6,
+     "sites": [{"file": "OrderClient.java", "line": 2}, {"file": "OrderClient.java", "line": 3},
+               {"file": "OrderClient.java", "line": 4}, {"file": "OrderClient.java", "line": 5},
+               {"file": "OrderClient.java", "line": 6}, {"file": "OrderClient.java", "line": 7}]}
   ],
   "gaps": []
 }
@@ -104,21 +100,21 @@ sequenceDiagram
 
 1. 以 `To`＋`Version` 為呼叫端、`From`＋`Upstream` 為被呼叫端。`Upstream` 空白時，連到所有選取的提供端版本。
 2. 排除 `supply` 後，依呼叫端與被呼叫端聚合。
-3. 組內有一筆 `call` 且具備 `file` 與 `line` 或 `symbol` 時，`basis` 為 `call`。其他情況為 `inferred`。
+3. 組內有一筆 `call` 且有 `file` 及正行號或符號時，`basis` 為 `call`。其他情況為 `inferred`。
 4. 被呼叫端不在選取範圍時不建立虛構節點，加入一則缺口「部分呼叫的提供端不在目前範圍內」。
 
 `knowledge.read` 目前會移除與具體用途同位置的通用邊。若被移除的是 `call`，須把 `call` 標記轉給同位置保留的邊，否則直接呼叫會被降為推論。不得因此多保留一條邊，以免改變既有影響分析。
 
 ## 內部圖契約
 
-`GET /api/graph/internals` 接受 `service`、`operation`、`version`、`protocol`，四項皆必填。`protocol` 為 `http` 或 `ui`。參數錯誤回傳 400，其餘以 200 和 `state` 表示。
+`GET /api/graph/internals` 接受 `service`、`operation`、`version`、`protocol`，四項皆必填。`protocol` 為 `http` 或 `ui`。通過身分驗證後，參數錯誤回傳 400，其餘以 200 和 `state` 表示。下例節錄訂單入口及第一條呼叫，完整示範見[內部圖](../../fixtures/go-demo/internals.json)。
 
 ```json
 {
   "state": "available", "entry": 0, "truncated": false,
   "nodes": [
     {"name": "demo::OrderController::get", "kind": "method", "file": "OrderController.java", "line": 7, "endLine": 9},
-    {"name": "demo::OrderClient::fetch", "kind": "method", "file": "OrderClient.java", "line": 1, "endLine": 8}
+    {"name": "demo::OrderService::load", "kind": "method", "file": "OrderService.java", "line": 4, "endLine": 4}
   ],
   "links": [{"caller": 0, "callee": 1, "basis": "call", "lines": [8]}],
   "gaps": []
@@ -172,8 +168,8 @@ Go 以 stdin 送出下列請求，沿用既有命令、45 秒期限與錯誤遮�
 
 - 未指定起點時顯示服務總覽。節點為服務，線為彙總的跨服務關係。服務內的操作互呼叫只在明細計數。
 - 點服務後顯示該服務的操作與直接對端。點操作後以它為起點。
-- 正向走被呼叫端，反向走呼叫端。雙向是兩次走訪的聯集，不在途中改變方向，避免把共用上游的無關 API 全部帶入。畫面列出已納入節點之間的全部關係，因此兩個已顯示的節點若互相呼叫，一定會有線。
-- 預設雙向、深度 3，可調 1 至 8。每次最多顯示 300 個節點、1,000 條關係，依廣度優先保留。仍有未走訪的相鄰節點時顯示「已到深度上限」或「已到顯示上限」。
+- 正向走被呼叫端，反向走呼叫端。雙向是兩次走訪的聯集，不在途中改變方向，避免把共用上游的無關 API 全部帶入。候選關係包含所有已納入節點之間的連線，仍受顯示上限約束。
+- 預設雙向、深度 3，可調 1 至 8。每次最多顯示 300 個節點、1,000 條關係，依廣度優先保留。同層先走被呼叫端再走呼叫端。依節點納入順序列出各自的對外關係。恰好 1,000 條時維持原順序，超過時按兩端較遠者的絕對層數由近到遠取前 1,000 條，同距離保留原順序。標示深度或數量截斷。
 - 「建立變更案」導向 `/?environment=…&at=…&versions=…&operation=…&version=…`，以 `versions` 固定該操作的服務版本。工作台載入後選取該操作。前端功能不能作為變更起點，按鈕停用並說明原因。
 
 ### 3D 圖
@@ -185,7 +181,7 @@ Go 以 stdin 送出下列請求，沿用既有命令、45 秒期限與錯誤遮�
 - 拖曳旋轉、右鍵或 `Shift` 拖曳平移、滾輪縮放、點選看明細、雙擊改為起點。提供自動旋轉、暫停流向、放大、縮小、聚焦與重設按鈕。
 - 標籤依起點、已選取、鄰近、距離排序，依序嘗試節點下方、上方與兩側，仍重疊時隱藏後者。
 - 光點沿線由呼叫端移向被呼叫端，可隨時暫停。超過 300 條關係時只顯示選取節點的流向。暫停且未自動旋轉時，僅在互動、轉場或尺寸變更時重繪。`prefers-reduced-motion` 時取消轉場、流向與自動旋轉。
-- Canvas 提供包含節點與關係數的可存取名稱。所有內容都可由清單檢視取得。寬度 900 px 以下只顯示清單，不提供圖與切換按鈕。網址中的 `view` 保留給較寬的畫面使用。
+- Canvas 提供包含節點與關係數的可存取名稱。所有內容都可由清單檢視取得。寬度 900 px 以下只顯示清單，不提供圖與切換按鈕。600 px 以下欄名與值逐筆配對，複製連結與導覽同列，深度按鈕為 40 px。網址中的 `view` 保留給較寬的畫面使用。
 - 300 個節點、1,000 條關係下，以驗收主機量測首次佈局與繪製，目標中位數 200 ms 內，拖曳重繪目標中位數 16.7 ms 內。未達標時記錄實測值並降低顯示上限。
 
 圖例旁固定顯示「沒有線不代表沒有呼叫。動態呼叫與未索引的服務可能缺漏。」

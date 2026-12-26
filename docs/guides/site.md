@@ -51,7 +51,7 @@ go build -o .local/bloodhound .
 - `direction` 支援 `input`、`output`、`changing`、`tables`。使用 `ITEMS[].PRICE` 這類能辨識結構的欄位路徑。`upstream` 指提供端版本，未指定代表經核對可適用於全部提供端版本。每一條映射都要明列消費端版本。
 - `forward` 傳遞到 `target`，整包透傳以 `field` 和 `target` 均為 `*` 表示。`derive` 表示衍生值，`request` 表示後續輸入參數。`display`、`branch`、`validate` 表示顯示、條件或驗證。只有 `read` 或 `unknown` 時不確定實際效果。
 - `strict` 搭配 `accepts` 表示可接受的值或型別。`field:"*"` 與 `strict` 表示拒絕未知欄位。`ignore`、`tolerant` 只有在已核對解析相容、未使用且未傳遞時才可宣告 `complete:true`。`group` 標記同一版操作內共同使用的欄位。`risk` 可記錄有證據的語意變更風險。
-- 證據需具備 `file` 和 `line` 或 `symbol`。`excerpt` 為選用。缺少可核對位置時仍可傳遞已知映射，結果列為待確認。
+- 證據需具備 `file`，另有正整數 `line` 或非空 `symbol`。`excerpt` 為選用。缺少可核對位置時仍可傳遞已知映射，結果列為待確認。
 
 ## 案件與管理 API
 
@@ -77,6 +77,21 @@ go build -o .local/bloodhound .
 ```
 
 `kind` 支援 `add`、`remove`、`type_change`、`add_enum_value`、`semantic_change` 和單獨的 `retire`。省略 `mode` 時採用專案預設。可另附 `at` 與 `versions`，如 `{"billing":["1.4.0","2.0.0"]}`。每案最多 64 筆異動，請求上限 512 KiB。
+
+寫入須使用 `application/json`，拒絕未知欄位及多個 JSON 值。`field` 上限 1,024 位元組，不能用 `*` 作變更欄位。`before`、`after`、`example` 各限 8,192 位元組。變更型別或新增列舉值必填 `after`。無效輸入回傳 400，未通過站點驗證回傳 401，非管理者存取設定回傳 403。應用程式錯誤本文為 `{"error":"說明"}`。
+
+目錄回傳 `project`、`user`、`admin`、`demo`、`environment`、`at`、`environments`、`modes`、`defaultMode`、`operations`、`gaps`。欄位與版本見上方 SAP 範例。建案與重開共用以下報告欄位。
+
+| 欄位 | 格式與語意 |
+|---|---|
+| `id`、`created`、`request` | 32 位小寫十六進位 ID、RFC 3339 建立時間、補齊環境、時間、固定版本和判讀模式的原請求。 |
+| `paths[]` | `status` 為 `affected`、`excluded` 或 `unknown`。含 `reason`、選填 `risk`、從 0 起算的變更索引陣列 `changes`、含起點的 `hops`。 |
+| `paths[].hops[]` | `service`、`operation`（操作名稱）、`version`、`field`、`use`（用途說明）及選填 `evidenceId`。 |
+| `evidence[]`、`gaps[]` | 證據含 `id`、`service`、`version`、`file` 與適用的 `line`、`symbol`、`excerpt`。缺口為字串陣列。 |
+| `stats` | `services`、`apis`、`features` 與 `affected`、`excluded`、`unknown`。計數規則見[逐跳追查](../architecture/overview.md#逐跳追查)。 |
+| `ai` | `status` 及通過核對的[判讀欄位](providers.md#送件與回覆)。不得回傳私有工作紀錄、憑證或 MCP 授權碼。 |
+
+`mode` 可為 `off`、`llm`、`a2a` 或 `corgi`。停用或無證據時 `ai.status` 為 `off` 或 `no_evidence`。只對 `queued`、`running` 輪詢。成果通過引用驗證才標為 `ready`，其他狀態為 `failed`、`uncertain`、`canceled`、`invalid`、`restricted` 或 `rejected`。重啟與受理不明時依[查件規則](providers.md#逾時重啟與查件)處理。
 
 網站的「時間與版本」可逐筆加入服務及候選版本，或貼上整份 JSON。套用時會一併納入尚未按「加入版本」的輸入。同一服務的相同版本只會加入一次。
 
