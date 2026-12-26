@@ -1,4 +1,4 @@
-import { $, request, button, date, el, error, icon, options, pagedList, renderGaps, toast } from './ui.js';
+import { $, clearFilters, request, button, date, el, error, icon, options, pagedList, renderGaps, toast } from './ui.js';
 import { openScope } from './scope.js';
 import {
   LIMITS, buildInside, buildModel, expand, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
@@ -184,6 +184,10 @@ function renderDirectory() {
   });
   $('matches').textContent = found.length + ' 項操作' +
     (found.length < model.operations.length ? '，共 ' + model.operations.length + ' 項' : '');
+  const empty = el('li', 'empty', '沒有符合的操作。');
+  if (!found.length && model.operations.length) {
+    empty.append(clearFilters([$('query'), $('service'), $('protocol')], renderDirectory));
+  }
   pagedList($('results'), $('results-pages'), found, op => {
     const counts = el('span', 'counts',
       el('span', '', '呼叫端 ', el('b', '', op.callers)), el('span', '', '被呼叫端 ', el('b', '', op.callees)));
@@ -196,7 +200,7 @@ function renderDirectory() {
     });
     row.dataset.key = op.key;
     return el('li', '', row);
-  }, { empty: el('li', 'empty', '沒有符合的操作。請縮短關鍵字，或清除服務與協定篩選。'), onPage: markDirectory });
+  }, { empty, onPage: markDirectory });
 }
 
 function markDirectory() {
@@ -314,6 +318,12 @@ function level(node) {
   return (node.level < 0 ? '呼叫端' : '被呼叫端') + '第 ' + Math.abs(node.level) + ' 層';
 }
 
+function tableRow(body, ...cells) {
+  const headings = body.closest('table').tHead.rows[0].cells;
+  cells.forEach((cell, i) => { cell.dataset.label = headings[i].textContent; });
+  return el('tr', '', ...cells);
+}
+
 function renderList() {
   $('nodes-title').textContent = '節點 ' + current.nodes.length;
   $('links-title').textContent = '關係 ' + current.links.length;
@@ -325,13 +335,13 @@ function renderList() {
   const name = item => button('link mono', item.name, () => select(item, true));
   pagedList($('nodes'), $('nodes-pages'), current.nodes, node => {
     const { item } = node;
-    const row = el('tr', '', el('td', '', name(item)), el('td', '', item.service),
+    const row = tableRow($('nodes'), el('td', '', name(item)), el('td', '', item.service),
       el('td', 'mono', item.version || '—'), el('td', '', level(node)));
     row.dataset.key = item.key;
     row.classList.toggle('method', !!item.internal);
     return row;
   }, { empty: empty('目前範圍沒有操作'), onPage: markSelected });
-  pagedList($('links'), $('links-pages'), current.links, link => el('tr', '',
+  pagedList($('links'), $('links-pages'), current.links, link => tableRow($('links'),
     el('td', '', name(link.caller)), el('td', '', name(link.callee)),
     el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : link.count + ' 條操作關係')),
   { empty: empty('索引中找不到關係') });

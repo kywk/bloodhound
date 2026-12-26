@@ -97,6 +97,15 @@ function modeOptions(select, enabled, value) {
 
 export { $, directions, kinds, modes, el, icon, button, options, error, toast, date, api, renderGaps, modeOptions };
 
+// Reset only the search inputs. Keep the selected operation, scope and sort.
+export function clearFilters(inputs, refresh) {
+  return button('outline', '清除篩選', () => {
+    for (const input of inputs) input.value = '';
+    refresh();
+    inputs[0].focus();
+  });
+}
+
 // Keep only the current page in the DOM. Native controls preserve focus when
 // paging, and each new search starts from the first matching item.
 export function pagedList(list, nav, items, render, { size = 20, empty, onPage } = {}) {

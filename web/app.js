@@ -1,4 +1,4 @@
-import { $, request, button, directions, el, error, kinds, modeOptions, options, renderGaps, date, icon, pagedList, toast } from './ui.js';
+import { $, clearFilters, request, button, directions, el, error, kinds, modeOptions, options, renderGaps, date, icon, pagedList, toast } from './ui.js';
 import { openScope } from './scope.js';
 import { openSettings } from './settings.js';
 import { restoreLocation, submitReport } from './report.js';
@@ -164,6 +164,9 @@ function showMatches() {
   const list = matches.filter(op => (!protocol || op.protocol === protocol) &&
     (!module || (op.protocol === 'sap' && op.module === module)));
   $('matches').textContent = list.length ? list.length + ' 項操作 · 切換操作會重設變更內容' : '沒有符合的上游操作';
+  const filtered = $('query').value.trim() || protocol || module;
+  const empty = !list.length && filtered
+    ? clearFilters([$('query'), $('protocol'), mod], searchOperations) : null;
   pagedList($('results'), $('results-pages'), list, op => {
     const b = button('result', operationLabel(op), () => {
       selectOperation(op);
@@ -171,7 +174,7 @@ function showMatches() {
     });
     b.setAttribute('aria-pressed', !!sameOperation(op, selected));
     return b;
-  });
+  }, { empty });
 }
 
 $('find').onclick = $('operation').onclick = () => {
@@ -190,7 +193,8 @@ function cancelSearch() {
 }
 
 $('picker').onclose = cancelSearch;
-$('query').oninput = () => {
+$('query').oninput = searchOperations;
+function searchOperations() {
   cancelSearch();
   const query = $('query').value.trim();
   if (!query) {
@@ -214,7 +218,7 @@ $('query').oninput = () => {
       if (!signal.aborted) $('matches').textContent = err.message;
     }
   }, 250);
-};
+}
 
 function renumber() {
   markEdited();

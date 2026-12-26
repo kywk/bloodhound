@@ -112,6 +112,7 @@ kbd { position: absolute; right: 9px; top: 9px; padding: 0 6px; border: 1px soli
 .counts { display: flex; gap: 14px; color: var(--muted); font-size: 12px }
 .counts b { color: var(--ink); font-variant-numeric: tabular-nums }
 .protocol { padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; white-space: nowrap }
+#results .empty button { display: block; margin: 12px auto 0 }
 .empty { padding: 20px 10px; color: var(--muted); text-align: center }
 .page-nav { display: flex; align-items: center; justify-content: center; gap: 10px }
 .page-nav .outline { min-height: 30px; padding: 3px 10px }
@@ -260,7 +261,27 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   .project, #user { display: none }
   input, select, textarea { min-height: 40px; font-size: 16px }
   .segments input { min-height: 0 }
-  .segments span { padding: 8px 12px }
+  /* Keep the column headings available to assistive technology while
+     showing each caller and callee together on a narrow screen. */
+  table { min-width: 0; table-layout: fixed }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  tbody, tbody tr { display: block }
+  tbody tr + tr { border-top: 1px solid var(--line) }
+  td { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center;
+    justify-items: start; border: 0; padding: 3px 12px; font-family: inherit }
+  td:first-child { padding-top: 10px }
+  td:last-child { padding-bottom: 12px }
+  td.empty { display: block }
+  td::before { content: attr(data-label) / ""; color: var(--muted); font: 12px system-ui }
+  td > * { max-width: 100%; min-width: 0 }
+  td .link { justify-content: flex-start }
+  .sites summary { padding-block: 8px }
+  .controls { display: contents }
+  #trail { order: -2; flex-basis: calc(100% - 52px) }
+  #copy { order: -1; width: 40px; height: 40px }
+  .segments span { padding: 8px }
+  .stepper button { width: 40px; height: 40px }
+  .stepper output { min-width: 32px }
   .link { min-height: 34px }
   .pair { grid-template-columns: 1fr }
 }

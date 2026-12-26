@@ -84,6 +84,11 @@ def check_operations(page):
     page.click("#operation")
     page.select_option("#protocol", "sap")
     page.select_option("#module", "SD")
+    page.fill("#query", "no-such-api")
+    page.locator("#results").get_by_role("button", name="清除篩選").click(timeout=3000)
+    expect(page.locator("#query")).to_be_focused()
+    for control in ("query", "module", "protocol"):
+        expect(page.locator("#" + control)).to_have_value("")
     page.fill("#query", "ORDER.CURRENCY")
     page.locator("#results button").filter(has_text="Z_DEMO_ORDER").wait_for()
     assert page.locator("#results button").count() == 1
@@ -183,6 +188,11 @@ def check_directory(page):
     page.select_option("#protocol", "")
     page.fill("#query", "no-such-api")
     expect(page.locator("#results")).to_contain_text("沒有符合的操作")
+    page.select_option("#protocol", "ui")
+    page.locator("#results").get_by_role("button", name="清除篩選").click(timeout=3000)
+    expect(page.locator("#query")).to_be_focused()
+    expect(page.locator("#matches")).to_have_text("8 項操作")
+    expect(page.locator("#sort")).to_have_value("callers")
     # The keyboard alone finds a starting point without leaving the page.
     page.locator("#stage-title").focus()
     page.keyboard.press("Control+k")
@@ -213,6 +223,10 @@ def check_calls(page):
     row.locator("summary").focus()
     page.keyboard.press("Enter")
     expect(row.locator(".sites li").first).to_be_visible()
+    if page.viewport_size["width"] <= 600:
+        assert page.locator(".table").evaluate_all(
+            "tables => tables.every(t => t.scrollWidth <= t.clientWidth)")
+        expect(row.locator("td").nth(1)).to_have_attribute("data-label", "被呼叫端")
     page.locator("#nodes button").filter(has_text="結帳確認").focus()
     page.keyboard.press("Enter")
     expect(page.locator("#detail")).to_contain_text("前端功能不能作為變更起點")
@@ -454,6 +468,12 @@ def explore(browser, base, width, height):
     page.goto(base, wait_until="networkidle")
     page.get_by_role("link", name="架構探索").click()
     check_directory(page)
+    if width <= 600:
+        trail = page.locator("#trail").bounding_box()
+        copy = page.locator("#copy").bounding_box()
+        assert trail["y"] <= copy["y"] + copy["height"] / 2 <= trail["y"] + trail["height"]
+        assert page.locator("#depth-up").bounding_box()["width"] >= 40
+        assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
     if os.getenv("BH_SCREENSHOTS"):
         page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"explore-{width}.png")
     check_calls(page)
