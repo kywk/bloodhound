@@ -8,14 +8,12 @@
   --ink: #e8edf8;
   --sub: #b4c0d8;
   --muted: #94a3c0;
-  --blue: #95afff;
-  --blue-strong: #3f63e6;
+  --blue: #ffc489;
+  --blue-strong: var(--color-brand-primary);
   --focus: #ffd23f;
   --warn: #f0b565;
   --bad: #ff9c8f;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --bar: 58px;
-  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
   color: var(--ink);
   background: var(--canvas);
   accent-color: var(--blue);
@@ -30,7 +28,7 @@ fieldset { border: 0; min-width: 0 }
 h1 { font-size: 17px }
 h2 { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere }
 h3 { font-size: 14px }
-h1:focus, h2:focus { outline: none }
+
 h2[tabindex] { scroll-margin-top: 14px }
 .mono { font-family: var(--mono); font-size: 13px }
 h2.mono { font-size: 17px }
@@ -48,39 +46,26 @@ button, a, summary, select, input, textarea, .segments span { transition: color 
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
 input, select, textarea {
   width: 100%;
-  min-height: 34px;
+  min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background-color: var(--canvas);
   font-size: 13px;
 }
 input::placeholder, textarea::placeholder { color: var(--muted) }
 :is(input, select, textarea):enabled:hover { border-color: #6980ad }
 .link { min-height: 26px; color: var(--blue); font-size: 13px; text-align: left; overflow-wrap: anywhere }
-.link:enabled:hover { color: #c5d3ff; text-decoration: underline; text-underline-offset: 3px }
-.outline, .primary { min-height: 34px; padding: 6px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap }
+.link:enabled:hover { color: #ffdfbf; text-decoration: underline; text-underline-offset: 3px }
+.outline, .primary { min-height: 40px; padding: 6px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; white-space: nowrap }
 .outline { border: 1px solid var(--border); background: var(--raised) }
 .outline:enabled:hover { border-color: var(--blue) }
 .primary { background: var(--blue-strong); color: #fff }
-.primary:enabled:hover { background: #5174f0 }
+.primary:enabled:hover { background: var(--color-brand-hover) }
 .quiet { min-height: 32px; padding-inline: 8px; border-radius: 6px; color: var(--sub); font-size: 13px }
 .quiet:enabled:hover { background: var(--raised); color: var(--ink) }
-[role="alert"] { margin: 10px 0; padding: 10px 12px; border: 1px solid #7d3f40; border-radius: 8px; background: #3a2028; color: #ffc9c1; font-size: 13px; overflow-wrap: anywhere }
+[role="alert"] { margin: 10px 0; padding: 10px 12px; border: 1px solid #7d3f40; border-radius: var(--radius-sm); background: #3a2028; color: #ffc9c1; font-size: 13px; overflow-wrap: anywhere }
 [role="alert"] button { margin-left: 8px }
-
-.top { display: flex; align-items: center; gap: 16px; height: var(--bar); padding: 0 22px; border-bottom: 1px solid var(--line); background: #0a1120 }
-.brand, .project { display: flex; align-items: center; gap: 8px }
-.brand { font-size: 20px; font-weight: 700; letter-spacing: -.02em }
-.brand svg { width: 36px }
-.top nav { display: flex; gap: 4px }
-.top nav a { padding: 6px 10px; border-radius: 7px; color: #cdd7ee; font-size: 13px; text-decoration: none; white-space: nowrap }
-.top nav a:hover { background: #ffffff15; color: #fff }
-.top nav a[aria-current] { background: #ffffff1f; color: #fff; font-weight: 600 }
-.project { margin-left: auto; min-width: 0; color: var(--sub); font-size: 13px }
-.project span, #user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#user { max-width: 14vw; color: var(--sub); font-size: 13px }
-#demo { padding: 2px 7px; border: 1px solid #a4baff60; border-radius: 5px; color: #cad9ff; font-size: 11px; white-space: nowrap }
 
 main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; height: calc(100dvh - var(--bar)) }
 .no-directory main { grid-template-columns: minmax(0, 1fr) 320px }
@@ -101,9 +86,9 @@ kbd { position: absolute; right: 9px; top: 9px; padding: 0 6px; border: 1px soli
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .filters #sort { grid-column: 1 / -1 }
 #results { flex: 1 1 0; min-height: 180px; margin-inline: -8px; overflow-y: auto }
-.result { width: 100%; padding: 9px 10px; border-radius: 8px; text-align: left; justify-content: flex-start }
+.result { width: 100%; padding: 9px 10px; border-radius: var(--radius-sm); text-align: left; justify-content: flex-start }
 .result:hover { background: var(--raised) }
-.result[aria-current] { background: #2a3a63 }
+.result[aria-current] { background: #493323 }
 .result:focus-visible { outline-offset: -2px }
 .op { display: grid; gap: 2px; min-width: 0; width: 100% }
 .op strong { font-weight: 600; overflow-wrap: anywhere }
@@ -126,18 +111,18 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 #trail > .link:first-child { flex: none }
 #trail > * + *::before { content: "/"; margin: 0 7px; color: var(--muted); font-family: inherit }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px }
-.tool { width: 34px; height: 34px; flex: none; border: 1px solid var(--line); border-radius: 8px; color: var(--sub) }
+.tool { width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--sub) }
 .tool:enabled:hover { border-color: var(--border); background: var(--raised); color: #fff }
 .tool[aria-expanded="false"] { color: var(--muted); border-style: dashed }
 .flip { transform: scaleX(-1) }
-.segments { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas) }
+.segments { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas) }
 .segments input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0 }
 .segments span { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 6px; color: var(--sub); font-size: 13px; white-space: nowrap }
 .segments label:hover span { color: var(--ink) }
-.segments input:checked + span { background: #26396b; color: #fff; font-weight: 600 }
+.segments input:checked + span { background: var(--blue-strong); color: #fff; font-weight: 600 }
 .segments input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 1px }
 .stepper { display: flex; align-items: center; gap: 4px; color: var(--sub); font-size: 13px }
-.stepper button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px }
+.stepper button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-sm) }
 .stepper button:first-of-type { margin-left: 4px }
 .stepper button:enabled:hover { background: var(--raised); color: #fff }
 .stepper output { min-width: 40px; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums }
@@ -147,22 +132,22 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 .limit { color: var(--warn) }
 
 /* The graph fills the stage. Title, legend and camera float above it. */
-.immersive .stage { overflow: hidden; gap: 0 }
-.immersive .scene { position: relative; flex: 1 1 0; min-height: 260px }
+.immersive .stage { overflow-y: auto; gap: 0 }
+.immersive .scene { position: relative; flex: 1 1 0; min-height: 350px }
 .immersive .heading { position: absolute; z-index: 1; top: 12px; left: 0; right: 70px; pointer-events: none; text-shadow: 0 1px 6px var(--canvas) }
 .immersive .heading #notice { pointer-events: auto; max-width: 520px; text-shadow: none }
 #canvas-area { position: absolute; inset: 0 }
 #graph { position: absolute; inset: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 55% 45%, #0f2040, #081020 55%, var(--canvas)); cursor: grab; touch-action: none }
 #graph:active { cursor: grabbing }
 .camera { position: absolute; right: 14px; bottom: 14px; display: grid; border: 1px solid var(--border); border-radius: 10px; background: #0c1424e6; overflow: hidden }
-.camera button { width: 36px; height: 34px; color: var(--sub) }
+.camera button { width: 36px; height: 36px; color: var(--sub) }
 .camera button:enabled:hover { background: var(--raised); color: #fff }
 .camera button:focus-visible { outline-offset: -2px }
 .camera #orbit[aria-pressed="true"] { color: var(--focus) }
 .camera #zoom-in, .camera #center { border-top: 1px solid var(--line) }
 #zoom { color: var(--sub); font: 11px/1.4 var(--mono); text-align: center }
 #flow[aria-pressed="true"] .paused, #flow[aria-pressed="false"] .playing { display: none }
-#legend { position: absolute; bottom: 14px; left: 110px; right: 66px; display: grid; justify-items: center; gap: 4px; color: var(--ink); font-size: 12px; pointer-events: none; text-shadow: 0 1px 4px var(--canvas) }
+#legend { position: absolute; bottom: 14px; left: 126px; right: 66px; display: grid; justify-items: center; gap: 4px; color: var(--ink); font-size: 12px; pointer-events: none; text-shadow: 0 1px 4px var(--canvas) }
 #legend ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px }
 #legend li { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere }
 #legend ul + ul { color: var(--sub) }
@@ -176,10 +161,10 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 #links-title { margin-top: 12px }
 .table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px }
 table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px }
-th, td { padding: 8px 12px; text-align: left; vertical-align: baseline; overflow-wrap: anywhere }
+th, td { height: 40px; padding: 8px 12px; text-align: left; vertical-align: baseline; overflow-wrap: anywhere }
 th { background: var(--surface); color: var(--sub); font-size: 12px; font-weight: 600; white-space: nowrap }
 td { border-top: 1px solid var(--line) }
-tr.selected td { background: #22304f }
+tr.selected td { background: #493323 }
 .basis { padding: 1px 7px; border: 1px solid #5c77bd; border-radius: 4px; color: #c9d6ff; font-size: 11px; white-space: nowrap }
 .basis.inferred { border: 1px dashed #b98a4a; color: var(--warn) }
 summary { color: var(--sub) }
@@ -190,7 +175,7 @@ summary:hover { color: var(--ink) }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface); color: var(--sub); font-size: 12px }
 #graph-help { margin-left: auto; color: var(--muted) }
 body:not(.immersive) #graph-help { display: none }
-.gaps { padding: 4px 10px; border: 1px solid #6d5230; border-radius: 8px; background: #2c2620; color: var(--warn) }
+.gaps { padding: 4px 10px; border: 1px solid #6d5230; border-radius: var(--radius-sm); background: #2c2620; color: var(--warn) }
 .gaps summary { color: inherit }
 .gaps .icon { margin-right: 6px; vertical-align: -3px }
 .gaps ul { margin: 6px 0 0 18px; list-style: disc }
@@ -201,7 +186,7 @@ body:not(.immersive) #graph-help { display: none }
 .badge { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--blue) }
 .badge .icon { width: 20px; height: 20px }
 .field { display: grid; gap: 4px }
-.value { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas) }
+.value { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas) }
 .value code { min-width: 0; font-size: 12px; overflow-wrap: anywhere }
 .value .tool { border: 0 }
 body:not(.immersive) .camera-focus { display: none }
@@ -228,7 +213,6 @@ dialog::backdrop { background: #060a14b0 }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 dialog label { color: var(--sub); font-size: 13px }
 dialog label > :is(input, textarea) { margin-top: 5px }
-#toast { position: fixed; z-index: 5; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 10px 18px; border-radius: 9px; background: var(--ink); color: var(--canvas) }
 [aria-busy="true"] .stage > :not(.toolbar) { opacity: .55 }
 
 @media (min-width: 901px) and (max-width: 1180px) {
@@ -253,12 +237,6 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   .search input { padding-right: 10px }
 }
 @media (max-width: 600px) {
-  .top { gap: 8px; padding-inline: 12px }
-  .brand { font-size: 16px; gap: 5px }
-  .brand svg { width: 28px }
-  .top nav { gap: 0 }
-  .top nav a { padding-inline: 7px; font-size: 12px }
-  .project, #user { display: none }
   input, select, textarea { min-height: 40px; font-size: 16px }
   .segments input { min-height: 0 }
   /* Keep the column headings available to assistive technology while
@@ -267,7 +245,7 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   tbody, tbody tr { display: block }
   tbody tr + tr { border-top: 1px solid var(--line) }
-  td { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center;
+  td { height: auto; display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center;
     justify-items: start; border: 0; padding: 3px 12px; font-family: inherit }
   td:first-child { padding-top: 10px }
   td:last-child { padding-bottom: 12px }
@@ -282,13 +260,20 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   .segments span { padding: 8px }
   .stepper button { width: 40px; height: 40px }
   .stepper output { min-width: 32px }
-  .link { min-height: 34px }
+  .link { min-height: 40px }
   .pair { grid-template-columns: 1fr }
-}
-@media (max-width: 425px) {
-  #demo { display: none }
-  .brand { font-size: 0; gap: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
+}
+
+@media (min-width: 901px) {
+  .no-directory.no-detail main { padding-inline: 0 }
+  .no-directory.no-detail .stage { border-inline: 0; border-radius: 0 }
+}
+
+@media (min-width: 901px) and (max-width: 1400px) {
+  #legend { right: 60px; bottom: 6px; line-height: 1.25 }
+  #legend ul { gap: 2px 8px }
+  #legend li { gap: 4px }
 }

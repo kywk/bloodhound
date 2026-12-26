@@ -145,6 +145,7 @@ def check_operations(page):
 
 
 def check_editor(page):
+    page.click("#more")
     page.click("#admin")
     page.wait_for_selector("#settings[open] .provider")
     assert page.locator(".provider").count() == 3
@@ -507,6 +508,8 @@ def explore(browser, base, width, height):
             not ("status of 40" in msg.text and "/api/graph" in msg.location.get("url", "")) else None)
     page.set_default_timeout(5000)
     page.goto(base, wait_until="networkidle")
+    if width <= 960:
+        page.click("#nav-toggle")
     page.get_by_role("link", name="架構探索").click()
     check_directory(page)
     if width <= 600:

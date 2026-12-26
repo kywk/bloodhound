@@ -1,3 +1,4 @@
+import { showIdentity, showSignIn } from './shell.js';
 import { $, clearFilters, request, button, date, el, error, icon, options, pagedList, renderGaps, toast } from './ui.js';
 import { openScope } from './scope.js';
 import {
@@ -49,7 +50,10 @@ async function load(next) {
     show({ replace: true });
   } catch (err) {
     if (turn !== epoch) return;
-    if (err.status === 401) clear();
+    if (err.status === 401) {
+      if (!data) showSignIn();
+      clear();
+    }
     if (data) $('environment').value = data.environment;
     else $('state').textContent = '無法取得呼叫關係';
     error('load-error', err.message, () => load(next));
@@ -61,6 +65,7 @@ async function load(next) {
 // Nothing already on screen may outlive a lost authorization.
 function clear() {
   collapse();
+  showIdentity({ project: '', user: '' });
   data = model = current = selected = undefined;
   for (const id of ['results', 'nodes', 'links', 'detail', 'gaps', 'trail', 'matches']) $(id).replaceChildren();
   for (const id of ['canvas-area', 'list-area', 'results-pages', 'direction', 'depth-group']) $(id).hidden = true;
@@ -154,9 +159,7 @@ function insideNote() {
 /* Scope and directory */
 
 function renderScope() {
-  $('project').textContent = data.project;
-  $('user').textContent = data.user;
-  $('demo').hidden = !data.demo;
+  showIdentity(data);
   const environments = new Set([data.environment, ...data.environments]);
   options($('environment'), Object.fromEntries([...environments].map(e => [e, e])), data.environment);
   $('environment').disabled = $('scope-open').disabled = $('copy').disabled = false;

@@ -1,3 +1,4 @@
+import { showIdentity, showSignIn } from './shell.js';
 import { $, clearFilters, request, button, directions, el, error, kinds, modeOptions, options, renderGaps, date, icon, pagedList, toast } from './ui.js';
 import { openScope } from './scope.js';
 import { openSettings } from './settings.js';
@@ -124,12 +125,8 @@ async function loadCatalog(next = {}, reset = false, wanted) {
     if (catalog) markEdited();
     catalog = data;
     scope = { ...next, environment: data.environment };
-    $('project').textContent = data.project;
+    showIdentity(data);
     $('admin').hidden = !data.admin;
-    $('demo').hidden = !data.demo;
-    $('user').textContent = data.user;
-    $('avatar').textContent = (data.user || '?').slice(0, 1).toUpperCase();
-    $('user').parentElement.hidden = !data.user;
     const environments = new Set([data.environment, ...(data.environments || [])]);
     options($('environment'), Object.fromEntries([...environments].map(e => [e, e])), data.environment);
     $('scope-summary').textContent = [
@@ -145,6 +142,7 @@ async function loadCatalog(next = {}, reset = false, wanted) {
     if (wanted && !match) error('case-error', '連結指定的操作不在目前範圍，已改選其他操作。請重新選擇。');
   } catch (err) {
     if (epoch !== catalogEpoch) return;
+    if (!catalog && err.status === 401) showSignIn();
     if (catalog) $('environment').value = catalog.environment;
     else $('selected').textContent = '目錄載入失敗';
     error('catalog-error', err.message, () => loadCatalog(next, reset, wanted));

@@ -14,6 +14,7 @@
 | BH-23 改用 Rudy | 三種判讀管道改由 Rudy 通訊，移除自製的 HTTP、A2A 與 Corgi 程式。連線測試不再推論，Corgi 成果須有有效回條，重啟後可查回遺失的 Corgi 送件。獨立驗收已通過，待真實 Gateway 重播與正式 Runner 建置。 | [管道指南](../guides/providers.md)、[升級步驟](../guides/site.md#升級至-rudy-版本)、[切換紀錄](devlog/rudy.md) |
 | BH-34 逐跳判定與報告更新 | 已拆分單跳處理與輪詢更新，驗證舊報告重開及證據異動。 | [重構驗收](devlog/report-refactor.md) |
 | BH-35 規格與文件核對 | 已比對四組示範報告、呼叫方向與站點契約。 | [重播紀錄](devlog/go-rebuild.md#規格核對) |
+| 介面 1.0.0 | 工作台、架構探索與站點驗證提示已完成合成驗收，待部署端核對代理登入。 | [設計](../../DESIGN.md)、[重播紀錄](devlog/ui-alignment.md) |
 
 ## 架構探索
 

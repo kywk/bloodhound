@@ -7,3 +7,5 @@
 - CI/CD 分為[本專案發布](ci/README.md)與[被分析服務的索引](docs/examples/ci/README.md)，入口與憑證分開。
 
 按需查閱[技術選型](.agent-rules/tech-stack.md)、[目錄職責](.agent-rules/project-structure.md)、[工作追蹤](.agent-rules/tracking.md)與[驗收命令](.agent-rules/verification.md)。
+
+介面修改前先讀 [DESIGN.md](DESIGN.md)，核對產品線版本、頂欄與架構探索的深色特例，依[驗收命令](.agent-rules/verification.md)重播。
