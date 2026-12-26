@@ -69,6 +69,28 @@ def measure(page, base, catalog, report):
     return picker, paths
 
 
+def measure_poll(page, report):
+    """Compare two independently parsed results when only AI status changes."""
+    return page.evaluate("""async report => {
+        const { sameResult } = await import('/report-result.js');
+        const raw = JSON.stringify(report);
+        const before = JSON.parse(raw);
+        const after = JSON.parse(raw);
+        after.ai = { status: 'running' };
+        const serialized = (a, b) => ['paths', 'gaps', 'stats', 'evidence'].every(key =>
+            JSON.stringify(a[key]) === JSON.stringify(b[key]));
+        const samples = [[], []];
+        for (let i = 0; i < 35; i++) {
+            for (const [index, compare] of [serialized, sameResult].entries()) {
+                const start = performance.now();
+                if (!compare(before, after)) throw Error('Unexpected result change');
+                if (i >= 4) samples[index].push(performance.now() - start);
+            }
+        }
+        return samples;
+    }""", report)
+
+
 def measure_graph(page, base):
     """Script and raster time for 300 nodes and 1,000 links, the display limit."""
     nodes = [dict(id=f"n{i}", service=f"service-{i % 12}", protocol=("http", "sap", "ui")[i % 3],
@@ -154,6 +176,9 @@ def main(base):
         for i in range(6):
             page = context.new_page()
             results.append(measure(page, base, *data))
+            if i == 5:
+                old, new = measure_poll(page, data[1])
+                print("poll comparison median ms", round(median(old), 2), "->", round(median(new), 2))
             if i == 5 and "--verify" in sys.argv:
                 verify_pages(page)
             page.close()

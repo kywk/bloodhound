@@ -430,3 +430,31 @@ func TestConditionalReportAlwaysRechecksEvidence(t *testing.T) {
 		t.Fatal(w)
 	}
 }
+
+// Measure the authorization replay independently of HTTP encoding and the AI
+// worker. Use the same pinned synthetic report on every iteration.
+func BenchmarkCheckEvidence(b *testing.B) {
+	p := Project{ID: "demo", Environments: []string{"demo"}, Sources: []string{demoPath}}
+	a := identity{p: p, user: "analyst"}
+	var req impact.Request
+	if err := json.Unmarshal([]byte(change), &req); err != nil {
+		b.Fatal(err)
+	}
+	req.Environment, req.At = "demo", "2026-12-25T00:00:00Z"
+	cat, err := loadCatalog(b.Context(), p, a.user, req.Scope, "")
+	if err != nil {
+		b.Fatal(err)
+	}
+	result, err := impact.Analyze(cat, req)
+	if err != nil || len(result.Paths) != 7 {
+		b.Fatal(err, len(result.Paths))
+	}
+	req.Versions = versions(cat)
+	rec := record{Visible: req.Versions, Report: report{Request: req, Result: result}}
+	b.ReportAllocs()
+	for b.Loop() {
+		if !checkEvidence(b.Context(), a, rec) {
+			b.Fatal("unexpected evidence mismatch")
+		}
+	}
+}

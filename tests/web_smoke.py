@@ -38,6 +38,47 @@ def check_report(page, width):
         expect(page.locator("#case-title")).to_be_focused()
 
 
+def check_polling(browser, base):
+    """An AI-only update keeps the filtered view. New evidence replaces it."""
+    page = browser.new_page()
+    page.clock.install()
+    page.goto(base, wait_until="networkidle")
+    with page.expect_response("**/api/reports") as saved:
+        page.click("#run")
+    report = saved.value.json()
+    url = base + "/api/reports/" + report["id"]
+    report["ai"] = {"status": "queued"}
+    validators = []
+
+    def respond(route):
+        validators.append(route.request.headers.get("if-none-match"))
+        if len(validators) == 2:
+            route.fulfill(status=304)
+            return
+        route.fulfill(json=report, headers={"ETag": f'"v{len(validators)}"'})
+
+    page.route(url, respond)
+    page.goto(base + "/?report=" + report["id"], wait_until="networkidle")
+    expect(page.locator("#ai")).to_contain_text("排隊中")
+    page.fill("#path-query", "結帳確認")
+    with page.expect_response(url):
+        page.clock.fast_forward(2500)
+    report["ai"]["status"] = "running"
+    with page.expect_response(url):
+        page.clock.fast_forward(5000)
+    expect(page.locator("#ai")).to_contain_text("判讀中")
+    expect(page.locator("#path-query")).to_have_value("結帳確認")
+    expect(page.locator(".path")).to_have_count(1)
+    report["ai"]["status"] = "failed"
+    report["evidence"] = []
+    page.clock.fast_forward(2500)
+    expect(page.locator("#ai")).to_contain_text("判讀失敗")
+    expect(page.locator("#paths")).to_contain_text("證據無法取得")
+    expect(page.locator("#paths .source-link")).to_have_count(0)
+    assert validators == [None, '"v1"', '"v1"', '"v3"'], validators
+    page.close()
+
+
 def check_combined_fields(page):
     first = page.url
     page.click("#add")
@@ -493,6 +534,8 @@ if __name__ == "__main__":
     widths = [int(w) for w in sys.argv[2:]] or [1440, 1024, 390, 320]
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
+        if 1440 in widths:
+            check_polling(browser, base)
         for width, height in [(1440, 960), (1024, 768), (390, 844), (320, 680)]:
             if width in widths:
                 run(browser, base, width, height)

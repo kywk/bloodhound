@@ -1,5 +1,6 @@
 import { $, request, button, date, directions, el, error, icon, kinds, modes, renderGaps, toast } from './ui.js';
 import { renderPaths } from './paths.js';
+import { sameResult } from './report-result.js';
 
 const aiStates = {
   off: '已停用', queued: '排隊中', running: '判讀中', ready: '判讀完成',
@@ -137,16 +138,7 @@ function schedulePoll(epoch, delay = 2500) {
         schedulePoll(epoch, Math.min(10000, delay * 2));
         return;
       }
-      reportTag = etag;
-      // Updated access can change the visible subset of an otherwise fixed report.
-      if (['paths', 'gaps', 'stats', 'evidence'].some(key =>
-        JSON.stringify(currentReport[key]) !== JSON.stringify(data[key]))) {
-        displayReport(data, epoch, etag);
-        return;
-      }
-      currentReport = data;
-      renderAI(data);
-      schedulePoll(epoch);
+      updateReport(data, epoch, etag);
     } catch (err) {
       if (epoch !== reportEpoch) return;
       if (denied(err)) {
@@ -157,6 +149,19 @@ function schedulePoll(epoch, delay = 2500) {
       schedulePoll(epoch, Math.min(30000, delay * 2));
     }
   }, delay);
+}
+
+// Updated access can change visible evidence. Rebuild only when the result
+// changes so an AI status update preserves filters, paging and expanded paths.
+function updateReport(data, epoch, etag) {
+  if (!sameResult(currentReport, data)) {
+    displayReport(data, epoch, etag);
+    return;
+  }
+  reportTag = etag;
+  currentReport = data;
+  renderAI(data);
+  schedulePoll(epoch);
 }
 
 function clearReport() {
