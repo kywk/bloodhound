@@ -53,8 +53,9 @@ go run . -demo -data "$PWD/.local/reports"
 1. 依 [CI/CD 範例](docs/examples/ci/README.md)在 Nuxt／Vue 或 Spring 服務產生 CodeGraph、Raggle v3 快照和版本清單。MR 可先驗證或匯入預覽，受保護主線發布正式知識。服務 CI 可獨立向 LLM Gateway 取得待審查提案。CD 另登記實際上線與退場事件。
 2. 依[資料轉接器指南](adapters/README.md)配置 Python 3.12、Raggle client、PostgreSQL 讀者及私有索引位置。依[站點指南](docs/guides/site.md)掛載 SAP 離線契約與欄位對照，接入登入代理。
 3. 管理者可啟用[直連 LLM、外部 A2A Agent 或 Corgi](docs/guides/providers.md)。Bloodhound 主動呼叫外部 Agent。MCP 提供執行中案件的證據查詢，另可選擇[開放 Agent 查詢呼叫關係](docs/guides/site.md#agent-查詢呼叫關係)。
+4. 部署後依[站點驗收清單](docs/guides/acceptance.md)核對登入、授權、資料與判讀，再開放使用。
 
-Go 服務已取代舊版 Python 伺服器、CLI 和 v2 快照流程。舊報告網址與資料庫不會自動移轉。詳見[架構](docs/architecture/overview.md)、[規格](docs/requirements/spec.md)、[詞彙](GLOSSARY.md)及[驗收紀錄](docs/tracking/devlog/go-rebuild.md)。
+詳見[架構](docs/architecture/overview.md)、[規格](docs/requirements/spec.md)、[詞彙](GLOSSARY.md)及[驗收紀錄](docs/tracking/devlog/go-rebuild.md)。
 
 ## 授權
 
