@@ -411,24 +411,28 @@ func TestRudyPacketLimit(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			m := newMocks(t)
 			h := newSite(t, []obj{m.provider(mode)})
-			h.enlargeExcerpt(3 << 20)
-			r := h.finish(h.submit(mode).ID)
+			// Only enlarge evidence used by this case. Expanding every edge
+			// makes every authorization check decode a 30 MiB catalog.
+			data := h.readCatalog()
+			for _, item := range data["edges"].([]any) {
+				edge := item.(obj)
+				if edge["from"] == "sap:SD:Z_DEMO_ORDER" && edge["field"] == "ORDER.AMOUNT" {
+					edge["excerpt"] = strings.Repeat("x", 2<<20)
+					break
+				}
+			}
+			h.writeJSON(h.catalog, data)
+			submitted := h.submit(mode)
+			if len(submitted.Evid) <= 2<<20 {
+				t.Fatal("合成證據未超過封包上限")
+			}
+			r := h.finish(submitted.ID)
 			h.expect(r, "failed")
 			if m.work(mode) != 0 {
 				t.Error("超過上限仍送件")
 			}
 		})
 	}
-}
-
-func (h *harness) enlargeExcerpt(size int) {
-	h.t.Helper()
-	data := h.readCatalog()
-	edges := data["edges"].([]any)
-	for _, e := range edges {
-		e.(obj)["excerpt"] = strings.Repeat("x", size/2)
-	}
-	h.writeJSON(h.catalog, data)
 }
 
 // 約定 8：單次回應上限 2 MiB。需要 Rudy 5549240 的 Network.MaxResponseBytes。

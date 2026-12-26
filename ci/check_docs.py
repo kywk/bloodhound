@@ -8,7 +8,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 CI = ROOT / "docs/examples/ci"
 PAGES = [*ROOT.glob("*.md"), *(ROOT / ".agent-rules").glob("*.md")]
-for folder in ("docs", "adapters", "fixtures", "ci"):
+for folder in ("docs", "adapters", "fixtures", "ci", "tests"):
     PAGES.extend((ROOT / folder).rglob("*.md"))
 
 
