@@ -1,6 +1,7 @@
 package site
 
 import (
+	"iter"
 	"slices"
 	"strings"
 )
@@ -65,18 +66,35 @@ type walkSide struct {
 	edge []int
 }
 
-func (m callModel) next(node, sign int) []int {
-	links := m.out[node]
-	if sign < 0 {
-		links = m.in[node]
-	}
-	found := make([]int, len(links))
-	for i, l := range links {
-		if found[i] = m.links[l].Callee; sign < 0 {
-			found[i] = m.links[l].Caller
+func (m callModel) next(node, sign int) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		links := m.out[node]
+		if sign < 0 {
+			links = m.in[node]
+		}
+		for _, i := range links {
+			peer := m.links[i].Callee
+			if sign < 0 {
+				peer = m.links[i].Caller
+			}
+			if !yield(peer) {
+				return
+			}
 		}
 	}
-	return found
+}
+
+func (m callModel) hasUnseen(sides []*walkSide, levels map[int]int) bool {
+	for _, side := range sides {
+		for _, node := range side.edge {
+			for peer := range m.next(node, side.sign) {
+				if _, shown := levels[peer]; !shown {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // Callers and callees are separate walks. Turning around on the way would pull
@@ -91,18 +109,19 @@ func (m callModel) walk(start int, direction string, depth int) trace {
 		sides = append(sides, &walkSide{-1, map[int]bool{start: true}, []int{start}})
 	}
 	full := false
+discover:
 	for step := 1; step <= depth && len(order) < len(m.nodes); step++ {
 		for _, side := range sides {
 			var reached []int
 			for _, node := range side.edge {
-				for _, peer := range m.next(node, side.sign) {
+				for peer := range m.next(node, side.sign) {
 					if side.seen[peer] {
 						continue
 					}
 					if _, shown := levels[peer]; !shown {
 						if len(levels) >= walkNodes {
 							full = true
-							continue
+							break discover
 						}
 						levels[peer] = side.sign * step
 						order = append(order, peer)
@@ -114,20 +133,8 @@ func (m callModel) walk(start int, direction string, depth int) trace {
 			side.edge = reached
 		}
 	}
-	more := false
-	for _, side := range sides {
-		if len(order) == len(m.nodes) || more {
-			break
-		}
-		for _, node := range side.edge {
-			more = more || slices.ContainsFunc(m.next(node, side.sign), func(peer int) bool {
-				_, shown := levels[peer]
-				return !shown
-			})
-		}
-	}
-
-	t := trace{Nodes: make([]tracedNode, len(order)), DepthLimited: more && !full, SizeLimited: full}
+	more := !full && len(order) < len(m.nodes) && m.hasUnseen(sides, levels)
+	t := trace{Nodes: make([]tracedNode, len(order)), DepthLimited: more, SizeLimited: full}
 	place := make(map[int]int, len(order))
 	candidates := 0
 	for i, node := range order {

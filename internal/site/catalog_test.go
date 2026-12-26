@@ -67,3 +67,48 @@ func BenchmarkPinnedCatalog(b *testing.B) {
 		}
 	}
 }
+
+func TestVersionsByService(t *testing.T) {
+	cat := impact.Catalog{Operations: []impact.Operation{
+		{Service: "orders", Version: "v2"}, {Service: "orders", Version: "v10"},
+		{Service: "billing", Version: "v2"}, {Service: "orders", Version: "v2"},
+		{Service: "billing", Version: "v10"}, {Service: "orders", Version: "v10"},
+	}}
+	got := versions(cat)
+	if len(got) != 2 || !slices.Equal(got["orders"], []string{"v10", "v2"}) ||
+		!slices.Equal(got["billing"], []string{"v10", "v2"}) || cat.Operations[0].Version != "v2" {
+		t.Fatal(got)
+	}
+}
+
+func TestVersionsLongHistory(t *testing.T) {
+	var cat impact.Catalog
+	var want []string
+	for i := 64; i > 0; i-- {
+		v := fmt.Sprintf("v%02d", i)
+		want = append(want, v)
+		op := impact.Operation{Service: "orders", Version: v}
+		cat.Operations = append(cat.Operations, op, op)
+	}
+	slices.Sort(want)
+	if got := versions(cat)["orders"]; !slices.Equal(got, want) {
+		t.Fatal(got)
+	}
+}
+
+func BenchmarkVersions(b *testing.B) {
+	for _, count := range []int{1, 5, 16, 5000} {
+		b.Run(fmt.Sprint(count), func(b *testing.B) {
+			cat := impact.Catalog{Operations: make([]impact.Operation, 5000)}
+			for i := range cat.Operations {
+				cat.Operations[i] = impact.Operation{Service: "orders", Version: fmt.Sprintf("v%04d", i%count)}
+			}
+			b.ReportAllocs()
+			for b.Loop() {
+				if len(versions(cat)["orders"]) != count {
+					b.Fatal("lost version")
+				}
+			}
+		})
+	}
+}

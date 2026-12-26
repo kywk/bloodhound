@@ -498,3 +498,19 @@ func TestWalkOverflowOrder(t *testing.T) {
 		}
 	}
 }
+
+// The first omitted peer ends discovery, but links between visible nodes
+// still belong to the result, even when encountered after the omitted one.
+func TestWalkNodeOverflow(t *testing.T) {
+	links := make([]graphLink, 0, walkNodes+1)
+	for i := 1; i <= walkNodes; i++ {
+		links = append(links, graphLink{Caller: 0, Callee: i})
+	}
+	links = append(links, graphLink{Caller: 1, Callee: 0})
+	model := newCallModel(make([]graphNode, walkNodes+1), links)
+	got := model.walk(0, "both", walkDepth)
+	if !got.SizeLimited || got.DepthLimited || len(got.Nodes) != walkNodes ||
+		len(got.Links) != walkNodes || got.Links[walkNodes-1].Caller != 1 {
+		t.Fatal(got.SizeLimited, got.DepthLimited, len(got.Nodes), len(got.Links))
+	}
+}

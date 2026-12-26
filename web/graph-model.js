@@ -1,16 +1,24 @@
 // Pure functions over one /api/graph response. Nothing here touches the DOM.
 export const LIMITS = { nodes: 300, links: 1000, depth: 8 };
 
-const count = (map, key, n = 1) => map.set(key, (map.get(key) || 0) + n);
+function groupOperations(operations, field) {
+  const groups = new Map();
+  for (const op of operations) {
+    const key = op[field];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(op);
+  }
+  return groups;
+}
 
 export function buildModel(data) {
   const operations = data.nodes.map((node, index) => ({
-    ...node, index, key: node.id + '@' + node.version, out: [], in: [], callers: 0, callees: 0,
+    ...node, index, key: JSON.stringify([node.id, node.version]), out: [], in: [], callers: 0, callees: 0,
     text: [node.id, node.name, node.service, node.module, node.version].filter(Boolean).join(' ').toLowerCase()
   }));
-  const copies = new Map();
-  for (const op of operations) count(copies, op.id);
-  for (const op of operations) op.parallel = copies.get(op.id) > 1;
+  const byId = groupOperations(operations, 'id');
+  const services = groupOperations(operations, 'service');
+  for (const op of operations) op.parallel = byId.get(op.id).length > 1;
   const links = data.links.map(link => ({
     ...link, caller: operations[link.caller], callee: operations[link.callee]
   }));
@@ -23,21 +31,17 @@ export function buildModel(data) {
       link.callee.callers++;
     }
   }
-  const services = new Map();
-  for (const op of operations) {
-    if (!services.has(op.service)) services.set(op.service, []);
-    services.get(op.service).push(op);
-  }
-  return { operations, links, services, overview: overview(services, links) };
+  return { operations, links, byId, services, overview: overview(services, links) };
 }
 
 export function findOperation(model, id, version) {
-  return model.operations.find(op => op.id === id && (!version || op.version === version));
+  return model.byId.get(id)?.find(op => !version || op.version === version);
 }
 
 export function searchOperations(model, { query = '', service = '', protocol = '', sort = 'name' }) {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = model.operations.filter(op => (!service || op.service === service) &&
+  const candidates = service ? model.services.get(service) || [] : model.operations;
+  const found = candidates.filter(op =>
     (!protocol || op.protocol === protocol) && terms.every(term => op.text.includes(term)));
   // The response is already sorted by service and name, and sorting is stable.
   return sort === 'name' ? found : found.sort((a, b) => b[sort] - a[sort]);
@@ -60,18 +64,20 @@ export function walk(model, start, direction, depth) {
   const sides = [];
   if (direction !== 'callers') sides.push({ sign: 1, seen: new Set([start]), edge: [start] });
   if (direction !== 'callees') sides.push({ sign: -1, seen: new Set([start]), edge: [start] });
-  const peers = (op, sign) => (sign > 0 ? op.out.map(l => l.callee) : op.in.map(l => l.caller));
+  const edges = (op, sign) => sign > 0 ? op.out : op.in;
+  const endpoint = (link, sign) => sign > 0 ? link.callee : link.caller;
   let size = false;
-  for (let step = 1; step <= depth && levels.size < model.operations.length; step++) {
+  discover: for (let step = 1; step <= depth && levels.size < model.operations.length; step++) {
     for (const side of sides) {
       const next = [];
       for (const op of side.edge) {
-        for (const peer of peers(op, side.sign)) {
+        for (const link of edges(op, side.sign)) {
+          const peer = endpoint(link, side.sign);
           if (side.seen.has(peer)) continue;
           if (!levels.has(peer)) {
             if (levels.size >= LIMITS.nodes) {
               size = true;
-              continue;
+              break discover;
             }
             levels.set(peer, side.sign * step);
           }
@@ -86,18 +92,19 @@ export function walk(model, start, direction, depth) {
   if (complete && model.links.length > LIMITS.links) {
     return view(levels, nearestLinks(levels, depth), { size: true });
   }
-  const more = !complete && sides.some(side => side.edge.some(op => peers(op, side.sign).some(peer => !levels.has(peer))));
+  const more = !complete && !size && sides.some(({ edge, sign }) =>
+    edge.some(op => edges(op, sign).some(link => !levels.has(endpoint(link, sign)))));
   const links = [];
   for (const op of levels.keys()) {
     for (const link of op.out) {
       if (!levels.has(link.callee)) continue;
       if (links.length === LIMITS.links) {
-        return view(levels, nearestLinks(levels, depth), { depth: more && !size, size: true });
+        return view(levels, nearestLinks(levels, depth), { depth: more, size: true });
       }
       links.push(link);
     }
   }
-  return view(levels, links, { depth: more && !size, size });
+  return view(levels, links, { depth: more, size });
 }
 
 // Only overflowing walks change order. BFS visits callers by distance,
@@ -132,10 +139,14 @@ export function buildInside(start, data) {
     caller: items[caller], callee: items[callee], basis, siteCount: lines.length,
     sites: lines.map(line => ({ file: items[caller].file, line }))
   }));
+  for (const link of links) {
+    link.caller.out.push(link);
+    link.callee.in.push(link);
+  }
   const steps = new Map([[entry, 1]]);
   for (const item of steps.keys()) {
-    for (const link of links) {
-      if (link.caller === item && !steps.has(link.callee)) steps.set(link.callee, steps.get(item) + 1);
+    for (const { callee } of item.out) {
+      if (!steps.has(callee)) steps.set(callee, steps.get(item) + 1);
     }
   }
   const around = site => items.filter(item => steps.has(item) && item.file === site.file &&
@@ -155,10 +166,7 @@ export function buildInside(start, data) {
     const missing = link.siteCount - link.sites.length + rest.length;
     if (missing || !groups.size) unlocated.push({ ...link, sites: rest, siteCount: missing });
   }
-  for (const link of [...links, ...outgoing]) {
-    link.caller.out.push(link);
-    if (link.callee.internal) link.callee.in.push(link);
-  }
+  for (const link of outgoing) link.caller.out.push(link);
   const way = { caller: start, callee: entry, basis: 'entry', sites: [], siteCount: 0 };
   entry.in.unshift(way);
   return { steps, links: [way, ...links], outgoing, unlocated, truncated: data.truncated, gaps: data.gaps };

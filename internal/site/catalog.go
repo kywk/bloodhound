@@ -191,13 +191,21 @@ func (c *selection) finish(query string) {
 
 func versions(c impact.Catalog) map[string][]string {
 	pins := map[string][]string{}
-	for _, o := range c.Operations {
-		if !slices.Contains(pins[o.Service], o.Version) {
-			pins[o.Service] = append(pins[o.Service], o.Version)
+	// Keep common deployments compact without a second map. For a long
+	// history, defer deduplication to the sort instead of scanning every pair.
+	const scanLimit = 32
+	for i := range c.Operations {
+		o := &c.Operations[i]
+		vv := pins[o.Service]
+		if len(vv) >= scanLimit || !slices.Contains(vv, o.Version) {
+			pins[o.Service] = append(vv, o.Version)
 		}
 	}
-	for _, vv := range pins {
+	for service, vv := range pins {
 		slices.Sort(vv)
+		if len(vv) > scanLimit {
+			pins[service] = slices.Compact(vv)
+		}
 	}
 	return pins
 }
