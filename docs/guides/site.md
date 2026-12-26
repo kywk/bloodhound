@@ -78,7 +78,7 @@ go build -o .local/bloodhound .
 
 `kind` 支援 `add`、`remove`、`type_change`、`add_enum_value`、`semantic_change` 和單獨的 `retire`。省略 `mode` 時採用專案預設。可另附 `at` 與 `versions`，如 `{"billing":["1.4.0","2.0.0"]}`。每案最多 64 筆異動，請求上限 512 KiB。
 
-寫入須使用 `application/json`，拒絕未知欄位及多個 JSON 值。`field` 上限 1,024 位元組，不能用 `*` 作變更欄位。`before`、`after`、`example` 各限 8,192 位元組。變更型別或新增列舉值必填 `after`。無效輸入回傳 400，未通過站點驗證回傳 401，非管理者存取設定回傳 403。應用程式錯誤本文為 `{"error":"說明"}`。
+請求本文上限 512 KiB。寫入須使用 `application/json`，拒絕未知欄位及多個 JSON 值。`field` 上限 1,024 位元組，不能用 `*` 作變更欄位。`before`、`after`、`example` 各限 8,192 位元組。變更型別或新增列舉值必填 `after`。無效輸入回傳 400，未通過站點驗證回傳 401，非管理者存取設定回傳 403。應用程式錯誤本文為 `{"error":"說明"}`。
 
 目錄回傳 `project`、`user`、`admin`、`demo`、`environment`、`at`、`environments`、`modes`、`defaultMode`、`operations`、`gaps`。欄位與版本見上方 SAP 範例。建案與重開共用以下報告欄位。
 

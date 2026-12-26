@@ -14,7 +14,7 @@ python3 -B ci/release.py build .local/dist "$sha"
 python3 -B ci/release.py verify .local/dist "$sha"
 ```
 
-[check.sh](check.sh) 執行 Go 模組驗證、格式、靜態分析、競態測試、網頁語法、Java 合成行為、Python 轉接器和發布測試，再以 [check_docs.py](check_docs.py) 核對相對連結、標題、程式區塊語法、CI 說明和兩份 GitLab YAML。兩份 YAML 的語法檢查不能取代實際 Runner 的驗收。
+[check.sh](check.sh) 執行 Go 模組驗證、格式、靜態分析、競態測試、網頁語法、探索模型與報告輪詢單元測試、Java 合成行為、Python 轉接器和發布測試，再以 [check_docs.py](check_docs.py) 核對相對連結、標題、程式區塊語法、CI 說明和兩份 GitLab YAML。兩份 YAML 的語法檢查不能取代實際 Runner 的驗收。
 
 ## 發布作業
 

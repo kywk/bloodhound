@@ -1,19 +1,10 @@
-# 目錄職責
+# 修改入口
 
-[主規範](../AGENTS.md) · [架構](../docs/architecture/overview.md)
+[執行元件](../docs/architecture/overview.md#執行中的元件)列出 Go 套件、網站與轉接器的責任。跨元件變更一起核對下列檔案。
 
-| 路徑 | 職責 |
+| 變更 | 同步核對 |
 |---|---|
-| `main.go`、`web/` | 服務啟動與內嵌網站。 |
-| `internal/site/` | HTTP、MCP、身分、資料來源、報告與背景工作。 |
-| `internal/impact/` | 欄位規則、逐跳走訪及統計。 |
-| `internal/ai/` | 案件判讀的三種管道。 |
-| [adapters/](../adapters/README.md) | Raggle 與同版證據查詢，含整合重播。 |
-| [.gitlab-ci.yml](../.gitlab-ci.yml)、[ci/](../ci/README.md) | Bloodhound 自身的驗證、打包及部署。 |
-| [docs/examples/ci/](../docs/examples/ci/README.md) | 被分析服務的索引、AI 提案與部署登記。 |
-| `fixtures/`、`tests/` | 公開合成來源、規則對照和跨元件測試。 |
-| `docs/requirements/`、`docs/architecture/`、`docs/adr/` | 規格、元件責任與決策。 |
-| `docs/guides/`、`docs/examples/` | 站點接入、AI 管道、設定及部署範本。 |
-| `docs/tracking/` | 實作計畫、任務與驗收紀錄。 |
-
-隔離工作副本中的 `.local/` 存放建置、測試及部署產物。私有資料依主規範隔離。
+| 逐跳判定與報告 | `internal/impact/`、`internal/site/server.go`、`web/report*.js`、`web/paths.js` 與 [API](../docs/guides/site.md#案件與管理-api) |
+| 探索 | [圖形與走訪](../docs/tracking/handoff/architecture-explorer.md) |
+| 示範資料或轉接器 | `fixtures/`、`adapters/`、`tests/` 及 [打包清單](../ci/release.py) |
+| 交付 | [站點發布](../ci/README.md)或[被分析服務索引](../docs/examples/ci/README.md)各自的腳本、範例和管線 |

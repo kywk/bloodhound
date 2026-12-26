@@ -1,11 +1,8 @@
 # Bloodhound
 
-產品行為與驗收以[規格](docs/requirements/spec.md)為準。改介面先核對[架構與契約](docs/architecture/overview.md)，任務狀態見[任務表](docs/tracking/tasks.md)。
+先查[規格](docs/requirements/spec.md)與[架構契約](docs/architecture/overview.md)。改介面先讀 [DESIGN.md](DESIGN.md)，改探索另看[走訪與授權](docs/tracking/handoff/architecture-explorer.md)。
 
-- 公開程式、文件、測試與 CI 只使用可重播的合成資料。真實服務、路由、SDK 對照、快照與試點結果留在部署端私有空間。
-- 本機建置與測試在 `~/workspace/` 下的隔離副本執行，設定與產物放副本根目錄的 `.local/` 或 `local/`。禁止提交、強制加入或搬出後公開。提交前用 `git diff --cached --name-status` 核對。
-- CI/CD 分為[本專案發布](ci/README.md)與[被分析服務的索引](docs/examples/ci/README.md)，入口與憑證分開。
-
-按需查閱[技術選型](.agent-rules/tech-stack.md)、[目錄職責](.agent-rules/project-structure.md)、[工作追蹤](.agent-rules/tracking.md)與[驗收命令](.agent-rules/verification.md)。
-
-介面修改前先讀 [DESIGN.md](DESIGN.md)，核對產品線版本、頂欄與架構探索的深色特例，依[驗收命令](.agent-rules/verification.md)重播。
+- 公開程式、文件、測試與 CI 只用可重播的合成資料。真實路由、SDK 對照、快照及試點結果留在部署端。
+- 本機建置與測試依 [README](README.md#試跑合成案例)使用 `~/workspace/` 隔離副本，設定與產物限副本根目錄的 `.local/` 或 `local/`。禁止公開或強制加入，提交前核對 `git diff --cached --name-status`。
+- 修改前補行為測試，保留舊報告重開、證據順序與每次讀取的授權檢查。依[驗收命令](.agent-rules/verification.md)重播，按[追蹤規則](.agent-rules/tracking.md)記錄結果。
+- [專案發布](ci/README.md)與[服務索引](docs/examples/ci/README.md)分用入口和憑證。按需查[工具](.agent-rules/tech-stack.md)、[目錄](.agent-rules/project-structure.md)與[任務](docs/tracking/tasks.md)。
