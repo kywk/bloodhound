@@ -222,6 +222,24 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   main > :is(.directory, .detail) { padding-inline: 14px }
   #graph-help { display: none }
 }
+/* Keep the camera in view when the graph toolbar wraps on short desktops. */
+@media (min-width: 901px) and (max-height: 720px) {
+  :root:has(body.immersive) { --title-height: 40px }
+  .immersive main { min-height: 0; padding-bottom: 8px }
+  .immersive .toolbar { gap: 4px; padding: 4px 8px }
+  .immersive .controls { display: contents }
+  .immersive .segments span { padding-inline: 5px }
+  .immersive .scene { min-height: 250px }
+  /* Let wrapped legend rows take their own space outside the drawing surface. */
+  .immersive #canvas-area { display: grid; grid-template-rows: minmax(150px, 1fr) auto }
+  .immersive #graph { position: static; min-width: 0; min-height: 0 }
+  .immersive #legend { position: static; margin: 4px 60px 6px 8px }
+  .immersive .heading { top: 4px; right: 54px; padding: 0 8px; display: flex; flex-wrap: wrap; gap: 0 8px }
+  .immersive #stage-title { font-size: 18px }
+  .immersive #notice { flex-basis: 100% }
+  .immersive .camera { bottom: 8px }
+  .immersive footer { padding: 4px 8px }
+}
 @media (max-width: 900px) {
   main { display: block; height: auto }
   main > section { overflow: visible; border: 0; padding: 16px }

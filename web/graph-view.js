@@ -148,6 +148,7 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
   let colors = new Map();
   let focus, selected, hovered, neighbors = new Set();
   let width = 0, height = 0, frame = 0, transition = null, fitted = true;
+  const compact = () => height < 250;
   let camera = { ...VIEW, zoom: 1, x: 0, y: 0 };
   let whole = 1, flowing = true, orbiting = false, last = 0;
   let depth = 1000;
@@ -183,10 +184,14 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
     const xs = scene.points.map(p => p.rawX);
     const ys = scene.points.map(p => p.rawY);
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    camera.zoom = Math.min(1.9, (width - Math.min(230, width * .35)) / (right - left + 1), (height - 230) / (bottom - top + 1));
+    // Reserve space for the heading and legend without squeezing short canvases to a strip.
+    // Below 250px the legend has its own row. Leave more room above for the title.
+    const verticalMargin = compact() ? 80 : Math.min(230, height * 2 / 3);
+    camera.zoom = Math.min(1.9, (width - Math.min(230, width * .35)) / (right - left + 1),
+      (height - verticalMargin) / (bottom - top + 1));
     whole = camera.zoom;
     camera.x = -(left + right) / 2 * camera.zoom;
-    camera.y = -(top + bottom) / 2 * camera.zoom;
+    camera.y = -(top + bottom) / 2 * camera.zoom + (compact() ? 8 : 0);
   }
 
   const colorOf = p => (p.key === focus ? COLORS.focus : colors.get(p.node.item.service) || COLORS.neutral);
@@ -327,7 +332,9 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
 
   function drawLabels(order) {
     const priority = p => (p.key === focus ? 0 : p.key === selected ? 1 : p.key === hovered ? 2 : neighbors.has(p.key) ? 3 : 4);
-    const placed = [];
+    // Keep labels clear of the title, camera and direction marker.
+    const placed = compact() ? [[0, 0, width, 30], [width - 56, 0, width, height],
+      [0, height - 46, 126, height]] : [];
     context.font = '600 12px ' + FONT;
     context.textBaseline = 'middle';
     for (const p of order.toSorted((a, b) => priority(a) - priority(b) || a.far - b.far)) {
@@ -341,7 +348,14 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
       const important = priority(p) < 4;
       const middle = Math.max(12, Math.min(width - w - 12, p.sx - w / 2));
       // Below, above, then beside the node. Important labels settle for covering a node.
-      const boxes = [[middle, p.sy + gap], [middle, p.sy - gap], [p.sx - gap - w, p.sy], [p.sx + gap, p.sy]]
+      const positions = [[middle, p.sy + gap], [middle, p.sy - gap], [p.sx - gap - w, p.sy], [p.sx + gap, p.sy]];
+      if (compact()) {
+        for (const dy of [-gap, gap]) {
+          positions.push([p.sx - w, p.sy + dy], [p.sx, p.sy + dy]);
+          positions.push([p.sx - w - 12, p.sy + dy], [p.sx + 12, p.sy + dy]);
+        }
+      }
+      const boxes = positions
         .map(([x, y]) => [x - 8, y - half, x + w + 8, y + half])
         .filter(box => box[0] >= 0 && box[2] <= width && box[1] >= 0 && box[3] <= height &&
           !placed.some(o => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]));
@@ -363,7 +377,7 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
   // The marker names the call direction, which a turned view no longer shows.
   function drawAxes() {
     const { cy, sy, cp, sp } = angles();
-    const [x, y, size] = [44, height - 46, 26];
+    const [x, y, size] = compact() ? [20, height - 14, 12] : [44, height - 46, 26];
     context.font = '600 11px ' + FONT;
     context.lineWidth = 1.5;
     for (const [dx, dy, color, text] of [[0, cp, '#6f7f9f', ''], [sy, -cy * sp, '#6f7f9f', ''], [cy, sy * sp, '#ffd23f', '被呼叫端']]) {

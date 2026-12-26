@@ -45,7 +45,7 @@ function close(restore = true) {
 
 function layout() {
   const inNav = byId('pages').contains(document.activeElement);
-  close(false);
+  close(byId('account').contains(document.activeElement));
   byId('pages').hidden = narrow.matches;
   if (inNav && narrow.matches) byId('nav-toggle').focus();
 }

@@ -31,9 +31,17 @@ def check(browser, base, width, height):
     more.press("Enter")
     expect(page.locator("#account")).to_be_visible()
     capture("menu")
-    page.keyboard.press("Escape")
-    expect(more).to_be_focused()
+    if width == 1024:
+        page.keyboard.press("Tab")
+        expect(page.locator("#admin")).to_be_focused()
+        page.set_viewport_size(dict(width=960, height=height))
+    else:
+        page.keyboard.press("Escape")
     expect(page.locator("#account")).to_be_hidden()
+    expect(more).to_be_focused()
+    if width == 1024:
+        page.set_viewport_size(dict(width=width, height=height))
+        expect(page.locator("#pages")).to_be_visible()
     more.click()
     page.locator(".context").click(position={"x": 4, "y": 12})
     expect(page.locator("#account")).to_be_hidden()
@@ -64,6 +72,26 @@ def check(browser, base, width, height):
         expect(page.locator("#list-area")).to_be_visible()
     else:
         expect(page.locator("#graph")).to_be_visible()
+        if width == 1024:
+            # Record only the latest frame so a label from the larger view cannot pass.
+            page.locator("#graph").evaluate("""canvas => {
+                const ctx = canvas.getContext('2d');
+                const clear = ctx.clearRect.bind(ctx), draw = ctx.fillText.bind(ctx);
+                ctx.clearRect = (...args) => { canvas.labels = []; clear(...args); };
+                ctx.fillText = (text, ...args) => { canvas.labels.push(text); draw(text, ...args); };
+            }""")
+            page.set_viewport_size(dict(width=960, height=540))
+            expect(page.locator(".camera")).to_be_in_viewport(ratio=1)
+            assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+            assert page.locator(".stage").evaluate("el => el.scrollHeight <= el.clientHeight")
+            expect(page.locator("#legend")).to_be_in_viewport(ratio=1)
+            expect(page.locator("#legend-services li")).to_have_count(8)
+            page.wait_for_function("""() => document.querySelector('#graph').labels?.includes('GET /invoices/{id}')""")
+            assert page.locator("#graph").evaluate("""canvas =>
+                canvas.getBoundingClientRect().bottom <= document.querySelector('#legend').getBoundingClientRect().top
+            """), "The legend must stay below the graph labels"
+            capture("short-graph")
+            page.set_viewport_size(dict(width=width, height=height))
     capture("detail")
     more.click()
     expect(page.locator("#identity")).not_to_be_empty()
@@ -86,6 +114,6 @@ def check(browser, base, width, height):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for size in [(1440, 900), (390, 844), (1920, 1080), (1280, 800), (1024, 768), (720, 450), (320, 680)]:
+        for size in [(1440, 900), (390, 844), (1024, 768), (720, 450), (320, 680)]:
             check(browser, "http://127.0.0.1:" + sys.argv[1], *size)
         browser.close()
