@@ -13,3 +13,9 @@
 `sh ci/check.sh` 核對 27 份 Markdown、兩份 GitLab YAML、Java A–E、Go 競態、轉接器與部署腳本。`sh ci/integration.sh` 依序執行前後端發布與 Go 報告撤權重播。另在隔離目錄用 `release.py build`、`verify` 及 `deploy` 啟動實際 Go 程式包，首頁載入成功，合成目錄回傳 8 項生效操作，隨附的前後端 CI 入口可執行。測試以目前工作副本打包，使用當時的 HEAD 作為測試識別，並未建立正式發布版本。
 
 完整命令與環境見[驗收指引](../../../.agent-rules/verification.md)。本機使用實際資料庫及擷取器，模型與主機啟動命令使用本機替身。未將程式部署到正式站點，未透過正式 GitLab Runner、實際 systemd 或外部模型驗收。
+
+## 2026-12-26 單機預檢
+
+隔離副本使用 Go 1.27.4、Python 3.13.15、Node.js 22.24.0。以 HEAD 作為測試識別，依[發布指南](../../../ci/README.md#唯讀預檢與健康確認)重播 `python3 -B ci/release.py` 的 build、verify、preflight。指定不存在的發布目錄與執行即失敗的替身，預檢成功且目錄未建立。
+
+`python3 -B -m unittest discover -s tests -p test_ci.py` 六項通過。合成測試確認未執行啟動檔、拒絕連結目錄與同 SHA 異內容，啟動失敗回復前版。原探測管線可能接受傳輸失敗的 200，修正後以 curl 替身確認拒絕。未執行真實部署、Runner、資料庫、systemd 或外部推論。

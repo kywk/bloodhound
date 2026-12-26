@@ -28,6 +28,43 @@ class CI(unittest.TestCase):
         (dist / "release.json").write_text(json.dumps(manifest))
         return dist
 
+    def test_preflight_is_read_only(self):
+        commit = "a" * 40
+        dist = self.package(commit)
+        site = self.base / "site"
+        hook = self.base / "activate"
+        hook.write_text('#!/bin/sh\ntouch "$BH_RELEASE_ROOT.called"\n')
+        hook.chmod(0o700)
+        env = dict(os.environ, BH_RELEASE_ROOT=str(site), BH_ACTIVATE=str(hook))
+        subprocess.run([sys.executable, "-B", release.__file__, "preflight", dist, commit],
+                       env=env, check=True)
+        self.assertFalse(site.exists())
+        self.assertFalse((self.base / "site.called").exists())
+        with self.assertRaises(ValueError):
+            release.preflight(dist, commit, site, self.base)
+        site.mkdir()
+        (site / "releases").symlink_to(self.base)
+        with self.assertRaises(ValueError):
+            release.preflight(dist, commit, site, hook)
+
+    def test_preflight_rejects_same_commit_with_different_contents(self):
+        site = self.base / "site"
+        hook = self.base / "activate"
+        hook.touch(mode=0o700)
+        dist = self.package("good")
+        target = site / "releases/good"
+        target.parent.mkdir(parents=True)
+        dist.rename(target)
+        (target / release.BINARY).chmod(0o755)
+        (site / "current").symlink_to(target)
+        incoming = self.package("good")
+        (incoming / release.BINARY).write_text("other build")
+        (incoming / "release.json").write_text(json.dumps({
+            "commit": "good", "sha256": release.inventory(incoming)}))
+        with self.assertRaisesRegex(ValueError, "differs"):
+            release.deploy(incoming, "good", site, hook)
+        self.assertEqual((site / "current").resolve(), target)
+
     def test_activation_and_rollback(self):
         site, hook = self.base / "site", self.base / "activate"
         hook.write_text('#!/bin/sh\nset -eu\ntest "$(readlink "$BH_SITE/current")" = "$1"\n'
@@ -74,10 +111,19 @@ class CI(unittest.TestCase):
             path = self.base / name
             path.write_text("#!/bin/sh\n" + command + "\n")
             path.chmod(0o700)
+        probe = self.base / "probe"
+        probe.touch(mode=0o600)
         env = {"PATH": str(self.base) + os.pathsep + os.environ["PATH"],
-               "RUN": str(self.base), "BH_PROBE_CONFIG": "synthetic"}
+               "RUN": str(self.base), "BH_PROBE_CONFIG": str(probe)}
         subprocess.run(["sh", ROOT / "ci/activate-systemd.sh", self.base], env=env, check=True)
         self.assertTrue((self.base / "restarted").is_file())
+        (self.base / "curl").write_text("#!/bin/sh\necho 200\nexit 18\n")
+        sleep = self.base / "sleep"
+        sleep.write_text("#!/bin/sh\nexit 0\n")
+        sleep.chmod(0o700)
+        with self.assertRaises(subprocess.CalledProcessError):
+            subprocess.run(["sh", ROOT / "ci/activate-systemd.sh", self.base], env=env,
+                           check=True, capture_output=True)
 
     def test_fail_closed_job_scope(self):
         for job, service in (("index", "../other"), ("propose", "demo"), ("record", "demo")):
