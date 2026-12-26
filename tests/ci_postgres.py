@@ -66,7 +66,7 @@ class Pipeline(unittest.TestCase):
                 reader = make_conninfo(dsn, dbname=admin.info.dbname, user=role, password=password)
                 storage = Path(tmp).resolve()
                 env = {k: v for k, v in os.environ.items()
-                       if not k.startswith(("CI_", "BH_", "RAGGLE_", "DOGSTACK_", "PG", "DEPLOYED_", "REMOVED_"))}
+                       if not k.startswith(("CI_", "BH_", "RAGGLE_", "PG", "DEPLOYED_", "REMOVED_"))}
                 env.update(CI_PROJECT_DIR=str(checkout), CI_PROJECT_URL="https://example.invalid/" + service,
                            CI_COMMIT_SHA=commit, CI_PIPELINE_SOURCE="push", CI_DEFAULT_BRANCH="main",
                            CI_COMMIT_BRANCH="main", CI_COMMIT_REF_PROTECTED="true", RAGGLE_DSN=reader,

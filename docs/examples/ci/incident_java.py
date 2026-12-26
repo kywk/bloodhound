@@ -95,7 +95,7 @@ def _files(root, symbols):
 
 def enrich(snapshot: dict, root: Path) -> list[dict]:
     """Add incident evidence in place. Newly discovered methods have no grants."""
-    if snapshot.get('extractor', {}).get('name', 'dogstack-spring') != 'dogstack-spring':
+    if snapshot['extractor']['name'] != 'dogstack-spring':
         return []
     entities = snapshot['entities']
     symbols = [e for e in entities if e['kind'] == 'symbol' and e['language'] == 'java'

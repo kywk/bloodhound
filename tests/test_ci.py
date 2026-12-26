@@ -79,12 +79,6 @@ class CI(unittest.TestCase):
         subprocess.run(["sh", ROOT / "ci/activate-systemd.sh", self.base], env=env, check=True)
         self.assertTrue((self.base / "restarted").is_file())
 
-    def test_settings_from_before_the_raggle_rename(self):
-        script = "import pipeline; print(pipeline.need('RAGGLE_SERVICE'), pipeline.need('RAGGLE_DSN'))"
-        shown = subprocess.check_output([sys.executable, "-B", "-c", script], cwd=ROOT / "docs/examples/ci", text=True,
-                                        env={"DOGSTACK_SERVICE": "old", "DOGSTACK_DSN": "old", "RAGGLE_DSN": "new"})
-        self.assertEqual(shown.split(), ["old", "new"])
-
     def test_fail_closed_job_scope(self):
         for job, service in (("index", "../other"), ("propose", "demo"), ("record", "demo")):
             proc = subprocess.run([sys.executable, "-B", ROOT / "docs/examples/ci/pipeline.py", job],

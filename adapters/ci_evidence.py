@@ -115,9 +115,7 @@ def bundle_for(stack, site, user, ref, gaps):
 
     try:
         if "evidence.json" in hashes or (root / "evidence.json").exists():
-            if "dogstack" in manifest and not hashes.get("evidence.json"):
-                raise ValueError
-            extra = json.loads(checked(root, "evidence.json", hashes.get("evidence.json")).read_bytes())
+            extra = json.loads(checked(root, "evidence.json", hashes["evidence.json"]).read_bytes())
             if (extra["service"] != ref.service or extra["commit"] != ref.commit
                     or extra["snapshot_sha256"] != hashes["snapshot.json"]
                     or not isinstance(extra.get("sources", {}), dict)

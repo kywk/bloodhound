@@ -174,7 +174,7 @@ def enrich(snapshot: dict, root: Path) -> list[dict]:
                 owners.setdefault(file, []).append(entity)
     files = {p["file"] for p in proofs.values()} | owners.keys()
     # Listener methods need not be reachable from any REST controller.
-    if snapshot.get("extractor", {}).get("name") == "dogstack-spring":
+    if snapshot["extractor"]["name"] == "dogstack-spring":
         java = root / "src/main/java"
         if java.resolve() == java:
             files.update(str(p.relative_to(root)) for p in java.rglob("*.java"))

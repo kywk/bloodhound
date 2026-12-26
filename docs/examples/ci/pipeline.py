@@ -8,12 +8,10 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-# Services set up before Raggle was renamed still use DOGSTACK_ variables.
-ENV = {"RAGGLE_" + k.removeprefix("DOGSTACK_"): v for k, v in os.environ.items() if k.startswith("DOGSTACK_")} | os.environ
 
 
 def need(key):
-    value = ENV.get(key, "")
+    value = os.environ.get(key, "")
     if not value.strip():
         raise ValueError(f"missing {key}")
     return value
@@ -27,7 +25,7 @@ def full_path(key):
 
 
 def flag(key):
-    value = ENV.get(key, "0")
+    value = os.environ.get(key, "0")
     if value not in ("0", "1"):
         raise ValueError(f"{key} requires 0 or 1")
     return value == "1"
@@ -37,7 +35,7 @@ def run(script, *params, allow=(), dsn=""):
     # A checkout, indexer or proposal command should never inherit database credentials.
     keep = {"PATH", "HOME", "TMPDIR", "LANG", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE",
             "XDG_CACHE_HOME", "SSL_CERT_FILE", "GIT_CONFIG_NOSYSTEM"}
-    env = {k: v for k, v in ENV.items() if k in keep or k.startswith(allow)}
+    env = {k: v for k, v in os.environ.items() if k in keep or k.startswith(allow)}
     if dsn:
         env["RAGGLE_DSN"] = need(dsn)
     subprocess.run([sys.executable, "-B", HERE / script, *params], check=True, env=env)
@@ -49,8 +47,8 @@ def record(service):
         option = "started-at" if name == "at" else name
         args.extend(("--" + option, need("DEPLOYED_" + name.upper())))
     for key, option in (("REMOVED_AT", "--ended-at"), ("DEPLOYED_RELEASE", "--release")):
-        if ENV.get(key):
-            args.extend((option, ENV[key]))
+        if os.environ.get(key):
+            args.extend((option, os.environ[key]))
     run("record_deployment.py", *args, dsn="BH_CD_DSN")
 
 
@@ -58,9 +56,9 @@ def execute(job):
     service = need("RAGGLE_SERVICE")
     if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", service):
         raise ValueError("invalid RAGGLE_SERVICE")
-    protected = ENV.get("CI_COMMIT_REF_PROTECTED") == "true"
+    protected = os.environ.get("CI_COMMIT_REF_PROTECTED") == "true"
     if job == "record":
-        if not protected or ENV.get("CI_PIPELINE_SOURCE") == "merge_request_event":
+        if not protected or os.environ.get("CI_PIPELINE_SOURCE") == "merge_request_event":
             raise ValueError("deployment requires a protected ref")
         return record(service)
 
@@ -73,18 +71,18 @@ def execute(job):
     if not framework:
         raise ValueError("select frontend or backend")
     project = full_path("CI_PROJECT_DIR")
-    root = (project / ENV.get("BH_SERVICE_DIR", ".")).resolve()
+    root = (project / os.environ.get("BH_SERVICE_DIR", ".")).resolve()
     if not root.is_relative_to(project) or not root.is_dir():
         raise ValueError("invalid service directory")
     sha, run_id = need("CI_COMMIT_SHA"), need("CI_JOB_ID")
     if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", sha) or not re.fullmatch("[0-9]+", run_id):
         raise ValueError("invalid GitLab commit or job ID")
-    repo = ENV.get("BH_REPO") or need("CI_PROJECT_URL")
+    repo = os.environ.get("BH_REPO") or need("CI_PROJECT_URL")
     args = ["--service", service, "--repo", repo, "--commit", sha]
     inputs = ["--root", root]
     for key, option in (("BH_CONFIG", "--config"), ("BH_JAVA_ROOT", "--java-root"), ("BH_OPENAPI", "--openapi")):
-        if ENV.get(key):
-            inputs += [option, ENV[key]]
+        if os.environ.get(key):
+            inputs += [option, os.environ[key]]
 
     def invoke(action, dest, *extra, **env):
         run("service_index.py", framework, action, *args, "--bundle", dest, *extra, **env)
@@ -92,8 +90,8 @@ def execute(job):
     if job == "index" and flag("BH_INCIDENT_INDEX"):
         inputs.append("--incidents")
 
-    if mr and not ENV.get("BH_PREVIEW_ROOT"):
-        if ENV.get("BH_PREVIEW_DSN"):
+    if mr and not os.environ.get("BH_PREVIEW_ROOT"):
+        if os.environ.get("BH_PREVIEW_DSN"):
             raise ValueError("a preview reader requires BH_PREVIEW_ROOT")
         with tempfile.TemporaryDirectory() as temp:
             bundle = Path(temp) / "build"
@@ -112,11 +110,11 @@ def execute(job):
                       "--agent", full_path("BH_AI_COMMAND"), allow=("BH_AI_",))
     if flag("BH_INCLUDE_SOURCES"):
         inputs.append("--include-sources")
-    if ENV.get("BH_MAPPINGS"):
+    if os.environ.get("BH_MAPPINGS"):
         inputs.extend(("--mappings", full_path("BH_MAPPINGS")))
     invoke("build", bundle, *inputs)
     if mr:
-        if ENV.get("BH_PREVIEW_DSN"):
+        if os.environ.get("BH_PREVIEW_DSN"):
             invoke("preview", bundle, "--select", dsn="BH_PREVIEW_DSN")
         else:
             invoke("verify", bundle)

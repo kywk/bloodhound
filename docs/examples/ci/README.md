@@ -154,7 +154,7 @@ record-service-deployment:
       artifacts: true
 ```
 
-Raggle 原名 Dogstack。既有服務設定的 `DOGSTACK_*` 變數仍可由[入口程式](pipeline.py)讀取，新舊並存時採用 `RAGGLE_*`。直接執行其他腳本時請使用新名稱。服務的 `.dogstack/` 目錄、清單的 `dogstack` 欄位與資料庫角色維持不變，既有索引不需重建。
+Raggle 原名 Dogstack，所有變數只接受 `RAGGLE_*`，`DOGSTACK_*` 不再讀取。服務的 `.dogstack/` 目錄、清單的 `dogstack` 欄位、擷取器名稱與 `dogstack_*` 資料庫角色仍是 Raggle 的現行介面，維持不變。
 
 [入口程式](pipeline.py)和 GitLab 規則都會檢查事件。索引及登記作業使用 `allow_failure`，請將失敗納入維運告警並單獨重試。跨專案 MR 不執行。只在受信任 Runner 使用私有掛載，分離 MR 和正式工作的寫權。禁止把 DSN、金鑰或私有索引寫入公開產物。
 

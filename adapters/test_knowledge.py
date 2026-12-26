@@ -189,6 +189,9 @@ class Artifacts(unittest.TestCase):
 
     def bundle(self, user="reader"):
         self.write("evidence.json", self.extra)
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        manifest["sha256"]["evidence.json"] = hashlib.sha256((self.root / "evidence.json").read_bytes()).hexdigest()
+        self.write("manifest.json", manifest)
         return ci.bundle_for(self.stack, self.site, user, self.ref, self.gaps)
 
     def flows(self, user="reader"):
@@ -209,6 +212,12 @@ class Artifacts(unittest.TestCase):
         self.assertIn("x.price", self.flows()[0]["excerpt"])
         (self.root / "source/pages/x.vue").write_text("stale")
         self.assertEqual(self.flows(), [])
+        self.assertTrue(self.gaps)
+
+    def test_evidence_must_be_listed_in_the_manifest(self):
+        self.write("evidence.json", self.extra)
+        bundle = ci.bundle_for(self.stack, self.site, "reader", self.ref, self.gaps)
+        self.assertEqual((bundle.sources, bundle.mappings), ({}, []))
         self.assertTrue(self.gaps)
 
     def test_unmatched_snapshot_or_database(self):
