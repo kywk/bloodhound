@@ -6,8 +6,10 @@
 
 | 變更 | 重播 |
 |---|---|
-| 網站 | 啟動 `-demo`，執行 `python3 -B tests/web_smoke.py 8765`。導覽與驗證入口執行 `python3 -B tests/web_shell.py 8765`，可指定 `BH_SCREENSHOTS` 保存合成截圖。大量資料與繪圖另跑 `python3 -B tests/web_scale.py 8765 --verify`。 |
+| 網站 | 啟動 `-demo`，執行 `python3 -B tests/web_smoke.py 8765`。導覽與驗證入口執行 `python3 -B tests/web_shell.py 8765`，可指定 `BH_SCREENSHOTS` 保存合成截圖。三支腳本彼此獨立，各用自己的服務與埠即可同時執行。大量資料與繪圖另跑 `python3 -B tests/web_scale.py 8765 --verify`。 |
 | 版本與效能 | `go test ./internal/site -run TestVersions -bench BenchmarkVersions -benchmem`。比對條件見[目錄與報告量測](../docs/tracking/devlog/catalog-review.md#量測)。 |
+| 資源、壓縮與來源快取 | `go test ./internal/site -run 'TestAssets|TestDataCompression|TestSourceReuse'`。大型來源量測加 `-bench BenchmarkLargeSource -benchmem`。 |
+| 報告摘要文字 | `node tests/report_text.mjs`。 |
 | 走訪與輪詢 | 操作查找與內部方法跑 `node tests/graph_model.mjs`。走訪比對 `go test ./internal/site -run 'TestTraceMatchesPage|TestWalkOverflowOrder|TestWalkNodeOverflow'`、`node tests/graph_walk.mjs`。輪詢比對 `node tests/report_result.mjs`。 |
 | 前後端腳本 | 依[準備建置環境](../docs/examples/ci/README.md#準備建置環境)指定 `RAGGLE_CHECKOUT`，執行 `python3 -B tests/ci_reference.py -v`。 |
 | 匯入與發布 | 在空白一次性資料庫設定 `BH_TEST_ADMIN_DSN`，執行 `python3 -B tests/ci_postgres.py -v`。 |

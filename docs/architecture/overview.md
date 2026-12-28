@@ -59,7 +59,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 | 元件 | 職責 |
 |---|---|
-| [main.go](../../main.go)、[web](../../web/) | Go 內嵌靜態 HTML、CSS 與 JavaScript，使用同源 HTTP API。 |
+| [main.go](../../main.go)、[web](../../web/) | Go 內嵌靜態 HTML、CSS 與 JavaScript，使用同源 HTTP API。啟動時壓縮資源並計算內容雜湊，各頁以帶雜湊的路徑載入。 |
 | [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復、MCP 取證及選用的 Agent 呼叫關係查詢。 |
 | [adapters](../../adapters/README.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
@@ -103,8 +103,21 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 唯讀頁面，將同一份有權讀取的目錄轉為呼叫圖。[graph.go](../../internal/site/graph.go) 轉換方向並聚合關係，[explore.js](../../web/explore.js) 管理目錄、清單與明細，[graph-model.js](../../web/graph-model.js) 在瀏覽器走訪，[graph-view.js](../../web/graph-view.js) 繪製 3D 圖。使用者展開單一操作時，[internals.py](../../adapters/internals.py) 先核對操作讀權與 `source_users`，再走訪同版 CodeGraph 的方法呼叫。選用的 Agent 查詢以綁定的讀者身分走訪同一份圖，規則由 [walk.go](../../internal/site/walk.go) 比照頁面。資料流、契約與元件責任見[架構探索設計](architecture-explorer.md)，開發狀態見[任務表](../tracking/tasks.md)。
 
+### 網頁模組
+
+原生 ES 模組，沒有建置步驟。`app.js` 是工作台入口，`explore.js` 是探索入口，兩者只負責狀態與流程。
+
+| 模組 | 責任 |
+|---|---|
+| `shell.js`、`ui.js`、`terms.js` | 共用頂欄與驗證提示、DOM 與請求工具、判定與變更種類的名稱 |
+| `changes.js`、`picker.js`、`scope.js`、`settings.js` | 變更卡、操作與欄位選取、時間與版本、AI 設定 |
+| `report.js`、`report-result.js`、`paths.js`、`report-text.js` | 送出與輪詢、比對內容是否變動、路徑瀏覽、可貼上的文字摘要 |
+| `explore-parts.js`、`graph-model.js`、`graph-view.js` | 探索的顯示元件、走訪純函式、畫布 |
+
 ### 保存與授權
 
 單程序以專案私有 JSON 保存設定與報告，四個背景工作者處理判讀。送件前保存執行狀態，已取得任務 ID 時立即保存。重啟只接續排隊中的案件、查詢已知任務，或依原訊息識別碼查回 Corgi 任務。無法核對受理結果時，保留「受理狀態不明」，不重送。
+
+`sources` 契約檔解析後留在記憶體，每次讀取前核對檔案大小、修改時間與檔案身分，異動即重讀。授權、版本選取與證據比對不快取。
 
 取用報告、AI 送件與寫入判讀、MCP 讀取都會重新核對案件身分和固定版本。重新分析所得的路徑或引用證據與原報告不符時停止提供。部署時間查詢的缺口保留原案紀錄。AI 結果依[引用與驗收規則](../requirements/spec.md#變更案的三種-ai-接入方式)核對。

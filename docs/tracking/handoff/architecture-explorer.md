@@ -6,4 +6,4 @@
 
 - **關聯**　依[關係判定](../../architecture/architecture-explorer.md#關係判定)處理方向、並存版本和同位置去重。不可改動既有報告的序列化結果，否則重開時證據比對會失敗。
 - **內部入口**　依[內部圖契約](../../architecture/architecture-explorer.md#內部圖契約)核對讀權與位置。Spring route 可能缺類別前綴，OpenAPI 可能沒有行號，Nuxt 的 `call-scan` 指向呼叫端。升級 CodeGraph 時重驗這三種來源。
-- **交付**　CSP 限同源，禁用行內腳本、行內樣式與 CDN。網站模組放在 `web/` 根層供 `ci/check.sh` 檢查。新增轉接器或示範檔須同步更新 `ci/release.py` 的打包清單。
+- **網頁**　無狀態的顯示元件放在 `web/explore-parts.js`，`web/explore.js` 只留載入、狀態與事件。CSP、模組位置與打包清單見[連動檔案](../../../.agent-rules/project-structure.md)。

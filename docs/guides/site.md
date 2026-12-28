@@ -76,7 +76,7 @@ go build -o .local/bloodhound .
 }
 ```
 
-`kind` 支援 `add`、`remove`、`type_change`、`add_enum_value`、`semantic_change` 和單獨的 `retire`。省略 `mode` 時採用專案預設。可另附 `at` 與 `versions`，如 `{"billing":["1.4.0","2.0.0"]}`。每案最多 64 筆異動，請求上限 512 KiB。
+`kind` 支援 `add`、`remove`、`type_change`、`add_enum_value`、`semantic_change` 和單獨的 `retire`。省略 `mode` 時採用專案預設。可另附 `at` 與 `versions`，如 `{"billing":["1.4.0","2.0.0"]}`。每案最多 64 筆異動。
 
 請求本文上限 512 KiB。寫入須使用 `application/json`，拒絕未知欄位及多個 JSON 值。`field` 上限 1,024 位元組，不能用 `*` 作變更欄位。`before`、`after`、`example` 各限 8,192 位元組。變更型別或新增列舉值必填 `after`。無效輸入回傳 400，未通過站點驗證回傳 401，非管理者存取設定回傳 403。應用程式錯誤本文為 `{"error":"說明"}`。
 
@@ -96,6 +96,12 @@ go build -o .local/bloodhound .
 網站的「時間與版本」可逐筆加入服務及候選版本，或貼上整份 JSON。套用時會一併納入尚未按「加入版本」的輸入。同一服務的相同版本只會加入一次。
 
 建立與讀取報告會傳回 `ETag`。網頁在 AI 判讀期間及點開來源時，可帶 `If-None-Match` 重查。伺服器先核對當下讀權與證據，通過且內容相同才回應 304。撤權或證據已變更時回應 404 並清除畫面上的報告。維持 `Cache-Control: no-store`，代理不可自行回覆快取內容。
+
+所有 `/api/` 回應都是 `no-store`。本站頁面的請求（`Sec-Fetch-Site: same-origin`）若接受 gzip，1,400 位元組以上的回應會壓縮。代理須原樣轉送 `Sec-Fetch-Site`、`Accept-Encoding`、`If-None-Match` 與回應的 `Vary`，不要另外壓縮 `/api/`。
+
+網頁資源不含專案資料。`/v/<雜湊>/` 下的腳本與樣式可由瀏覽器長期保存，HTML 每次以 ETag 確認，換版後立即生效。代理若採路徑白名單，除了 `/`、`/explore.html` 與 `/brand/`，還要放行 `/v/`。
+
+更新 `sources` 檔時，先寫入同目錄的暫存檔再更名。下一次請求會重新解析，不必重啟。
 
 首次開啟工作台或架構探索遇到 401 時，請先登入企業站點，再按「重新驗證身分」重載原連結。右上「更多功能」可核對工作區與站點帳號。專案管理者可在影響分析工作台從此處開啟「AI 設定」。
 

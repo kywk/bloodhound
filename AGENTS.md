@@ -1,8 +1,19 @@
 # Bloodhound
 
-先查[規格](docs/requirements/spec.md)與[架構契約](docs/architecture/overview.md)。改介面先讀 [DESIGN.md](DESIGN.md)，改探索另看[走訪與授權](docs/tracking/handoff/architecture-explorer.md)。
+Go 單程序服務內嵌原生網頁。沿欄位逐跳找出受影響的下游，每次讀取都依當下讀權重驗。行為以[規格](docs/requirements/spec.md)為準，判定與授權以[架構契約](docs/architecture/overview.md)為準。
 
-- 公開程式、文件、測試與 CI 只用可重播的合成資料。真實路由、SDK 對照、快照及試點結果留在部署端。
-- 本機建置與測試依 [README](README.md#試跑合成案例)使用 `~/workspace/` 隔離副本，設定與產物限副本根目錄的 `.local/` 或 `local/`。禁止公開或強制加入，提交前核對 `git diff --cached --name-status`。
-- 修改前補行為測試，保留舊報告重開、證據順序與每次讀取的授權檢查。依[驗收命令](.agent-rules/verification.md)重播，按[追蹤規則](.agent-rules/tracking.md)記錄結果。
-- [專案發布](ci/README.md)與[服務索引](docs/examples/ci/README.md)分用入口和憑證。按需查[工具](.agent-rules/tech-stack.md)、[目錄](.agent-rules/project-structure.md)與[任務](docs/tracking/tasks.md)。
+- **資料**　公開程式、文件、測試與 CI 只用可重播的合成資料。真實路由、SDK 對照、快照及試點結果留在部署端。`local/` 與 `.local/` 是私有產物，不讀取內容、不公開、不強制加入。提交前核對 `git diff --cached --name-status`。
+- **環境**　在 `~/workspace/` 的隔離副本建置與測試，依 [README](README.md#試跑合成案例)設定快取。
+- **相容**　舊報告須能按原連結重開且內容相同。改動報告欄位、證據順序或判定前，先補行為測試。
+- **驗收**　依[驗收命令](.agent-rules/verification.md)按異動範圍重播，再按[追蹤規則](.agent-rules/tracking.md)留下紀錄。
+
+按異動範圍先讀：
+
+| 範圍 | 文件 |
+|---|---|
+| 網頁外觀、文案或互動 | [DESIGN.md](DESIGN.md) |
+| 架構探索、呼叫圖走訪 | [走訪與授權注意事項](docs/tracking/handoff/architecture-explorer.md) |
+| 跨元件修改 | [連動檔案與隱性約束](.agent-rules/project-structure.md) |
+| 新增或升級依賴 | [技術選型](.agent-rules/tech-stack.md) |
+| Bloodhound 自身發布 | [專案發布](ci/README.md) |
+| 替其他服務建索引 | [服務索引](docs/examples/ci/README.md)，入口與憑證和專案發布分開 |

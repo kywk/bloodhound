@@ -159,6 +159,7 @@ Go 以 stdin 送出下列請求，沿用既有命令、45 秒期限與錯誤遮�
 |---|---|
 | `web/explore.html`、`web/explore.css` | 頁面結構與深色主題 |
 | `web/explore.js` | 載入、網址狀態、搜尋、列表與明細 |
+| `web/explore-parts.js` | 無狀態的標籤、表格列、來源與清單文字 |
 | `web/graph-model.js` | 純函式：索引、走訪、服務彙總、內外銜接。不接觸 DOM |
 | `web/graph-view.js` | 佈局、投影、繪製、點選與鏡頭 |
 
