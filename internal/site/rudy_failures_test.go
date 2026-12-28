@@ -253,6 +253,9 @@ func TestRudyCorgiProjectHint(t *testing.T) {
 	if w.Code == 200 || !strings.Contains(w.Body.String(), "正式") || !strings.Contains(w.Body.String(), "ID") {
 		t.Error("沒有提示核對正式 ID", w.Code, w.Body.String())
 	}
+	if strings.Contains(w.Body.String(), v["url"].(string)) {
+		t.Error("錯誤訊息不應包含端點", w.Body.String())
+	}
 	h.expect(h.finish(h.submit("corgi").ID), "failed")
 	if m.work("corgi") != 0 {
 		t.Error("送件")
