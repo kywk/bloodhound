@@ -9,6 +9,7 @@ WorkingDirectory=/opt/bloodhound/current
 EnvironmentFile=/etc/bloodhound/runtime.env
 ExecStart=/opt/bloodhound/current/bloodhound -listen 127.0.0.1:8765 -site /etc/bloodhound/site.json -data /var/lib/bloodhound
 StateDirectory=bloodhound
+StateDirectoryMode=0700
 UMask=0077
 Restart=on-failure
 

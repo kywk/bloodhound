@@ -4,4 +4,4 @@
 
 Bloodhound 保留端點核准、讀權重驗、引用核對、MCP 取證與報告持久化。`internal/ai` 是唯一的接點，只轉換設定、核對成果結構並對應報告狀態。Rudy 不能放寬站點核准的目的地，結果不明時也不重送。
 
-代價是相依套件增加，Go 下限升至 1.26，且 Corgi Project 必須填正式 ID。其他行為差異見[管道指南](../guides/providers.md)，切換方式見[升級步驟](../guides/site.md#升級至-rudy-版本)。
+代價是相依套件增加，Go 下限升至 1.26，且 Corgi Project 必須填正式 ID。其他行為差異見[管道指南](../guides/providers.md)，切換方式見[升級步驟](../guides/operations.md#升級至-rudy-版本)。

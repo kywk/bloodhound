@@ -13,7 +13,8 @@ Go 單程序服務內嵌原生網頁。沿欄位逐跳找出受影響的下游�
 |---|---|
 | 網頁外觀、文案或互動 | [DESIGN.md](DESIGN.md) |
 | 架構探索、呼叫圖走訪 | [走訪與授權注意事項](docs/tracking/handoff/architecture-explorer.md) |
+| 設定、API、MCP 或維運行為 | [文件索引](docs/README.md)，找到該事實唯一的文件後更新 |
 | 跨元件修改 | [連動檔案與隱性約束](.agent-rules/project-structure.md) |
 | 新增或升級依賴 | [技術選型](.agent-rules/tech-stack.md) |
-| Bloodhound 自身發布 | [專案發布](ci/README.md) |
+| Bloodhound 自身發布 | [打包與管線](ci/README.md)、[部署設定指南](docs/guides/deployment.md) |
 | 替其他服務建索引 | [服務索引](docs/examples/ci/README.md)，入口與憑證和專案發布分開 |

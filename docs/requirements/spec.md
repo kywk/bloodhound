@@ -2,7 +2,7 @@
 
 維運工程師要回答兩個問題。**影響分析**判斷某欄位改動會改變哪些服務、API 與前端功能，供通知與驗證使用。**架構探索**查詢誰呼叫誰，協助選取起點。兩者共用已授權的版本化目錄，只有前者建立報告。
 
-[架構與判定規則](../architecture/overview.md) · [技術選型](../../.agent-rules/tech-stack.md) · [站點與 API 契約](../guides/site.md#案件與管理-api) · [詞彙表](../../GLOSSARY.md)
+[架構與判定規則](../architecture/overview.md) · [技術選型](../../.agent-rules/tech-stack.md) · [站點與 API 契約](../guides/api.md) · [詞彙表](../../GLOSSARY.md)
 
 現行 Go 報告須能按原連結重開並重新驗證。[ADR 0001](../adr/0001-go-server.md) 免除的是已退役 Python v2 的移轉需求。
 
@@ -32,7 +32,7 @@
 
 ## 重建時必須保留的行為
 
-[設計](../../DESIGN.md)定義版面、操作順序與斷點。[站點契約](../guides/site.md#案件與管理-api)定義請求及回應欄位，[逐跳規則](../architecture/overview.md#逐跳追查)定義判定順序、停止條件、合流與統計。三者須用下方相同案例驗收。
+[設計](../../DESIGN.md)定義版面、操作順序與斷點。[站點契約](../guides/api.md)定義請求及回應欄位，[逐跳規則](../architecture/overview.md#逐跳追查)定義判定順序、停止條件、合流與統計。三者須用下方相同案例驗收。
 
 | 狀態或動作 | 預期結果 |
 |---|---|

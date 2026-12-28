@@ -16,6 +16,6 @@
 
 ## 2026-12-26 單機預檢
 
-隔離副本使用 Go 1.27.4、Python 3.13.15、Node.js 22.24.0。以 HEAD 作為測試識別，依[發布指南](../../../ci/README.md#唯讀預檢與健康確認)重播 `python3 -B ci/release.py` 的 build、verify、preflight。指定不存在的發布目錄與執行即失敗的替身，預檢成功且目錄未建立。
+隔離副本使用 Go 1.27.4、Python 3.13.15、Node.js 22.24.0。以 HEAD 作為測試識別，依[發布指南](../../../docs/guides/deployment.md#5-發布程式)重播 `python3 -B ci/release.py` 的 build、verify、preflight。指定不存在的發布目錄與執行即失敗的替身，預檢成功且目錄未建立。
 
 `python3 -B -m unittest discover -s tests -p test_ci.py` 六項通過。合成測試確認未執行啟動檔、拒絕連結目錄與同 SHA 異內容，啟動失敗回復前版。原探測管線可能接受傳輸失敗的 200，修正後以 curl 替身確認拒絕。未執行真實部署、Runner、資料庫、systemd 或外部推論。

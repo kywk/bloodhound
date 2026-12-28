@@ -1,6 +1,6 @@
 # Bloodhound 架構
 
-[產品規格](../requirements/spec.md) · [技術選型](../../.agent-rules/tech-stack.md) · [站點與 API](../guides/site.md) · [架構探索契約](architecture-explorer.md) · [AI 通訊契約](../guides/providers.md)
+[產品規格](../requirements/spec.md) · [技術選型](../../.agent-rules/tech-stack.md) · [設定](../guides/configuration.md) · [API](../guides/api.md) · [架構探索契約](architecture-explorer.md) · [AI 通訊契約](../guides/providers.md)
 
 ## 服務與索引
 
@@ -65,7 +65,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
 | [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的設定轉換、成果核對與狀態對應，通訊交由 Rudy。 |
 
-每次查詢依[站點設定](../guides/site.md)合併可讀的離線契約和知識庫操作。搜尋以欄位字面比對與 Raggle 命中結果協助選取。分析時重新載入完整可讀關聯，以免搜尋排名截掉下游。Docker 或 SAP 連線都不是 Go 伺服器的必要條件。
+每次查詢依[站點設定](../guides/configuration.md)合併可讀的離線契約和知識庫操作。搜尋以欄位字面比對與 Raggle 命中結果協助選取。分析時重新載入完整可讀關聯，以免搜尋排名截掉下游。Docker 或 SAP 連線都不是 Go 伺服器的必要條件。
 
 ### 版本選取
 
@@ -77,7 +77,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 
 ### 逐跳追查
 
-輸入為[操作、欄位和映射](../guides/site.md#sap-契約及映射)。每筆變更各自從同一起點開始。依變更順序、消費端首次出現順序及其證據順序深度優先走訪。每跳先輸出至該消費端的完整路徑，再延伸後續用途。
+輸入為[操作、欄位和映射](../guides/contracts.md)。每筆變更各自從同一起點開始。依變更順序、消費端首次出現順序及其證據順序深度優先走訪。每跳先輸出至該消費端的完整路徑，再延伸後續用途。
 
 | 階段 | 規則 |
 |---|---|

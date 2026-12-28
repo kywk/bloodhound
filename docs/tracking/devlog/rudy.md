@@ -31,7 +31,7 @@
 - [站點測試](../../../internal/site/server_test.go)從報告與設定 API 送件，核對狀態、重啟查回及關閉服務時的保留行為。
 - [獨立驗收案例](../../../tests/rudy/README.md)從站點入口核對三管道等效、撤權、重啟接續、故障與不重送。合流後對正式程式植入 15 項缺陷，全部由案例抓到。
 - 驗收發現兩種舊設定會使設定頁回 500，已修正：網址主機尾端帶點、模型名稱前後有空白。
-- `sh ci/check.sh` 的結果為模組驗證、格式、vet、Go race、JavaScript 語法、Java A–E、Python 測試及文件檢查均通過。[升級盤點命令](../../guides/site.md#升級至-rudy-版本)以一筆合成紀錄試跑。
+- `sh ci/check.sh` 的結果為模組驗證、格式、vet、Go race、JavaScript 語法、Java A–E、Python 測試及文件檢查均通過。[升級盤點命令](../../guides/operations.md#升級至-rudy-版本)以一筆合成紀錄試跑。
 
 重播時依 [README](../../../README.md#試跑合成案例)設定隔離快取，再執行 `sh ci/check.sh`。Rudy 已公開，以全新快取從公開 Go 代理下載上述版本，校驗值與 `go.sum` 一致，完整檢查通過。
 

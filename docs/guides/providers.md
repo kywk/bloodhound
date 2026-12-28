@@ -1,6 +1,6 @@
 # 設定案件判讀管道
 
-Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，三種管道的通訊由 [Rudy](../adr/0007-rudy-for-ai-channels.md) 處理。外部 Agent 的工作由 Bloodhound 透過 A2A 發起。Agent 如需另查證據，須另取得 MCP 讀權。不經案件、直接查詢呼叫關係的 Agent 使用[另一組憑證](site.md#agent-查詢呼叫關係)。送件失敗時保留原報告與所選管道。
+Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，三種管道的通訊由 [Rudy](../adr/0007-rudy-for-ai-channels.md) 處理。外部 Agent 的工作由 Bloodhound 透過 A2A 發起。Agent 如需另查證據，須另取得 MCP 讀權。不經案件、直接查詢呼叫關係的 Agent 使用[另一組憑證](agents.md#agent-查詢呼叫關係)。送件失敗時保留原報告與所選管道。
 
 本頁適用於網站案件。前後端服務建置時的摘要與關鍵字提案由 [CI 自行呼叫模型](../examples/ci/README.md#ai-補充檢索資料)，使用獨立的設定與憑證。
 
@@ -26,7 +26,7 @@ Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，
 
 站點須先核准完整目的網址與 `keyEnv` 的對應。此欄只填伺服器環境變數名稱，後端讀取值後以 Bearer 送出。免認證的直連模型或外部 Agent 可省略此欄。Corgi 必須使用獲准存取該 Project 及別名、具有 `discover` 和 `invoke` 的 Workspace API Key。`project` 必須是正式 ID，填 slug 會在送件前遭拒。
 
-使用 HTTPS。僅明列的 `localhost` 或 loopback IP 可用 HTTP 做隔離測試。私有 IP 預設封鎖，站點核對內網 HTTPS 網址與金鑰後，由部署端在[站點設定](site.md)對應的 `destinations` 項目加上 `"private":true`。後台無權更改此項。核准範圍為 RFC 1918 與 `fc00::/7`，不含 loopback。連線時再次檢查解析所得的 IP，`100.64.0.0/10`、中繼資料服務及測試網段等特殊位址一律拒絕。主機名稱不可含底線。禁止網址內的帳密、查詢字串、片段、跳脫路徑與重新導向。用戶端直接連線，不讀取環境代理設定。
+使用 HTTPS。僅明列的 `localhost` 或 loopback IP 可用 HTTP 做隔離測試。私有 IP 預設封鎖，站點核對內網 HTTPS 網址與金鑰後，由部署端在[站點設定](configuration.md)對應的 `destinations` 項目加上 `"private":true`。後台無權更改此項。核准範圍為 RFC 1918 與 `fc00::/7`，不含 loopback。連線時再次檢查解析所得的 IP，`100.64.0.0/10`、中繼資料服務及測試網段等特殊位址一律拒絕。主機名稱不可含底線。禁止網址內的帳密、查詢字串、片段、跳脫路徑與重新導向。用戶端直接連線，不讀取環境代理設定。
 
 ## 送件與回覆
 
@@ -45,7 +45,7 @@ Bloodhound 後端主動把一份已授權的案件資料送往選定的服務，
 }
 ```
 
-直連模型將整包 JSON 放在使用者訊息。兩種 Agent 均由 Bloodhound 發出 POST，帶 `A2A-Version: 1.0` 與 `Content-Type: application/a2a+json`。訊息使用 `ROLE_USER`、原 `messageId` 和單一 `parts[0].data`，內容就是上面的物件。外部 Agent 啟用 [MCP 取證](site.md#外部-agent-補查證據)時會另附 `mcpGrant`。請事先讓 Agent 接受此契約並產生下列格式。
+直連模型將整包 JSON 放在使用者訊息。兩種 Agent 均由 Bloodhound 發出 POST，帶 `A2A-Version: 1.0` 與 `Content-Type: application/a2a+json`。訊息使用 `ROLE_USER`、原 `messageId` 和單一 `parts[0].data`，內容就是上面的物件。外部 Agent 啟用 [MCP 取證](agents.md#外部-agent-補查證據)時會另附 `mcpGrant`。請事先讓 Agent 接受此契約並產生下列格式。
 
 ```json
 {
