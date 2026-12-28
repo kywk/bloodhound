@@ -8,24 +8,23 @@
   --ink: #e8edf8;
   --sub: #b4c0d8;
   --muted: #94a3c0;
-  --blue: #ffc489;
-  --blue-strong: var(--color-brand-primary);
+  --accent: #ffc489;
+  --accent-strong: var(--color-brand-primary);
   --focus: #ffd23f;
   --warn: #f0b565;
   --bad: #ff9c8f;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color: var(--ink);
   background: var(--canvas);
-  accent-color: var(--blue);
+  accent-color: var(--accent);
   scrollbar-color: var(--border) transparent;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-::selection { background: #3f63e680 }
+::selection { background: #a6571899 }
 body, h1, h2, h3, p, ul, dl, dd, fieldset, legend { margin: 0; padding: 0 }
 ul { list-style: none }
 fieldset { border: 0; min-width: 0 }
-h1 { font-size: 17px }
 h2 { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere }
 h3 { font-size: 14px }
 
@@ -43,7 +42,7 @@ button, summary, select, .segments label { cursor: pointer }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; background: none; line-height: 1.45 }
 button, a, summary, select, input, textarea, .segments span { transition: color .15s, background-color .15s, border-color .15s }
 :disabled { cursor: default; opacity: .5 }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 input, select, textarea {
   width: 100%;
   min-height: 40px;
@@ -53,14 +52,15 @@ input, select, textarea {
   background-color: var(--canvas);
   font-size: 13px;
 }
+select { appearance: none; padding-right: 32px; background: var(--canvas) url(brand/chevron.svg) no-repeat right 10px center / 16px; text-overflow: ellipsis }
 input::placeholder, textarea::placeholder { color: var(--muted) }
 :is(input, select, textarea):enabled:hover { border-color: #6980ad }
-.link { min-height: 26px; color: var(--blue); font-size: 13px; text-align: left; overflow-wrap: anywhere }
+.link { min-height: 26px; color: var(--accent); font-size: 13px; text-align: left; overflow-wrap: anywhere }
 .link:enabled:hover { color: #ffdfbf; text-decoration: underline; text-underline-offset: 3px }
 .outline, .primary { min-height: 40px; padding: 6px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; white-space: nowrap }
 .outline { border: 1px solid var(--border); background: var(--raised) }
-.outline:enabled:hover { border-color: var(--blue) }
-.primary { background: var(--blue-strong); color: #fff }
+.outline:enabled:hover { border-color: var(--accent) }
+.primary { background: var(--accent-strong); color: #fff }
 .primary:enabled:hover { background: var(--color-brand-hover) }
 .quiet { min-height: 32px; padding-inline: 8px; border-radius: 6px; color: var(--sub); font-size: 13px }
 .quiet:enabled:hover { background: var(--raised); color: var(--ink) }
@@ -119,8 +119,8 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 .segments input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0 }
 .segments span { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 6px; color: var(--sub); font-size: 13px; white-space: nowrap }
 .segments label:hover span { color: var(--ink) }
-.segments input:checked + span { background: var(--blue-strong); color: #fff; font-weight: 600 }
-.segments input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 1px }
+.segments input:checked + span { background: var(--accent-strong); color: #fff; font-weight: 600 }
+.segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px }
 .stepper { display: flex; align-items: center; gap: 4px; color: var(--sub); font-size: 13px }
 .stepper button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-sm) }
 .stepper button:first-of-type { margin-left: 4px }
@@ -170,6 +170,7 @@ tr.selected td { background: #493323 }
 summary { color: var(--sub) }
 summary:hover { color: var(--ink) }
 .sites { font-size: 12px }
+.sites summary { padding-block: 3px; min-height: 24px }
 .sites ul { margin: 4px 0 0 16px }
 .sites li { font-size: 12px; overflow-wrap: anywhere }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: auto; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface); color: var(--sub); font-size: 12px }
@@ -183,7 +184,7 @@ body:not(.immersive) #graph-help { display: none }
 #detail { display: grid; gap: 14px }
 #detail-title:not(.hidden-label) { margin-bottom: 12px }
 .identity { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px }
-.badge { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--blue) }
+.badge { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--accent) }
 .badge .icon { width: 20px; height: 20px }
 .field { display: grid; gap: 4px }
 .value { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas) }
@@ -203,7 +204,7 @@ dd .link { min-height: 0 }
 .peer { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px }
 .peer .basis { flex: none; margin-top: 3px }
 
-dialog { width: min(520px, calc(100vw - 32px)); max-height: 88dvh; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink) }
+dialog { width: min(520px, calc(100vw - 32px)); max-height: 88dvh; padding: 0; border: 1px solid var(--border); background: var(--surface); color: var(--ink) }
 dialog::backdrop { background: #060a14b0 }
 .modal-head, .modal-foot { position: sticky; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; background: var(--surface) }
 .modal-head { top: 0; border-bottom: 1px solid var(--line) }

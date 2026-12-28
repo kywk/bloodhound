@@ -18,6 +18,7 @@ for file in web/*.js; do
 done
 node tests/graph_model.mjs
 node tests/report_result.mjs
+node tests/report_text.mjs
 sh fixtures/bh-01/verify.sh
 python3 -B -m unittest discover -s adapters -p 'test_*.py' -v
 python3 -B -m unittest discover -s tests -p 'test_*.py' -v

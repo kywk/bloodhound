@@ -1,10 +1,6 @@
+import { modes } from './terms.js';
+
 const $ = id => document.getElementById(id);
-const directions = { input: '輸入', output: '輸出', changing: '雙向', tables: '表格' };
-const kinds = {
-  semantic_change: '語意變更', add: '新增欄位', remove: '移除欄位',
-  type_change: '型別變更', add_enum_value: '新增列舉值', retire: '操作下架'
-};
-const modes = { off: '停用', llm: '直連 LLM', a2a: '外部 Agent · A2A', corgi: 'Corgi Agent' };
 let toastTimer;
 
 function el(tag, cls, ...children) {
@@ -95,7 +91,7 @@ function modeOptions(select, enabled, value) {
   options(select, entries, value);
 }
 
-export { $, directions, kinds, modes, el, icon, button, options, error, toast, date, api, renderGaps, modeOptions };
+export { $, el, icon, button, options, error, toast, date, api, renderGaps, modeOptions };
 
 // Reset only the search inputs. Keep the selected operation, scope and sort.
 export function clearFilters(inputs, refresh) {
@@ -134,4 +130,45 @@ export function pagedList(list, nav, items, render, { size = 20, empty, onPage }
     onPage?.();
   }
   show(0);
+}
+
+// The clipboard needs permission and a secure page. Offer the text otherwise.
+export async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    window.prompt('無法使用剪貼簿，請手動複製', text);
+  }
+}
+
+// Ctrl or Cmd plus one key. A dialog keeps the keyboard to itself.
+export function onShortcut(key, hint, action) {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  if (hint) hint.textContent = (mac ? '⌘ ' : 'Ctrl ') + key.toUpperCase();
+  document.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.isComposing ||
+      event.key.toLowerCase() !== key.toLowerCase()) return;
+    event.preventDefault();
+    if (!document.querySelector('dialog[open]')) action();
+  });
+}
+
+// Enter takes the first match. Arrows move between the search box and the list.
+export function arrowKeys(input, list) {
+  const items = () => [...list.querySelectorAll('.result')];
+  input.addEventListener('keydown', event => {
+    if (event.isComposing || !['Enter', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Enter') items()[0]?.click();
+    else items()[0]?.focus();
+  });
+  list.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const all = items();
+    const index = all.indexOf(document.activeElement);
+    if (index < 0) return;
+    event.preventDefault();
+    (all[index + (event.key === 'ArrowDown' ? 1 : -1)] || (index ? all[index] : input)).focus();
+  });
 }

@@ -1,20 +1,22 @@
-import { $, request, button, date, directions, el, error, icon, kinds, modes, renderGaps, toast } from './ui.js';
-import { renderPaths, verdicts } from './paths.js';
+import { $, request, button, copyText, date, el, error, icon, renderGaps } from './ui.js';
+import { modes, verdicts } from './terms.js';
+import { renderPaths } from './paths.js';
 import { sameResult } from './report-result.js';
+import { changeLabel, reportText } from './report-text.js';
 
 const aiStates = {
   off: '已停用', queued: '排隊中', running: '判讀中', ready: '判讀完成',
   failed: '判讀失敗', uncertain: '受理狀態不明', canceled: '已取消', invalid: '結果無效',
   restricted: '授權或設定已變更', no_evidence: '缺少可引用證據', rejected: 'Agent 已拒絕'
 };
+const pageTitle = document.title;
 let currentReport, reportTag, pollTimer, reportEpoch = 0;
 
 // The submitted snapshot stays independent of the editable case and the live catalog.
 function snapshot(report) {
   const req = report.request;
   const changes = (req.changes || []).map((c, index) => {
-    const label = [kinds[c.kind], directions[c.direction], c.field].filter(Boolean).join(' · ');
-    const item = el('li', '', el('strong', '', '#' + (index + 1) + ' ' + label));
+    const item = el('li', '', el('strong', '', '#' + (index + 1) + ' ' + changeLabel(c)));
     if (c.before || c.after) item.append(el('div', 'preserve', (c.before || '—') + ' → ' + (c.after || '—')));
     if (c.example) item.append(el('div', 'hint preserve', '範例　' + c.example));
     return item;
@@ -179,7 +181,8 @@ function clearReport() {
   evidenceById.clear();
   currentReport = null;
   reportTag = null;
-  $('copy').hidden = $('report').hidden = true;
+  $('report-actions').hidden = $('report').hidden = true;
+  document.title = pageTitle;
   for (const id of ['snapshot', 'stats', 'gaps', 'ai', 'path-browser', 'source']) $(id).replaceChildren();
   error('report-error');
 }
@@ -198,7 +201,8 @@ function displayReport(data, epoch, etag) {
   currentReport = data;
   for (const item of data.evidence || []) evidenceById.set(item.id, item);
   $('intro').hidden = true;
-  $('copy').hidden = $('report').hidden = false;
+  $('report-actions').hidden = $('report').hidden = false;
+  document.title = data.request.operation + ' · ' + pageTitle;
   $('state').textContent = '分析完成';
   snapshot(data);
   renderGaps($('gaps'), data.gaps);
@@ -226,18 +230,14 @@ async function openReport(id) {
   if (epoch === reportEpoch) $('report-title').scrollIntoView({ block: 'start' });
 }
 
-$('copy').onclick = async () => {
-  const url = location.href;
-  try {
-    await navigator.clipboard.writeText(url);
-    toast('已複製報告連結');
-  } catch {
-    window.prompt('複製報告連結', url);
-  }
-};
+$('copy').onclick = () => copyText(location.href, '已複製報告連結');
+$('copy-text').onclick = () => copyText(reportText(currentReport), '已複製報告摘要');
+export const currentRequest = () => currentReport.request;
 
 export async function submitReport(body) {
   const epoch = stopPolling();
+  const state = $('state').textContent;
+  $('state').textContent = '分析中…';
   error('case-error');
   try {
     const { data, etag } = await request('reports', { body });
@@ -248,6 +248,7 @@ export async function submitReport(body) {
     $('report-title').scrollIntoView({ block: 'start' });
   } catch (err) {
     if (epoch === reportEpoch) {
+      $('state').textContent = state;
       error('case-error', err.message);
       schedulePoll(epoch);
     }

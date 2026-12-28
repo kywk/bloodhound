@@ -1,6 +1,5 @@
-import { $, button, el, icon, kinds, pagedList } from './ui.js';
-
-export const verdicts = { affected: '有影響', unknown: '待確認', excluded: '已排除' };
+import { $, button, el, icon, pagedList } from './ui.js';
+import { kinds, verdicts } from './terms.js';
 
 function hopRow(hop, index, sourceButton) {
   return el('li', 'hop', el('span', 'hop-number', index + 1),

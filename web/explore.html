@@ -8,7 +8,11 @@
   <link rel="stylesheet" href="/explore.css">
   <link rel="icon" href="/brand/favicon.svg">
   <link rel="stylesheet" href="/shell.css">
+  <link rel="modulepreload" href="/shell.js">
   <link rel="modulepreload" href="/ui.js">
+  <link rel="modulepreload" href="/terms.js">
+  <link rel="modulepreload" href="/scope.js">
+  <link rel="modulepreload" href="/explore-parts.js">
   <link rel="modulepreload" href="/graph-model.js">
   <link rel="modulepreload" href="/graph-view.js">
   <script src="/explore.js" type="module"></script>
@@ -51,7 +55,7 @@
     <div class="search">
       <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
       <input id="query" type="search" placeholder="名稱、路由、服務或 SAP 模組" aria-label="搜尋 API" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false">
-      <kbd id="shortcut" aria-hidden="true">Ctrl K</kbd>
+      <kbd id="shortcut" aria-hidden="true"></kbd>
     </div>
     <div class="filters">
       <select id="service" aria-label="服務"></select>

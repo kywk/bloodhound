@@ -89,7 +89,7 @@ export function showSignIn() {
   entry.className = 'entry';
   entry.innerHTML = `
     <div class="poster">
-      <img src="/brand/login-art.png" alt="">
+      <img src="/brand/login-art.webp" width="1536" height="1024" alt="">
       <strong>Bloodhound</strong>API 變更影響分析
     </div>
     <div class="access">

@@ -1,14 +1,12 @@
 import { showIdentity, showSignIn } from './shell.js';
-import { $, clearFilters, request, button, date, el, error, icon, options, pagedList, renderGaps, toast } from './ui.js';
+import { $, arrowKeys, button, clearFilters, copyText, date, el, error, icon, onShortcut, options, pagedList, renderGaps, request } from './ui.js';
+import { basisTag, copyField, facts, identity, listText, protocolTag, sites, tableRow, versionTag } from './explore-parts.js';
 import { openScope } from './scope.js';
 import {
   LIMITS, buildInside, buildModel, expand, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
 } from './graph-model.js';
 import { createGraph } from './graph-view.js';
 
-const protocols = { http: 'HTTP', sap: 'SAP RFC', ui: '前端功能' };
-const bases = { call: '直接呼叫', inferred: '推論', entry: '入口' };
-const methodKinds = { method: '方法', function: '函式', component: '元件', file: '檔案' };
 // Checked for color vision against the dark canvas. Yellow is kept for the start.
 const palette = ['#338ced', '#e76624', '#00a888', '#eb6263', '#1899c4', '#e24d8b', '#0aac23', '#9887ef'];
 const narrow = matchMedia('(max-width: 900px)');
@@ -23,10 +21,6 @@ const graph = createGraph($('graph'), {
 });
 
 const focused = () => state.focus && findOperation(model, state.focus, state.version);
-const versionTag = op => el('span', 'mono hint version', op.version.length > 16 ? op.version.slice(0, 10) + '…' : op.version);
-const protocolTag = op => el('span', 'protocol ' + op.protocol, protocols[op.protocol] || op.protocol, op.module ? ' · ' + op.module : '');
-const place = site => site.file + (site.line ? ':' + site.line : '') + (site.symbol ? ' ' + site.symbol : '');
-
 /* Loading and address */
 
 async function load(next) {
@@ -215,19 +209,12 @@ function markDirectory() {
 }
 
 $('query').oninput = $('service').onchange = $('protocol').onchange = $('sort').onchange = renderDirectory;
-if (/Mac|iPhone|iPad/.test(navigator.platform)) $('shortcut').textContent = '⌘ K';
-document.addEventListener('keydown', event => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
-  event.preventDefault();
-  if (document.querySelector('dialog[open]')) return;
+onShortcut('k', $('shortcut'), () => {
   if (document.body.classList.contains('no-directory')) $('toggle-directory').click();
   $('query').focus();
   $('query').select();
 });
-$('query').onkeydown = event => {
-  if (event.key !== 'Enter' || event.isComposing) return;
-  $('results').querySelector('.result')?.click();
-};
+arrowKeys($('query'), $('results'));
 
 /* Current view */
 
@@ -321,12 +308,6 @@ function level(node) {
   return (node.level < 0 ? '呼叫端' : '被呼叫端') + '第 ' + Math.abs(node.level) + ' 層';
 }
 
-function tableRow(body, ...cells) {
-  const headings = body.closest('table').tHead.rows[0].cells;
-  cells.forEach((cell, i) => { cell.dataset.label = headings[i].textContent; });
-  return el('tr', '', ...cells);
-}
-
 function renderList() {
   $('nodes-title').textContent = '節點 ' + current.nodes.length;
   $('links-title').textContent = '關係 ' + current.links.length;
@@ -350,35 +331,11 @@ function renderList() {
   { empty: empty('索引中找不到關係') });
 }
 
-function identity(item) {
-  const image = item.operations ? 'server' : item.protocol === 'ui' ? 'screen' : item.protocol === 'sap' ? 'box' : 'code';
-  const about = item.internal ? item.service + ' · 內部' + (methodKinds[item.kind] || '方法') : item.operations ? item.operations.length + ' 項操作'
-    : item.service + ' · ' + (protocols[item.protocol] || item.protocol) + (item.module ? ' · ' + item.module : '');
-  return el('div', 'identity', el('span', 'badge', icon(image)),
-    el('div', '', el('p', 'detail-name' + (item.operations ? '' : ' mono'), item.name), el('p', 'hint', about)));
-}
-
-function copyField(label, value) {
-  const copy = button('tool', icon('copy'), () => copyText(value, '已複製' + label));
-  copy.setAttribute('aria-label', '複製' + label);
-  return el('div', 'field', el('span', 'hint', label), el('div', 'value', el('code', 'mono', value), copy));
-}
-
 const cameraButton = item => {
   const b = button('outline camera-focus', '聚焦鏡頭', () => graph.center(item.key));
   b.prepend(icon('focus'));
   return b;
 };
-
-const basisTag = basis => el('span', 'basis ' + basis, bases[basis]);
-
-function sites(link) {
-  if (!link.sites.length) return el('span', 'hint', '沒有來源位置');
-  const rest = link.siteCount - link.sites.length;
-  return el('details', 'sites', el('summary', '', link.siteCount + ' 處來源'),
-    el('ul', 'mono', ...link.sites.map(site => el('li', '', place(site))),
-      rest > 0 ? el('li', 'hint', '另有 ' + rest + ' 處未列出') : null));
-}
 
 function markSelected() {
   for (const row of $('nodes').rows) row.classList.toggle('selected', !!selected && row.dataset.key === selected.key);
@@ -404,10 +361,6 @@ function guide() {
     el('p', '', '每個節點是一個服務，線由呼叫端指向被呼叫端。'),
     el('p', '', '選取節點可查看關係與來源。展開服務可看到其中的 API，也可以從目錄直接選一項操作作為起點。')
   ];
-}
-
-function facts(entries) {
-  return el('dl', '', ...entries.flatMap(([term, value]) => [el('dt', '', term), el('dd', '', value)]));
 }
 
 function peers(title, links, side, describe) {
@@ -505,22 +458,11 @@ $('reset').onclick = () => graph.reset();
 $('center').onclick = () => selected && graph.center(selected.key);
 narrow.addEventListener('change', () => model && show({ replace: true }));
 
-async function copyText(text, done) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast(done);
-  } catch {
-    window.prompt('無法使用剪貼簿，請手動複製', text);
-  }
-}
 // The server's timestamp pins the shared view, so later deployments do not shift it.
 $('copy').onclick = () => copyText(location.origin + address({ ...state, at: data.at }), '已複製連結');
-$('copy-list').onclick = () => copyText([
-  $('stage-title').textContent + '（' + data.environment + '，' + date(data.at) + '）', $('state').textContent,
-  ...current.links.map(link => '- ' + [link.caller, link.callee]
-    .map(item => (item.operations || item.internal ? item.name : item.service + ' ' + item.name + ' @ ' + item.version)).join(' → ') +
-    '（' + bases[link.basis] + (link.sites?.length ? '，' + link.sites.map(place).join('、') : '') + '）'),
-  $('caveat').textContent
-].join('\n'), '已複製清單');
+$('copy-list').onclick = () => copyText(listText({
+  title: $('stage-title').textContent, scope: data.environment + '，' + date(data.at),
+  summary: $('state').textContent, links: current.links, caveat: $('caveat').textContent
+}), '已複製清單');
 
 load(state);

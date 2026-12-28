@@ -1,4 +1,5 @@
-import { $, api, button, el, error, modeOptions, modes, toast } from './ui.js';
+import { $, api, button, el, error, modeOptions, toast } from './ui.js';
+import { modes } from './terms.js';
 
 // Only enabled providers participate in validation or the full settings update.
 let catalog, providers = [];

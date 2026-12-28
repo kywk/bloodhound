@@ -173,6 +173,64 @@ def check_examples(page):
     assert page.input_value('[name="kind"]') == "add"
 
 
+def check_reuse(browser, base, width, height):
+    """A saved report can be read out as text and edited again in its own scope."""
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.set_default_timeout(5000)
+    page.goto(base, wait_until="networkidle")
+    page.evaluate("navigator.clipboard.writeText = text => { window.copied = text; return Promise.resolve(); }")
+    # The keyboard alone picks an operation and submits the case.
+    page.keyboard.press("Control+k")
+    expect(page.locator("#query")).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    expect(page.locator("#results .result").nth(1)).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    expect(page.locator("#query")).to_be_focused()
+    page.keyboard.type("orders/{id}/status")
+    expect(page.locator("#results .result")).to_have_count(1)
+    page.keyboard.press("Enter")
+    expect(page.locator("#picker")).to_be_hidden()
+    expect(page.locator("#selected")).to_contain_text("GET /orders/{id}/status")
+    page.click("#reset")
+    expect(page.locator("#selected")).to_contain_text("Z_DEMO_ORDER")
+    page.click(".change details summary")
+    page.fill('[name="example"]', "100 改為 105")
+    page.click("#add")
+    page.locator('[name="before"]').last.fill("USD")
+    page.locator('[name="after"]').last.fill("TWD")
+    # A failed submission keeps the input and restores the status.
+    page.route("**/api/reports", lambda route: route.fulfill(status=400, json={"error": "暫時無法分析"}), times=1)
+    page.keyboard.press("Control+Enter")
+    expect(page.locator("#case-error")).to_contain_text("暫時無法分析")
+    expect(page.locator("#state")).to_have_text("尚未分析")
+    page.keyboard.press("Control+Enter")
+    page.wait_for_selector("#report .path")
+    assert "Z_DEMO_ORDER" in page.title()
+    stats = page.locator("#stats strong").all_inner_texts()
+    assert stats == ["2", "2", "2", "8", "7", "2"], stats
+    page.click("#copy-text")
+    text = page.evaluate("window.copied")
+    assert "ORDER.CURRENCY（USD → TWD）" in text and "重複課稅" in text and "## 待確認" in text, text
+    # Reopen it elsewhere. The form starts from defaults until the case is loaded.
+    page.goto(page.url, wait_until="networkidle")
+    expect(page.locator("#changes .change")).to_have_count(1)
+    page.click("#reuse")
+    expect(page.locator("#changes .change")).to_have_count(2)
+    assert page.locator('[name="after"]').last.input_value() == "TWD"
+    assert page.locator('[name="example"]').first.input_value() == "100 改為 105"
+    expect(page.locator("#scope-summary")).to_contain_text("個服務指定版本")
+    expect(page.locator("#state")).to_have_text("已儲存報告")
+    expect(page.locator("#case-title")).to_be_focused()
+    first = page.url
+    page.click("#run")
+    page.wait_for_url(lambda url: url != first)
+    expect(page.locator("#stats strong")).to_have_text(stats)
+    assert page.evaluate("document.body.scrollWidth <= window.innerWidth")
+    page.close()
+
+
 def run(browser, base, width, height):
     errors = []
     page = browser.new_page(viewport={"width": width, "height": height})
@@ -548,5 +606,6 @@ if __name__ == "__main__":
         for width, height in [(1440, 960), (1024, 768), (390, 844), (320, 680)]:
             if width in widths:
                 run(browser, base, width, height)
+                check_reuse(browser, base, width, height)
                 explore(browser, base, width, height)
         browser.close()
