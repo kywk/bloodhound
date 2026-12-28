@@ -4,10 +4,8 @@ package site
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"maps"
@@ -56,7 +54,11 @@ func New(ctx context.Context, cfg, demo, dir string, assets fs.FS) (*Server, err
 	api.HandleFunc("GET /mcp/{project}/explore", s.explore)
 	api.HandleFunc("DELETE /mcp/{project}/explore", s.explore)
 	if assets != nil {
-		api.Handle("GET /", http.FileServerFS(assets))
+		static, err := newAssets(assets)
+		if err != nil {
+			return nil, err
+		}
+		api.Handle("GET /", static)
 	}
 	s.mux = http.NewCrossOriginProtection().Handler(api)
 	pending := s.pending(projects)
@@ -74,14 +76,6 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'")
 	r.Body = http.MaxBytesReader(w, r.Body, 512<<10)
 	s.mux.ServeHTTP(w, r)
-}
-func respond(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
-}
-func fail(w http.ResponseWriter, status int, msg string) {
-	respond(w, status, map[string]string{"error": msg})
 }
 func parse(r *http.Request, out any) bool {
 	mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
@@ -143,7 +137,7 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request, a identity) {
 			modes = append(modes, p.Mode)
 		}
 	}
-	respond(w, 200, map[string]any{"project": a.p.ID, "user": a.user, "admin": a.admin, "demo": a.p.Demo,
+	respond(w, r, 200, map[string]any{"project": a.p.ID, "user": a.user, "admin": a.admin, "demo": a.p.Demo,
 		"environment": scope.Environment, "at": scope.At, "environments": a.p.Environments,
 		"modes": modes, "defaultMode": settings.DefaultMode, "operations": c.Operations, "gaps": c.Gaps})
 }
@@ -173,7 +167,7 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 			fail(w, 502, reason)
 			return
 		}
-		respond(w, 200, map[string]bool{"ok": true})
+		respond(w, r, 200, map[string]bool{"ok": true})
 	case "PUT":
 		var st Settings
 		if !parse(r, &st) {
@@ -189,14 +183,14 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 			fail(w, 500, "無法儲存設定")
 			return
 		}
-		respond(w, 200, st)
+		respond(w, r, 200, st)
 	default:
 		set, err := s.settings(a.p)
 		if err != nil {
 			fail(w, 500, "設定無法讀取，請核對站點允許清單")
 			return
 		}
-		respond(w, 200, set)
+		respond(w, r, 200, set)
 	}
 }
 
@@ -262,24 +256,6 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request, a identity) {
 		return
 	}
 	respondReport(w, r, rec.Report)
-}
-
-// Only issue a validator for the public report, after authorization and
-// evidence checks. It saves repeat transfers, never an authorization check.
-func respondReport(w http.ResponseWriter, r *http.Request, data report) {
-	var body bytes.Buffer
-	if err := json.NewEncoder(&body).Encode(data); err != nil {
-		fail(w, 500, "無法產生報告")
-		return
-	}
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(body.Bytes())))
-	if r.Method == http.MethodPost {
-		w.WriteHeader(http.StatusCreated)
-		w.Write(body.Bytes())
-		return
-	}
-	http.ServeContent(w, r, "report.json", time.Time{}, bytes.NewReader(body.Bytes()))
 }
 
 func persist(path string, v any) error {

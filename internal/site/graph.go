@@ -116,7 +116,7 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request, a identity) {
 		return
 	}
 	nodes, links, gaps := callGraph(c)
-	respond(w, 200, map[string]any{"project": a.p.ID, "user": a.user, "demo": a.p.Demo,
+	respond(w, r, 200, map[string]any{"project": a.p.ID, "user": a.user, "demo": a.p.Demo,
 		"environment": scope.Environment, "at": scope.At, "environments": a.p.Environments,
 		"nodes": nodes, "links": links, "gaps": gaps})
 }
@@ -224,5 +224,5 @@ func (s *Server) internals(w http.ResponseWriter, r *http.Request, a identity) {
 		fail(w, 400, "請指定服務、操作、版本，以及 http 或 ui 協定")
 		return
 	}
-	respond(w, 200, s.loadInternals(r.Context(), a, q))
+	respond(w, r, 200, s.loadInternals(r.Context(), a, q))
 }

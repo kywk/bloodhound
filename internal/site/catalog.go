@@ -23,6 +23,7 @@ type serviceVersion struct{ service, version string }
 // must not turn into a missing-evidence warning for another deployment.
 type selection struct {
 	catalog   impact.Catalog
+	edges     [][]impact.Edge // shared with later reads, so only copied from
 	scope     impact.Scope
 	at        time.Time
 	selected  map[operationVersion]bool // absent = unknown, false = out of scope
@@ -50,8 +51,8 @@ func loadCatalog(ctx context.Context, p Project, user string, scope impact.Scope
 		}
 	}
 	for _, path := range p.Sources {
-		var part impact.Catalog
-		if err := readFile(path, &part); err != nil {
+		part, err := readSource(path)
+		if err != nil {
 			return c.catalog, errors.New("無法載入專案契約與對照")
 		}
 		if err := c.appendPart(part); err != nil {
@@ -109,11 +110,7 @@ func (c *selection) appendPart(part impact.Catalog) error {
 		}
 		c.catalog.Operations = append(c.catalog.Operations, op)
 	}
-	if len(c.catalog.Edges) == 0 {
-		c.catalog.Edges = part.Edges
-	} else {
-		c.catalog.Edges = append(c.catalog.Edges, part.Edges...)
-	}
+	c.edges = append(c.edges, part.Edges)
 	c.catalog.Gaps = append(c.catalog.Gaps, part.Gaps...)
 	return nil
 }
@@ -157,15 +154,29 @@ func runAdapter(ctx context.Context, p Project, request, out any) error {
 
 func (c *selection) finish(query string) {
 	cat := &c.catalog
-	cat.Edges = slices.DeleteFunc(cat.Edges, func(e impact.Edge) bool {
-		selected, known := c.selected[operationVersion{e.To, e.Version}]
-		if e.Version == "" {
-			cat.Gaps = append(cat.Gaps, "存在未指定消費端版本的對照")
-		} else if !known && !c.ids[e.To] {
-			cat.Gaps = append(cat.Gaps, "部分消費端版本沒有可讀的操作，無法展開")
+	total := 0
+	for _, part := range c.edges {
+		total += len(part)
+	}
+	cat.Edges = make([]impact.Edge, 0, total)
+	unpinned, unreadable := false, false
+	for _, part := range c.edges {
+		for i := range part {
+			e := &part[i]
+			selected, known := c.selected[operationVersion{e.To, e.Version}]
+			if selected {
+				cat.Edges = append(cat.Edges, *e)
+			}
+			unpinned = unpinned || e.Version == ""
+			unreadable = unreadable || e.Version != "" && !known && !c.ids[e.To]
 		}
-		return !selected
-	})
+	}
+	if unpinned {
+		cat.Gaps = append(cat.Gaps, "存在未指定消費端版本的對照")
+	}
+	if unreadable {
+		cat.Gaps = append(cat.Gaps, "部分消費端版本沒有可讀的操作，無法展開")
+	}
 	for key, found := range c.requested {
 		if !found {
 			cat.Gaps = append(cat.Gaps, fmt.Sprintf("選定版本 %s@%s 缺少可用證據", key.service, key.version))
