@@ -44,13 +44,13 @@
       <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
     </button>
     <a class="brand" href="#top" aria-label="Bloodhound Home" data-i18n-aria="nav.brandAria">
-      <img src="brand/mark.svg" width="36" height="36" alt="">
+      <img src="brand/mark.svg" width="34" height="34" alt="">
       <span>Bloodhound</span>
     </a>
     <nav id="site-nav" aria-label="Primary navigation" data-i18n-aria="nav.primary">
-      <a href="#core-value"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="nav.coreValue">Core Value</span></a>
+      <a href="#core-value"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="nav.coreValue">Example</span></a>
       <a href="#workbench"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="nav.preview">UI Preview</span></a>
-      <a href="#capabilities"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="nav.verdicts">Verdicts &amp; Rules</span></a>
+      <a href="#capabilities"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="nav.verdicts">How It Works</span></a>
       <a href="#quickstart"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="nav.quickstart">Quick Start</span></a>
     </nav>
     <div class="locale-switch" role="group" aria-label="Language switcher" data-i18n-aria="nav.langGroup">
@@ -76,14 +76,8 @@
   <section id="top" class="hero" aria-labelledby="hero-title">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <p class="hero-kicker">
-          <span class="protocol" data-i18n="hero.badge">Go Single Binary</span>
-          <span data-i18n="hero.kicker">API Field Change Impact Analysis · Source-Backed Evidence</span>
-        </p>
-        <h1 id="hero-title" data-i18n="hero.title">Know which services and screens break before you ship an API field change</h1>
-        <p class="hero-lead" data-i18n="hero.lead">
-          When you rename a field, add a property, or change a tax rule in an HTTP API or SAP RFC, Bloodhound traces every downstream service and UI screen hop-by-hop across real deployed versions—clearly separating <strong>Affected</strong>, <strong>Needs Review</strong>, and <strong>Excluded</strong> paths with source-code proof.
-        </p>
+        <h1 id="hero-title" data-i18n="hero.title">See which services and screens an API change affects</h1>
+        <p class="hero-lead" data-i18n="hero.lead">Bloodhound traces HTTP API and SAP RFC fields through deployed code and shows where each field is used.</p>
         <div class="hero-actions">
           <a class="primary" href="./demo/">
             <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
@@ -91,27 +85,9 @@
           </a>
           <a class="outline" href="#workbench">
             <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
-            <span data-i18n="hero.ctaPreview">Try UI Preview</span>
-          </a>
-          <a class="quiet-cta" href="#quickstart">
-            <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
-            <span data-i18n="hero.ctaQuickstart">Quick Start</span>
+            <span data-i18n="hero.ctaPreview">Try the Preview</span>
           </a>
         </div>
-        <dl class="hero-facts">
-          <div>
-            <dt data-i18n="hero.fact1Title">Cross-Protocol Tracing</dt>
-            <dd data-i18n="hero.fact1Desc">HTTP API · SAP RFC · Frontend Screens</dd>
-          </div>
-          <div>
-            <dt data-i18n="hero.fact2Title">Version Accuracy</dt>
-            <dd data-i18n="hero.fact2Desc">Scoped by deploy time or pinned commits</dd>
-          </div>
-          <div>
-            <dt data-i18n="hero.fact3Title">Re-Verified Reports</dt>
-            <dd data-i18n="hero.fact3Desc">Access &amp; source rechecked on every open</dd>
-          </div>
-        </dl>
       </div>
 
       <div class="hero-visual panel">
@@ -155,280 +131,94 @@
     </div>
   </section>
 
-  <!-- 2. Core Value (Pain Points First -> Solution) -->
+  <!-- 2. Example from the first workbench scenario -->
   <section id="core-value" class="section section-tinted" aria-labelledby="core-value-heading">
     <div class="container">
       <div class="section-head">
-        <div>
-          <p class="section-eyebrow" data-i18n="cv.eyebrow">Core Value</p>
-          <h2 id="core-value-heading" data-i18n="cv.heading">Stop guessing who breaks when an API field changes</h2>
-        </div>
-        <p class="section-desc" data-i18n="cv.desc">Teams change contracts every week, yet discovering downstream blast radius still relies on tribal knowledge and manual code searches. Bloodhound replaces guesswork with source-backed answers.</p>
+        <h2 id="core-value-heading" data-i18n="cv.heading">What if order amounts now include tax?</h2>
       </div>
-
-      <div class="cv-grid">
-        <article class="panel cv-card cv-pain">
-          <div class="cv-card-head">
-            <span class="cv-badge cv-badge-pain" data-i18n="cv.painBadge">Before Bloodhound · Pain Points</span>
-            <h3 data-i18n="cv.painTitle">Why API &amp; RFC changes cause surprises in production</h3>
-          </div>
-          <ul class="cv-list">
-            <li>
-              <strong data-i18n="cv.pain1Title">Blind API field changes across teams</strong>
-              <span data-i18n="cv.pain1Desc">When you switch an SAP order amount from tax-excluded to tax-included—or rename an HTTP JSON field—searching your own repo misses downstream services that forward or re-multiply that value.</span>
-            </li>
-            <li>
-              <strong data-i18n="cv.pain2Title">Missed UI breaks &amp; strict-parser crashes</strong>
-              <span data-i18n="cv.pain2Desc">Even adding an "optional" output field can fail strict deserializers in legacy services, while checkout screens three hops away silently display double-taxed totals.</span>
-            </li>
-            <li>
-              <strong data-i18n="cv.pain3Title">Stale diagrams &amp; false sense of safety</strong>
-              <span data-i18n="cv.pain3Desc">Wiki architecture maps quickly drift from deployed commits, and assuming "no match in search" means "safe" overlooks dynamic key lookups and unindexed services.</span>
-            </li>
-          </ul>
-        </article>
-
-        <article class="panel cv-card cv-solution">
-          <div class="cv-card-head">
-            <span class="cv-badge cv-badge-sol" data-i18n="cv.solBadge">With Bloodhound · Solution</span>
-            <h3 data-i18n="cv.solTitle">Hop-by-hop field tracing anchored to real code &amp; versions</h3>
-          </div>
-          <ul class="cv-list">
-            <li>
-              <strong data-i18n="cv.sol1Title">Follow every field hop-by-hop to the UI</strong>
-              <span data-i18n="cv.sol1Desc">Start from one upstream HTTP endpoint or SAP RFC, trace through field renames, calculations, and pass-throughs, and spot multi-field interactions like amount + currency on checkout screens.</span>
-            </li>
-            <li>
-              <strong data-i18n="cv.sol2Title">Separate Affected, Needs Review, and Excluded</strong>
-              <span data-i18n="cv.sol2Desc">Bloodhound only marks a path Excluded when tolerant-parser evidence proves it is safe. Missing data or dynamic access stays Needs Review—never silently marked safe.</span>
-            </li>
-            <li>
-              <strong data-i18n="cv.sol3Title">Check exact deploy snapshots with re-verified access</strong>
-              <span data-i18n="cv.sol3Desc">Analyze what is running at a specific deploy time or pinned commit SHA, inspect line-level source excerpts, and re-verify reader permissions whenever a report link is reopened.</span>
-            </li>
-          </ul>
-        </article>
+      <div class="panel legend" aria-label="Three Verdict Types" data-i18n-aria="cap.legendAria">
+        <div class="affected">
+          <svg class="icon" aria-hidden="true"><use href="#i-affected"/></svg>
+          <strong data-i18n="cap.vAffectedTitle">Affected</strong>
+          <p data-i18n="cap.vAffectedDesc">Billing still adds tax, so checkout could charge it twice.</p>
+        </div>
+        <div class="unknown">
+          <svg class="icon" aria-hidden="true"><use href="#i-unknown"/></svg>
+          <strong data-i18n="cap.vUnknownTitle">Needs Review</strong>
+          <p data-i18n="cap.vUnknownDesc">The audit service picks fields at runtime. Check whether it reads the amount.</p>
+        </div>
+        <div class="excluded">
+          <svg class="icon" aria-hidden="true"><use href="#i-excluded"/></svg>
+          <strong data-i18n="cap.vExcludedTitle">Excluded</strong>
+          <p data-i18n="cap.vExcludedDesc">The status API ignores the amount and returns only the order status.</p>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- 3. UI / UX Preview (Workbench + Architecture Explorer) -->
+  <!-- 3. Interactive product preview -->
   <section id="workbench" class="section" aria-labelledby="workbench-heading">
     <div class="container">
       <div class="section-head">
-        <div>
-          <p class="section-eyebrow" data-i18n="wb.eyebrow">UI / UX Preview</p>
-          <h2 id="workbench-heading" data-i18n="wb.heading">Impact Analysis Workbench</h2>
-        </div>
-        <div class="section-head-aside">
-          <p class="section-desc" data-i18n="wb.desc">Explore the built-in synthetic benchmark (<code>fixtures/go-demo</code>). Switch scenarios on the left, click verdict counts or filters, or inspect source-code evidence on any hop.</p>
-          <a class="primary" href="./demo/">
-            <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
-            <span data-i18n="wb.openDemo">Open Full Live Demo</span>
-          </a>
-        </div>
+        <h2 id="workbench-heading" data-i18n="nav.preview">UI Preview</h2>
+        <a class="primary" href="./demo/">
+          <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+          <span data-i18n="wb.openDemo">Full Demo</span>
+        </a>
       </div>
-
-      <div class="app-frame">
-        <div class="context">
-          <span data-i18n="wb.ctxProject">Demo Project</span>
-          <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
-          <span data-i18n="wb.ctxPage">Impact Analysis</span>
-          <span class="demo-pill" data-i18n="wb.ctxPill">Synthetic Demo Data</span>
-        </div>
-
-        <div class="workbench-grid">
-          <aside class="wb-aside" aria-label="Change Case Setup" data-i18n-aria="wb.asideAria">
-            <div class="wb-editor">
-              <div class="row heading">
-                <h3 data-i18n="wb.caseTitle">Change Case</h3>
-                <span class="hint" data-i18n="wb.caseHint">Switch scenarios below</span>
-              </div>
-
-              <div class="examples-stack" id="scenario-switcher" role="group" aria-label="Synthetic demo scenarios" data-i18n-aria="wb.scenariosAria"></div>
-
-              <div class="case-block">
-                <div class="row">
-                  <span class="field-label" data-i18n="wb.envLabel">Environment</span>
-                  <span class="hint"><svg class="icon inline-icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="wb.envHint">Current deployment</span></span>
-                </div>
-                <div class="fake-input" id="wb-env">demo</div>
-              </div>
-
-              <div class="case-block">
-                <span class="field-label" data-i18n="wb.opLabel">Upstream Operation</span>
-                <div class="fake-op" id="wb-op"></div>
-              </div>
-
-              <div class="case-block">
-                <div class="row">
-                  <span class="field-label"><span data-i18n="wb.changesLabel">Field Changes</span> <span class="count" id="wb-change-count">1</span></span>
-                </div>
-                <div id="wb-changes"></div>
-              </div>
-            </div>
-
-            <div class="wb-actions">
-              <div class="row">
-                <label for="wb-mode" class="mode-label"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><span data-i18n="wb.aiLabel">AI Review</span></label>
-                <select id="wb-mode" aria-label="AI Review Pipeline" data-i18n-aria="wb.aiAria">
-                  <option value="off" data-i18n="wb.modeOff">Disabled (Deterministic)</option>
-                  <option value="llm" data-i18n="wb.modeLlm">Direct LLM</option>
-                  <option value="a2a" data-i18n="wb.modeA2a">External Agent · A2A</option>
-                  <option value="corgi" data-i18n="wb.modeCorgi">Corgi Agent</option>
-                </select>
-              </div>
-              <button type="button" id="wb-run" class="primary">
-                <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
-                <span data-i18n="wb.runBtn">Re-run Analysis</span>
-              </button>
-            </div>
-          </aside>
-
-          <div class="wb-workspace">
-            <div class="row report-head">
-              <h3 data-i18n="wb.reportTitle">Impact Report</h3>
-              <span class="tag" id="wb-state" role="status">Analysis Complete</span>
-              <div class="report-actions">
-                <button type="button" class="outline" id="wb-expand-all">Expand All</button>
-                <button type="button" class="outline" id="wb-copy-summary">
-                  <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
-                  <span data-i18n="wb.copySummary">Copy Summary</span>
-                </button>
-              </div>
-            </div>
-
-            <div id="wb-stats" class="panel stats-bar" aria-label="Analysis Summary" data-i18n-aria="wb.statsAria"></div>
-
-            <div class="path-tools">
-              <div class="row path-title">
-                <h4><span data-i18n="wb.pathsTitle">Impact Paths</span> <span class="hint" id="wb-path-count"></span></h4>
-              </div>
-              <div class="path-search">
-                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                <input id="wb-search" type="search" placeholder="Search service, operation, field, or version" aria-label="Search impact paths" data-i18n-placeholder="wb.searchPlaceholder" data-i18n-aria="wb.searchAria">
-              </div>
-              <div class="filters" id="wb-filters" role="group" aria-label="Path Filters" data-i18n-aria="wb.filtersAria"></div>
-            </div>
-
-            <div id="wb-paths" aria-live="polite"></div>
-          </div>
-        </div>
+      <div class="feature-tabs" role="tablist" aria-labelledby="workbench-heading">
+        <button role="tab" id="edit-tab" aria-controls="analysis" aria-selected="true" data-i18n="edit">Change Case</button>
+        <button role="tab" id="report-tab" aria-controls="analysis" aria-selected="false" tabindex="-1" data-i18n="report">Impact Report</button>
+        <button role="tab" id="graph-tab" aria-controls="graph" aria-selected="false" tabindex="-1" data-i18n="graph">Architecture Explorer</button>
       </div>
-    </div>
-  </section>
-
-  <!-- Dark Mode Architecture Explorer (Part of Section 3 UI/UX Preview) -->
-  <section id="explorer" class="section explorer-band" aria-labelledby="explorer-heading">
-    <div class="container">
-      <div class="section-head dark-head">
-        <div>
-          <p class="section-eyebrow" data-i18n="ex.eyebrow">Read-Only Call Graph · Dark Canvas</p>
-          <h2 id="explorer-heading" data-i18n="ex.heading">Architecture Explorer</h2>
-        </div>
-        <p class="section-desc" data-i18n="ex.desc">The call graph points from Caller to Callee (the opposite of field-impact flow), helping engineers locate an entry point, distinguish direct calls from inferred links, and expand internal methods based on read permissions.</p>
+      <p class="preview-note"><span data-i18n="synthetic">Interactive demo · Synthetic data · Chinese UI</span> · <span id="instruction"></span></p>
+      <div role="tabpanel" id="analysis" aria-labelledby="edit-tab">
+        <iframe title="Change Case" loading="lazy" data-src="./demo/"></iframe>
       </div>
-
-      <div class="explore-frame">
-        <div class="explore-toolbar">
-          <div class="explore-trail" aria-label="Current operation trail" data-i18n-aria="ex.trailAria">
-            <span data-i18n="ex.trailProject">Demo Project</span>
-            <span>orders</span>
-            <strong class="mono">GET /orders/{id}@2.1.0</strong>
-          </div>
-          <div class="explore-controls">
-            <span class="explore-pill" id="ex-counts">8 nodes · 7 links</span>
-            <button type="button" id="ex-toggle-internal" class="explore-btn" aria-pressed="false" data-i18n="ex.toggleInternal">
-              Expand Internal Methods (OrderClient::fetch)
-            </button>
-          </div>
-        </div>
-
-        <div class="explore-grid">
-          <div class="explore-stage">
-            <svg id="ex-svg" class="explore-svg" viewBox="0 0 760 420" role="img" aria-label="Synthetic call graph for GET /orders/{id}; click any node to inspect details" data-i18n-aria="ex.svgAria"></svg>
-            <div class="explore-legend" aria-label="Legend" data-i18n-aria="ex.legendAria">
-              <span><i class="shape shape-http"></i><span data-i18n="ex.legHttp">HTTP Circle</span></span>
-              <span><i class="shape shape-sap"></i><span data-i18n="ex.legSap">SAP Diamond</span></span>
-              <span><i class="shape shape-ui"></i><span data-i18n="ex.legUi">UI Rounded Box</span></span>
-              <span><i class="shape shape-focus"></i><span data-i18n="ex.legStart">Start #FFD23F</span></span>
-              <span><i class="edge-sample edge-direct"></i><span data-i18n="ex.legDirect">Direct Call</span></span>
-              <span><i class="edge-sample edge-inferred"></i><span data-i18n="ex.legInferred">Inferred Call</span></span>
-            </div>
-            <p class="explore-notice" data-i18n="ex.notice">No line does not guarantee no call. Dynamic calls and unindexed services may be missing.</p>
-          </div>
-
-          <aside class="explore-detail" id="ex-detail" aria-label="Node Details" data-i18n-aria="ex.detailAria" aria-live="polite"></aside>
-        </div>
+      <div role="tabpanel" id="graph" aria-labelledby="graph-tab" hidden>
+        <iframe title="Architecture Explorer" data-src="./demo/explore.html?focus=orders%3AGET%20%2Forders%2F%7Bid%7D&amp;version=2.1.0"></iframe>
       </div>
     </div>
   </section>
 
   <!-- 4. Project-Specific: Verdict Rules & Design Principles -->
-  <section id="capabilities" class="section" aria-labelledby="cap-heading">
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <p class="section-eyebrow" data-i18n="cap.eyebrow">Design Contract &amp; Verdict Rules</p>
-          <h2 id="cap-heading" data-i18n="cap.heading">How Bloodhound verdicts &amp; safety boundaries work</h2>
-        </div>
-        <p class="section-desc" data-i18n="cap.desc">Knowing that one service calls another is not enough to judge field impact. Bloodhound separates deterministic source evidence from optional AI commentary so every path remains verifiable.</p>
-      </div>
-
-      <div class="panel legend" aria-label="Three Verdict Types" data-i18n-aria="cap.legendAria">
-        <div class="affected">
-          <svg class="icon" aria-hidden="true"><use href="#i-affected"/></svg>
-          <strong data-i18n="cap.vAffectedTitle">Affected</strong>
-          <p data-i18n="cap.vAffectedDesc">Source evidence shows the change affects downstream behavior—including forwarded outputs, derived calculations, UI display, or strict deserializers.</p>
-        </div>
-        <div class="unknown">
-          <svg class="icon" aria-hidden="true"><use href="#i-unknown"/></svg>
-          <strong data-i18n="cap.vUnknownTitle">Needs Review</strong>
-          <p data-i18n="cap.vUnknownDesc">Missing source proof, dynamic key lookups, or unindexed snapshots stay flagged for human review. Missing data is never treated as zero impact.</p>
-        </div>
-        <div class="excluded">
-          <svg class="icon" aria-hidden="true"><use href="#i-excluded"/></svg>
-          <strong data-i18n="cap.vExcludedTitle">Excluded</strong>
-          <p data-i18n="cap.vExcludedDesc">After checking parsing, usage, and forwarding, complete source evidence proves this path safely ignores the changed field.</p>
-        </div>
-      </div>
-
+  <section id="capabilities" class="section" aria-label="How It Works" data-i18n-aria="nav.verdicts">
+    <details class="container">
+      <summary id="cap-heading" data-i18n="cap.heading">How Bloodhound checks each path</summary>
       <div class="cap-grid">
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="cap.c1Title">Cross-Protocol Field Tracing</span></h3>
-          <p data-i18n="cap.c1Desc">Start from SAP RFC (input, output, changing, tables) or HTTP APIs, follow field renames, calculations, and object forwarding to UI screens, and detect multi-field joint usage.</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="cap.c1Title">Field usage</span></h3>
+          <p data-i18n="cap.c1Desc">Trace renames, calculations and forwarding. Exclude a path only when the code rules out impact. Incomplete evidence needs review.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="cap.c2Title">Deploy-Time &amp; Version Scope</span></h3>
-          <p data-i18n="cap.c2Desc">Build analysis scope from an exact deployment timestamp or pinned service commits (Git SHAs). Supports parallel versions and explicitly surfaces version gaps.</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="cap.c2Title">Versions</span></h3>
+          <p data-i18n="cap.c2Desc">Choose a deployment time or pin service commits. The report flags missing versions.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><span data-i18n="cap.c3Title">Three AI Review Pipelines</span></h3>
-          <p data-i18n="cap.c3Desc">Persist the deterministic report first, then optionally run Direct LLM, External Agent (A2A + MCP), or Corgi Agent in the background. AI suggests verification steps without rewriting verdicts.</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><span data-i18n="cap.c3Title">Optional AI review</span></h3>
+          <p data-i18n="cap.c3Desc">AI can suggest checks after the report is saved. It cannot change verdicts.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="cap.c4Title">Re-Verified on Every Read</span></h3>
-          <p data-i18n="cap.c4Desc">Production sites authenticate via reverse proxy, restrict saved reports to their author, and recheck reader permissions on every evidence click—with zero external CDN dependencies.</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="cap.c4Title">Read access</span></h3>
+          <p data-i18n="cap.c4Desc">Production sites recheck access each time you open a report or view source evidence.</p>
         </article>
       </div>
-    </div>
+    </details>
   </section>
 
   <!-- 5. Simple Quick Start -->
   <section id="quickstart" class="section quickstart-section" aria-labelledby="qs-heading">
     <div class="container">
       <div class="section-head">
-        <div>
-          <p class="section-eyebrow" data-i18n="qs.eyebrow">Single Go Binary · Embedded Web UI</p>
-          <h2 id="qs-heading" data-i18n="qs.heading">Quick Start with Synthetic Data</h2>
-        </div>
-        <p class="section-desc" data-i18n="qs.desc">Requires Go 1.26+. Demo mode runs completely locally with synthetic fixtures—skipping proxy auth and external AI calls—or launch the static <a href="./demo/">Live Demo</a> directly in your browser.</p>
+        <h2 id="qs-heading" data-i18n="qs.heading">Quick Start</h2>
+        <p class="section-desc" data-i18n="qs.desc">Run the synthetic demo locally with Go 1.26 or later.</p>
       </div>
 
       <div class="qs-grid">
         <div class="panel code-card">
           <div class="code-head">
-            <span class="mono">Shell · Local Demo Mode</span>
+            <span class="mono" data-i18n="qs.shell">Shell</span>
             <button type="button" class="outline" id="copy-quickstart">
               <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
               <span data-i18n="qs.copyBtn">Copy Command</span>
@@ -440,30 +230,26 @@ go run . -demo -data "$PWD/.local/reports"</code></pre>
         </div>
 
         <div class="panel docs-card">
-          <h3 data-i18n="qs.docsTitle">Documentation &amp; Guides</h3>
+          <h3 data-i18n="qs.docsTitle">Documentation</h3>
           <ul class="doc-links">
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/guides/user-guide.md" target="_blank" rel="noopener noreferrer">
                 <strong data-i18n="qs.d1Title">User Guide</strong>
-                <span data-i18n="qs.d1Desc">Create change cases, filter impact paths, and navigate the call graph</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/guides/deployment.md" target="_blank" rel="noopener noreferrer">
                 <strong data-i18n="qs.d2Title">Deployment Guide</strong>
-                <span data-i18n="qs.d2Desc">Production reverse-proxy auth, PostgreSQL adapters, and service setup</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/examples/ci/README.md" target="_blank" rel="noopener noreferrer">
                 <strong data-i18n="qs.d3Title">CI Indexing Examples</strong>
-                <span data-i18n="qs.d3Desc">Generate versioned indexes for Nuxt/Vue and Spring Java services</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/DESIGN.md" target="_blank" rel="noopener noreferrer">
-                <strong data-i18n="qs.d4Title">Design Specification (DESIGN.md)</strong>
-                <span data-i18n="qs.d4Desc">Semantic colors, WCAG 2.2 AA accessibility, and cross-suite alignment</span>
+                <strong data-i18n="qs.d4Title">Design Specification</strong>
               </a>
             </li>
           </ul>
@@ -491,16 +277,6 @@ go run . -demo -data "$PWD/.local/reports"</code></pre>
     </nav>
   </div>
 </footer>
-
-<dialog id="evidence-dialog" aria-labelledby="evidence-title">
-  <div class="modal-head">
-    <h3 id="evidence-title" data-i18n="modal.title">Source Evidence</h3>
-    <button type="button" class="close quiet" id="evidence-close" aria-label="Close" data-i18n-aria="modal.closeAria">
-      <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
-    </button>
-  </div>
-  <div class="modal-body" id="evidence-body"></div>
-</dialog>
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>

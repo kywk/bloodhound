@@ -11,7 +11,7 @@ mkdir -p "$OUT/brand" "$OUT/demo/fixtures"
 cp "$ROOT/site/index.html" "$OUT/index.html"
 cp "$ROOT/site/site.css" "$OUT/site.css"
 cp "$ROOT/site/site.js" "$OUT/site.js"
-cp "$ROOT/site/demo-data.js" "$OUT/demo-data.js"
+cp "$ROOT/site/preview.js" "$OUT/demo/preview.js"
 
 for asset in mark.svg favicon.svg chevron.svg login-art.webp; do
   cp "$ROOT/web/brand/$asset" "$OUT/brand/$asset"
@@ -35,7 +35,7 @@ function rewriteHtml(file, entryScript) {
     .replaceAll("src=\"/", "src=\"./")
     .replace(
       `<script src="./${entryScript}" type="module"></script>`,
-      `<script src="./demo-api.js"></script>\n  <script src="./${entryScript}" type="module"></script>`
+      `<script src="./demo-api.js"></script>\n  <script src="./${entryScript}" type="module"></script>\n  <script src="./preview.js" type="module"></script>`
     );
   fs.writeFileSync(file, html);
 }
@@ -54,6 +54,15 @@ for (const name of fs.readdirSync(demoDir)) {
     .replaceAll("\x27/explore.html?\x27", "\x27./explore.html?\x27")
     .replaceAll("location.assign(\x27/?\x27", "location.assign(\x27./?\x27")
     .replaceAll("history.pushState(null, \x27\x27, \x27/?\x27", "history.pushState(null, \x27\x27, \x27./?\x27");
+  if (name === "report.js") {
+    // A tab-triggered analysis must leave focus and scroll with the homepage.
+    js = js.replace("$(\x27report-title\x27).focus", "if (window.frameElement?.dataset.view) return;\n    $(\x27report-title\x27).focus");
+  }
+  if (name === "explore.js") {
+    // Open a new case in the full demo instead of nesting it in the graph tab.
+    js = js.replace("location.assign(", "openCase(")
+      + "\nfunction openCase(url) { (window.frameElement?.dataset.view ? window.parent : window).location.assign(new URL(url, location.href)); }";
+  }
   fs.writeFileSync(full, js);
 }
 ' "$OUT/demo"
