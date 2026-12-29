@@ -77,7 +77,7 @@
     <div class="container hero-grid">
       <div class="hero-copy">
         <h1 id="hero-title" data-i18n="hero.title">See which services and screens an API change affects</h1>
-        <p class="hero-lead" data-i18n="hero.lead">Bloodhound traces HTTP API and SAP RFC fields through deployed code and shows where each field is used.</p>
+        <p class="hero-lead" data-i18n="hero.lead">An API field can keep its name while its meaning changes. Before release, engineers can trace where deployed services use the field and decide which calculations need updating and which screens to retest.</p>
         <div class="hero-actions">
           <a class="primary" href="./demo/">
             <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
@@ -141,17 +141,17 @@
         <div class="affected">
           <svg class="icon" aria-hidden="true"><use href="#i-affected"/></svg>
           <strong data-i18n="cap.vAffectedTitle">Affected</strong>
-          <p data-i18n="cap.vAffectedDesc">Billing still adds tax, so checkout could charge it twice.</p>
+          <p data-i18n="cap.vAffectedDesc">Billing 1.4.0 adds tax to the amount it receives. Update the calculation and retest checkout to make sure tax is charged only once.</p>
         </div>
         <div class="unknown">
           <svg class="icon" aria-hidden="true"><use href="#i-unknown"/></svg>
           <strong data-i18n="cap.vUnknownTitle">Needs Review</strong>
-          <p data-i18n="cap.vUnknownDesc">The audit service picks fields at runtime. Check whether it reads the amount.</p>
+          <p data-i18n="cap.vUnknownDesc">The audit service selects a field at runtime. Check which key it uses to see whether it reads the order amount.</p>
         </div>
         <div class="excluded">
           <svg class="icon" aria-hidden="true"><use href="#i-excluded"/></svg>
           <strong data-i18n="cap.vExcludedTitle">Excluded</strong>
-          <p data-i18n="cap.vExcludedDesc">The status API ignores the amount and returns only the order status.</p>
+          <p data-i18n="cap.vExcludedDesc">The status API ignores the amount and returns only the order status. You can leave this path out of regression tests for the tax change.</p>
         </div>
       </div>
     </div>
@@ -172,7 +172,7 @@
         <button role="tab" id="report-tab" aria-controls="analysis" aria-selected="false" tabindex="-1" data-i18n="report">Impact Report</button>
         <button role="tab" id="graph-tab" aria-controls="graph" aria-selected="false" tabindex="-1" data-i18n="graph">Architecture Explorer</button>
       </div>
-      <p class="preview-note"><span data-i18n="synthetic">Interactive demo · Synthetic data · Chinese UI</span> · <span id="instruction"></span></p>
+      <p class="preview-note"><span data-i18n="synthetic">Interactive demo · Synthetic data · Chinese UI</span> · <span id="instruction">Select 金額改為含稅 (amount includes tax), then 開始分析 (run analysis) to see how the change affects checkout.</span></p>
       <div role="tabpanel" id="analysis" aria-labelledby="edit-tab">
         <iframe title="Change Case" loading="lazy" data-src="./demo/"></iframe>
       </div>
