@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Bloodhound：從 HTTP API 或 SAP RFC 的欄位變更出發，逐跳列出有影響、待確認與已排除的下游路徑，附版本、理由與原始碼證據。">
-  <title>Bloodhound · API 欄位變更影響分析與架構探索</title>
+  <meta name="description" content="Bloodhound traces HTTP API and SAP RFC field changes hop-by-hop across real service versions, separating Affected, Needs Review, and Excluded downstream paths with source-code evidence.">
+  <title>Bloodhound · API Change Impact Analysis &amp; Architecture Explorer</title>
   <link rel="icon" href="brand/favicon.svg">
   <link rel="stylesheet" href="site.css">
   <script src="site.js" type="module"></script>
@@ -32,79 +32,95 @@
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M10 14 20 4M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
 </svg>
 
-<a class="skip-link" href="#main-content">跳至主要內容</a>
+<a class="skip-link" href="#main-content" data-i18n="a11y.skip">Skip to main content</a>
 
 <header class="site-header">
-  <div class="bar">
-    <button id="nav-toggle" type="button" aria-label="開啟主導覽" aria-expanded="false" aria-controls="site-nav">
+  <div class="bar" id="header-bar">
+    <button id="nav-toggle" type="button" aria-label="Toggle navigation menu" data-i18n-aria="nav.toggle" aria-expanded="false" aria-controls="site-nav">
       <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
     </button>
-    <a class="brand" href="#top" aria-label="Bloodhound 首頁">
-      <img src="brand/mark.svg" width="38" height="38" alt="">
+    <a class="brand" href="#top" aria-label="Bloodhound Home" data-i18n-aria="nav.brandAria">
+      <img src="brand/mark.svg" width="36" height="36" alt="">
       <span>Bloodhound</span>
     </a>
-    <nav id="site-nav" aria-label="主要導覽">
-      <a href="#workbench"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>影響分析</a>
-      <a href="#explorer"><svg class="icon" aria-hidden="true"><use href="#i-explore"/></svg>架構探索</a>
-      <a href="#capabilities"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>核心能力</a>
-      <a href="#quickstart"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>快速試跑</a>
+    <nav id="site-nav" aria-label="Primary navigation" data-i18n-aria="nav.primary">
+      <a href="#core-value"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="nav.coreValue">Core Value</span></a>
+      <a href="#workbench"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="nav.preview">UI Preview</span></a>
+      <a href="#capabilities"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="nav.verdicts">Verdicts &amp; Rules</span></a>
+      <a href="#quickstart"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="nav.quickstart">Quick Start</span></a>
     </nav>
-    <a class="repo-link" href="https://github.com/kywk/bloodhound" target="_blank" rel="noopener noreferrer">
-      <span>GitHub</span>
-      <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
-    </a>
+    <div class="locale-switch" role="group" aria-label="Language switcher" data-i18n-aria="nav.langGroup">
+      <button type="button" class="locale-btn active" data-locale="en" aria-pressed="true">EN</button>
+      <button type="button" class="locale-btn" data-locale="zh-TW" aria-pressed="false">繁中</button>
+    </div>
+    <div class="header-cta" id="header-cta">
+      <a class="nav-demo" href="./demo/" data-nav-demo="true">
+        <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+        <span data-i18n="nav.demo">Live Demo</span>
+      </a>
+      <a class="repo-link" href="https://github.com/kywk/bloodhound" target="_blank" rel="noopener noreferrer">
+        <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+        <span>GitHub</span>
+        <svg class="icon icon-ext" aria-hidden="true"><use href="#i-external"/></svg>
+      </a>
+    </div>
   </div>
 </header>
 
-<main id="main-content">
-  <!-- Hero -->
+<main id="main-content" tabindex="-1">
+  <!-- 1. Hero -->
   <section id="top" class="hero" aria-labelledby="hero-title">
     <div class="container hero-grid">
       <div class="hero-copy">
         <p class="hero-kicker">
-          <span class="protocol">Go 單程序</span>
-          <span>API 欄位變更影響分析 · 逐跳證據重驗</span>
+          <span class="protocol" data-i18n="hero.badge">Go Single Binary</span>
+          <span data-i18n="hero.kicker">API Field Change Impact Analysis · Source-Backed Evidence</span>
         </p>
-        <h1 id="hero-title">欄位變更會影響哪些服務與畫面？</h1>
-        <p class="hero-lead">
-          <strong>Bloodhound</strong> 從 HTTP API 或 SAP RFC 的欄位異動出發，沿著真實版本快照逐跳追查下游服務、API 與前端功能，清楚區分<strong>有影響</strong>、<strong>待確認</strong>與<strong>已排除</strong>，並附上原始碼證據與風險提示。
+        <h1 id="hero-title" data-i18n="hero.title">Know which services and screens break before you ship an API field change</h1>
+        <p class="hero-lead" data-i18n="hero.lead">
+          When you rename a field, add a property, or change a tax rule in an HTTP API or SAP RFC, Bloodhound traces every downstream service and UI screen hop-by-hop across real deployed versions—clearly separating <strong>Affected</strong>, <strong>Needs Review</strong>, and <strong>Excluded</strong> paths with source-code proof.
         </p>
         <div class="hero-actions">
-          <a class="primary" href="#workbench">
-            <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
-            <span>互動體驗工作台</span>
+          <a class="primary" href="./demo/">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+            <span data-i18n="hero.ctaDemo">Open Live Demo</span>
           </a>
-          <a class="outline" href="#quickstart">
+          <a class="outline" href="#workbench">
+            <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
+            <span data-i18n="hero.ctaPreview">Try UI Preview</span>
+          </a>
+          <a class="quiet-cta" href="#quickstart">
             <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
-            <span>本機試跑合成案例</span>
+            <span data-i18n="hero.ctaQuickstart">Quick Start</span>
           </a>
         </div>
         <dl class="hero-facts">
           <div>
-            <dt>跨協定追查</dt>
-            <dd>HTTP API · SAP RFC · 前端畫面</dd>
+            <dt data-i18n="hero.fact1Title">Cross-Protocol Tracing</dt>
+            <dd data-i18n="hero.fact1Desc">HTTP API · SAP RFC · Frontend Screens</dd>
           </div>
           <div>
-            <dt>版本一致性</dt>
-            <dd>依部署時間或指定版本核對</dd>
+            <dt data-i18n="hero.fact2Title">Version Accuracy</dt>
+            <dd data-i18n="hero.fact2Desc">Scoped by deploy time or pinned commits</dd>
           </div>
           <div>
-            <dt>可重驗報告</dt>
-            <dd>每次讀取重驗權限與來源證據</dd>
+            <dt data-i18n="hero.fact3Title">Re-Verified Reports</dt>
+            <dd data-i18n="hero.fact3Desc">Access &amp; source rechecked on every open</dd>
           </div>
         </dl>
       </div>
 
       <div class="hero-visual panel">
         <div class="poster-card">
-          <img src="brand/login-art.webp" width="1536" height="1024" alt="Bloodhound 尋血獵犬追蹤系統連線插畫" fetchpriority="high">
+          <img src="brand/login-art.webp" width="1536" height="1024" alt="Bloodhound tracing field changes across interconnected services and UI screens" data-i18n-alt="hero.artAlt" fetchpriority="high">
         </div>
         <div class="diagram">
-          <span class="diagram-title"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>逐跳路徑示意</span>
-          <svg class="graph" viewBox="0 0 680 238" role="img" aria-label="從上游操作分流至下游服務與 API，再匯入前端功能的影響追查流向圖">
+          <span class="diagram-title"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="hero.diagramTitle">Hop-by-Hop Trace</span></span>
+          <svg class="graph" viewBox="0 0 680 238" role="img" aria-label="Flow diagram from upstream operation through downstream service and API to frontend screen" data-i18n-aria="hero.diagramAria">
             <g class="wires">
               <path id="branches" d="M122 119H181C223 119 208 57 249 57H303M181 119C223 119 208 181 249 181H303M377 57H429C470 57 454 119 498 119H558M377 181H429C470 181 454 119 498 119"/>
               <use href="#branches" class="signal"/>
@@ -115,22 +131,22 @@
                 <rect x="-44" y="-44" width="88" height="88" rx="24" class="halo"/>
                 <rect x="-36" y="-36" width="72" height="72" rx="17"/>
                 <use class="icon" href="#i-box" x="-19" y="-19" width="38" height="38"/>
-                <text y="68">上游操作</text>
+                <text y="68" id="diag-node-origin">Upstream Op</text>
               </g>
               <g transform="translate(340 57)">
                 <rect x="-37" y="-31" width="74" height="62" rx="15"/>
                 <use class="icon" href="#i-server" x="-16" y="-16" width="32" height="32"/>
-                <text y="55">下游服務</text>
+                <text y="55" id="diag-node-service">Downstream</text>
               </g>
               <g transform="translate(340 181)">
                 <rect x="-37" y="-31" width="74" height="62" rx="15"/>
                 <use class="icon" href="#i-code" x="-16" y="-16" width="32" height="32"/>
-                <text y="55">API</text>
+                <text y="55" id="diag-node-api">API</text>
               </g>
               <g transform="translate(595 119)">
                 <rect x="-37" y="-35" width="74" height="70" rx="17"/>
                 <use class="icon" href="#i-screen" x="-17" y="-17" width="34" height="34"/>
-                <text y="67">前端功能</text>
+                <text y="67" id="diag-node-screen">UI Screen</text>
               </g>
             </g>
           </svg>
@@ -139,51 +155,114 @@
     </div>
   </section>
 
-  <!-- Interactive Workbench Demo -->
+  <!-- 2. Core Value (Pain Points First -> Solution) -->
+  <section id="core-value" class="section section-tinted" aria-labelledby="core-value-heading">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="section-eyebrow" data-i18n="cv.eyebrow">Core Value</p>
+          <h2 id="core-value-heading" data-i18n="cv.heading">Stop guessing who breaks when an API field changes</h2>
+        </div>
+        <p class="section-desc" data-i18n="cv.desc">Teams change contracts every week, yet discovering downstream blast radius still relies on tribal knowledge and manual code searches. Bloodhound replaces guesswork with source-backed answers.</p>
+      </div>
+
+      <div class="cv-grid">
+        <article class="panel cv-card cv-pain">
+          <div class="cv-card-head">
+            <span class="cv-badge cv-badge-pain" data-i18n="cv.painBadge">Before Bloodhound · Pain Points</span>
+            <h3 data-i18n="cv.painTitle">Why API &amp; RFC changes cause surprises in production</h3>
+          </div>
+          <ul class="cv-list">
+            <li>
+              <strong data-i18n="cv.pain1Title">Blind API field changes across teams</strong>
+              <span data-i18n="cv.pain1Desc">When you switch an SAP order amount from tax-excluded to tax-included—or rename an HTTP JSON field—searching your own repo misses downstream services that forward or re-multiply that value.</span>
+            </li>
+            <li>
+              <strong data-i18n="cv.pain2Title">Missed UI breaks &amp; strict-parser crashes</strong>
+              <span data-i18n="cv.pain2Desc">Even adding an "optional" output field can fail strict deserializers in legacy services, while checkout screens three hops away silently display double-taxed totals.</span>
+            </li>
+            <li>
+              <strong data-i18n="cv.pain3Title">Stale diagrams &amp; false sense of safety</strong>
+              <span data-i18n="cv.pain3Desc">Wiki architecture maps quickly drift from deployed commits, and assuming "no match in search" means "safe" overlooks dynamic key lookups and unindexed services.</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="panel cv-card cv-solution">
+          <div class="cv-card-head">
+            <span class="cv-badge cv-badge-sol" data-i18n="cv.solBadge">With Bloodhound · Solution</span>
+            <h3 data-i18n="cv.solTitle">Hop-by-hop field tracing anchored to real code &amp; versions</h3>
+          </div>
+          <ul class="cv-list">
+            <li>
+              <strong data-i18n="cv.sol1Title">Follow every field hop-by-hop to the UI</strong>
+              <span data-i18n="cv.sol1Desc">Start from one upstream HTTP endpoint or SAP RFC, trace through field renames, calculations, and pass-throughs, and spot multi-field interactions like amount + currency on checkout screens.</span>
+            </li>
+            <li>
+              <strong data-i18n="cv.sol2Title">Separate Affected, Needs Review, and Excluded</strong>
+              <span data-i18n="cv.sol2Desc">Bloodhound only marks a path Excluded when tolerant-parser evidence proves it is safe. Missing data or dynamic access stays Needs Review—never silently marked safe.</span>
+            </li>
+            <li>
+              <strong data-i18n="cv.sol3Title">Check exact deploy snapshots with re-verified access</strong>
+              <span data-i18n="cv.sol3Desc">Analyze what is running at a specific deploy time or pinned commit SHA, inspect line-level source excerpts, and re-verify reader permissions whenever a report link is reopened.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. UI / UX Preview (Workbench + Architecture Explorer) -->
   <section id="workbench" class="section" aria-labelledby="workbench-heading">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="section-eyebrow">實際工作台 UI/UX 體驗</p>
-          <h2 id="workbench-heading">影響分析工作台</h2>
+          <p class="section-eyebrow" data-i18n="wb.eyebrow">UI / UX Preview</p>
+          <h2 id="workbench-heading" data-i18n="wb.heading">Impact Analysis Workbench</h2>
         </div>
-        <p class="section-desc">以下使用專案內建合成驗收基準（<code>fixtures/go-demo</code>）。點擊左側套用案例、上方判定數字或路徑來源，即可體驗完整互動流程。</p>
+        <div class="section-head-aside">
+          <p class="section-desc" data-i18n="wb.desc">Explore the built-in synthetic benchmark (<code>fixtures/go-demo</code>). Switch scenarios on the left, click verdict counts or filters, or inspect source-code evidence on any hop.</p>
+          <a class="primary" href="./demo/">
+            <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+            <span data-i18n="wb.openDemo">Open Full Live Demo</span>
+          </a>
+        </div>
       </div>
 
       <div class="app-frame">
         <div class="context">
-          <span>示範專案</span>
+          <span data-i18n="wb.ctxProject">Demo Project</span>
           <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg>
-          <span>影響分析</span>
-          <span class="demo-pill">合成示範資料</span>
+          <span data-i18n="wb.ctxPage">Impact Analysis</span>
+          <span class="demo-pill" data-i18n="wb.ctxPill">Synthetic Demo Data</span>
         </div>
 
         <div class="workbench-grid">
-          <aside class="wb-aside" aria-label="變更案設定">
+          <aside class="wb-aside" aria-label="Change Case Setup" data-i18n-aria="wb.asideAria">
             <div class="wb-editor">
               <div class="row heading">
-                <h3>變更案</h3>
-                <span class="hint">可切換下方案例</span>
+                <h3 data-i18n="wb.caseTitle">Change Case</h3>
+                <span class="hint" data-i18n="wb.caseHint">Switch scenarios below</span>
               </div>
 
-              <div class="examples-stack" id="scenario-switcher" role="group" aria-label="試跑合成案例"></div>
+              <div class="examples-stack" id="scenario-switcher" role="group" aria-label="Synthetic demo scenarios" data-i18n-aria="wb.scenariosAria"></div>
 
               <div class="case-block">
                 <div class="row">
-                  <span class="field-label">部署環境</span>
-                  <span class="hint"><svg class="icon inline-icon" aria-hidden="true"><use href="#i-clock"/></svg>目前部署版本</span>
+                  <span class="field-label" data-i18n="wb.envLabel">Environment</span>
+                  <span class="hint"><svg class="icon inline-icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="wb.envHint">Current deployment</span></span>
                 </div>
                 <div class="fake-input" id="wb-env">demo</div>
               </div>
 
               <div class="case-block">
-                <span class="field-label">上游操作</span>
+                <span class="field-label" data-i18n="wb.opLabel">Upstream Operation</span>
                 <div class="fake-op" id="wb-op"></div>
               </div>
 
               <div class="case-block">
                 <div class="row">
-                  <span class="field-label">欄位變更 <span class="count" id="wb-change-count">1</span></span>
+                  <span class="field-label"><span data-i18n="wb.changesLabel">Field Changes</span> <span class="count" id="wb-change-count">1</span></span>
                 </div>
                 <div id="wb-changes"></div>
               </div>
@@ -191,45 +270,45 @@
 
             <div class="wb-actions">
               <div class="row">
-                <label for="wb-mode" class="mode-label"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>AI 判讀</label>
-                <select id="wb-mode" aria-label="AI 判讀管道">
-                  <option value="off">停用（固定分析）</option>
-                  <option value="llm">直連 LLM</option>
-                  <option value="a2a">外部 Agent · A2A</option>
-                  <option value="corgi">Corgi Agent</option>
+                <label for="wb-mode" class="mode-label"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><span data-i18n="wb.aiLabel">AI Review</span></label>
+                <select id="wb-mode" aria-label="AI Review Pipeline" data-i18n-aria="wb.aiAria">
+                  <option value="off" data-i18n="wb.modeOff">Disabled (Deterministic)</option>
+                  <option value="llm" data-i18n="wb.modeLlm">Direct LLM</option>
+                  <option value="a2a" data-i18n="wb.modeA2a">External Agent · A2A</option>
+                  <option value="corgi" data-i18n="wb.modeCorgi">Corgi Agent</option>
                 </select>
               </div>
               <button type="button" id="wb-run" class="primary">
                 <svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>
-                <span>重新執行分析</span>
+                <span data-i18n="wb.runBtn">Re-run Analysis</span>
               </button>
             </div>
           </aside>
 
           <div class="wb-workspace">
             <div class="row report-head">
-              <h3>分析報告</h3>
-              <span class="tag" id="wb-state" role="status">分析完成</span>
+              <h3 data-i18n="wb.reportTitle">Impact Report</h3>
+              <span class="tag" id="wb-state" role="status">Analysis Complete</span>
               <div class="report-actions">
-                <button type="button" class="outline" id="wb-expand-all">全部展開</button>
+                <button type="button" class="outline" id="wb-expand-all">Expand All</button>
                 <button type="button" class="outline" id="wb-copy-summary">
                   <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
-                  <span>複製摘要</span>
+                  <span data-i18n="wb.copySummary">Copy Summary</span>
                 </button>
               </div>
             </div>
 
-            <div id="wb-stats" class="panel stats-bar" aria-label="分析統計"></div>
+            <div id="wb-stats" class="panel stats-bar" aria-label="Analysis Summary" data-i18n-aria="wb.statsAria"></div>
 
             <div class="path-tools">
               <div class="row path-title">
-                <h4>影響路徑 <span class="hint" id="wb-path-count"></span></h4>
+                <h4><span data-i18n="wb.pathsTitle">Impact Paths</span> <span class="hint" id="wb-path-count"></span></h4>
               </div>
               <div class="path-search">
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-                <input id="wb-search" type="search" placeholder="搜尋服務、操作、欄位或版本" aria-label="搜尋影響路徑">
+                <input id="wb-search" type="search" placeholder="Search service, operation, field, or version" aria-label="Search impact paths" data-i18n-placeholder="wb.searchPlaceholder" data-i18n-aria="wb.searchAria">
               </div>
-              <div class="filters" id="wb-filters" role="group" aria-label="路徑篩選"></div>
+              <div class="filters" id="wb-filters" role="group" aria-label="Path Filters" data-i18n-aria="wb.filtersAria"></div>
             </div>
 
             <div id="wb-paths" aria-live="polite"></div>
@@ -239,155 +318,152 @@
     </div>
   </section>
 
-  <!-- Dark Mode Architecture Explorer Showcase -->
+  <!-- Dark Mode Architecture Explorer (Part of Section 3 UI/UX Preview) -->
   <section id="explorer" class="section explorer-band" aria-labelledby="explorer-heading">
     <div class="container">
       <div class="section-head dark-head">
         <div>
-          <p class="section-eyebrow">唯讀呼叫圖 · 深色視圖</p>
-          <h2 id="explorer-heading">架構探索</h2>
+          <p class="section-eyebrow" data-i18n="ex.eyebrow">Read-Only Call Graph · Dark Canvas</p>
+          <h2 id="explorer-heading" data-i18n="ex.heading">Architecture Explorer</h2>
         </div>
-        <p class="section-desc">呼叫圖由呼叫端指向被呼叫端（與欄位影響流向相反），協助工程師定位起點、區分直接呼叫與推論關係，並依權限展開內部方法。</p>
+        <p class="section-desc" data-i18n="ex.desc">The call graph points from Caller to Callee (the opposite of field-impact flow), helping engineers locate an entry point, distinguish direct calls from inferred links, and expand internal methods based on read permissions.</p>
       </div>
 
       <div class="explore-frame">
         <div class="explore-toolbar">
-          <div class="explore-trail" aria-label="目前操作路徑">
-            <span>示範專案</span>
+          <div class="explore-trail" aria-label="Current operation trail" data-i18n-aria="ex.trailAria">
+            <span data-i18n="ex.trailProject">Demo Project</span>
             <span>orders</span>
             <strong class="mono">GET /orders/{id}@2.1.0</strong>
           </div>
           <div class="explore-controls">
-            <span class="explore-pill" id="ex-counts">8 節點 · 7 關係</span>
-            <button type="button" id="ex-toggle-internal" class="explore-btn" aria-pressed="false">
-              展開內部方法（OrderClient::fetch）
+            <span class="explore-pill" id="ex-counts">8 nodes · 7 links</span>
+            <button type="button" id="ex-toggle-internal" class="explore-btn" aria-pressed="false" data-i18n="ex.toggleInternal">
+              Expand Internal Methods (OrderClient::fetch)
             </button>
           </div>
         </div>
 
         <div class="explore-grid">
           <div class="explore-stage">
-            <svg id="ex-svg" class="explore-svg" viewBox="0 0 760 420" role="img" aria-label="GET /orders/{id} 的合成呼叫圖，可點擊節點檢視明細"></svg>
-            <div class="explore-legend" aria-label="圖例說明">
-              <span><i class="shape shape-http"></i>HTTP 圓形</span>
-              <span><i class="shape shape-sap"></i>SAP 菱形</span>
-              <span><i class="shape shape-ui"></i>前端 圓角方形</span>
-              <span><i class="shape shape-focus"></i>起點 #FFD23F</span>
-              <span><i class="edge-sample edge-direct"></i>直接呼叫</span>
-              <span><i class="edge-sample edge-inferred"></i>推論呼叫</span>
+            <svg id="ex-svg" class="explore-svg" viewBox="0 0 760 420" role="img" aria-label="Synthetic call graph for GET /orders/{id}; click any node to inspect details" data-i18n-aria="ex.svgAria"></svg>
+            <div class="explore-legend" aria-label="Legend" data-i18n-aria="ex.legendAria">
+              <span><i class="shape shape-http"></i><span data-i18n="ex.legHttp">HTTP Circle</span></span>
+              <span><i class="shape shape-sap"></i><span data-i18n="ex.legSap">SAP Diamond</span></span>
+              <span><i class="shape shape-ui"></i><span data-i18n="ex.legUi">UI Rounded Box</span></span>
+              <span><i class="shape shape-focus"></i><span data-i18n="ex.legStart">Start #FFD23F</span></span>
+              <span><i class="edge-sample edge-direct"></i><span data-i18n="ex.legDirect">Direct Call</span></span>
+              <span><i class="edge-sample edge-inferred"></i><span data-i18n="ex.legInferred">Inferred Call</span></span>
             </div>
-            <p class="explore-notice">沒有線不代表沒有呼叫。動態呼叫與未索引的服務可能缺漏。</p>
+            <p class="explore-notice" data-i18n="ex.notice">No line does not guarantee no call. Dynamic calls and unindexed services may be missing.</p>
           </div>
 
-          <aside class="explore-detail" id="ex-detail" aria-label="節點明細" aria-live="polite"></aside>
+          <aside class="explore-detail" id="ex-detail" aria-label="Node Details" data-i18n-aria="ex.detailAria" aria-live="polite"></aside>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Verdict Rules & Core Capabilities -->
+  <!-- 4. Project-Specific: Verdict Rules & Design Principles -->
   <section id="capabilities" class="section" aria-labelledby="cap-heading">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="section-eyebrow">設計契約與架構原則</p>
-          <h2 id="cap-heading">如何閱讀判定與核心設計</h2>
+          <p class="section-eyebrow" data-i18n="cap.eyebrow">Design Contract &amp; Verdict Rules</p>
+          <h2 id="cap-heading" data-i18n="cap.heading">How Bloodhound verdicts &amp; safety boundaries work</h2>
         </div>
-        <p class="section-desc">僅知道有呼叫關係不足以判定影響。Bloodhound 將固定分析證據與 AI 判讀嚴格分離，確保每條路徑皆可重驗。</p>
+        <p class="section-desc" data-i18n="cap.desc">Knowing that one service calls another is not enough to judge field impact. Bloodhound separates deterministic source evidence from optional AI commentary so every path remains verifiable.</p>
       </div>
 
-      <div class="panel legend" aria-label="三種判定說明">
+      <div class="panel legend" aria-label="Three Verdict Types" data-i18n-aria="cap.legendAria">
         <div class="affected">
           <svg class="icon" aria-hidden="true"><use href="#i-affected"/></svg>
-          <strong>有影響</strong>
-          <p>證據顯示變更會影響下游行為，包含轉傳改變輸出、衍生計算或嚴格解析器拋錯。</p>
+          <strong data-i18n="cap.vAffectedTitle">Affected</strong>
+          <p data-i18n="cap.vAffectedDesc">Source evidence shows the change affects downstream behavior—including forwarded outputs, derived calculations, UI display, or strict deserializers.</p>
         </div>
         <div class="unknown">
           <svg class="icon" aria-hidden="true"><use href="#i-unknown"/></svg>
-          <strong>待確認</strong>
-          <p>缺少來源、動態鍵值存取或未索引快照，保留人工查證。絕不將無資料解讀為無影響。</p>
+          <strong data-i18n="cap.vUnknownTitle">Needs Review</strong>
+          <p data-i18n="cap.vUnknownDesc">Missing source proof, dynamic key lookups, or unindexed snapshots stay flagged for human review. Missing data is never treated as zero impact.</p>
         </div>
         <div class="excluded">
           <svg class="icon" aria-hidden="true"><use href="#i-excluded"/></svg>
-          <strong>已排除</strong>
-          <p>完整核對解析、使用與傳遞後，具備充分原始碼證據可排除此路徑的影響。</p>
+          <strong data-i18n="cap.vExcludedTitle">Excluded</strong>
+          <p data-i18n="cap.vExcludedDesc">After checking parsing, usage, and forwarding, complete source evidence proves this path safely ignores the changed field.</p>
         </div>
       </div>
 
       <div class="cap-grid">
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>跨協定逐跳追查</h3>
-          <p>從 SAP RFC（輸入、輸出、雙向、表格）或 HTTP API 出發，追過欄位改名、衍生計算、整包轉傳直到前端畫面，並自動標示多欄位共同用途。</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="cap.c1Title">Cross-Protocol Field Tracing</span></h3>
+          <p data-i18n="cap.c1Desc">Start from SAP RFC (input, output, changing, tables) or HTTP APIs, follow field renames, calculations, and object forwarding to UI screens, and detect multi-field joint usage.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>版本與時間點一致</h3>
-          <p>依實際部署時間或逐服務指定候選版本（Git SHA）建立分析範圍。支援並存版本與版本缺口提示，不跨版本借用證據。</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="cap.c2Title">Deploy-Time &amp; Version Scope</span></h3>
+          <p data-i18n="cap.c2Desc">Build analysis scope from an exact deployment timestamp or pinned service commits (Git SHAs). Supports parallel versions and explicitly surfaces version gaps.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>三種 AI 判讀管道</h3>
-          <p>先保存固定分析，再背景執行直連 LLM、外部 Agent（A2A + MCP）或 Corgi Agent。AI 僅引用本案證據提出驗證建議，絕不改寫原判定。</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg><span data-i18n="cap.c3Title">Three AI Review Pipelines</span></h3>
+          <p data-i18n="cap.c3Desc">Persist the deterministic report first, then optionally run Direct LLM, External Agent (A2A + MCP), or Corgi Agent in the background. AI suggests verification steps without rewriting verdicts.</p>
         </article>
         <article class="panel cap-card">
-          <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>每次讀取重驗權限</h3>
-          <p>正式環境由站點反向代理驗證身分，報告限原建案者開啟，點閱來源證據與重開報告皆重驗當下讀權，零外部 CDN 依賴。</p>
+          <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="cap.c4Title">Re-Verified on Every Read</span></h3>
+          <p data-i18n="cap.c4Desc">Production sites authenticate via reverse proxy, restrict saved reports to their author, and recheck reader permissions on every evidence click—with zero external CDN dependencies.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- Quick Start -->
+  <!-- 5. Simple Quick Start -->
   <section id="quickstart" class="section quickstart-section" aria-labelledby="qs-heading">
     <div class="container">
       <div class="section-head">
         <div>
-          <p class="section-eyebrow">單一 Go 二進位 · 內嵌網頁</p>
-          <h2 id="qs-heading">本機試跑合成案例</h2>
+          <p class="section-eyebrow" data-i18n="qs.eyebrow">Single Go Binary · Embedded Web UI</p>
+          <h2 id="qs-heading" data-i18n="qs.heading">Quick Start with Synthetic Data</h2>
         </div>
-        <p class="section-desc">需要 Go 1.26 以上。示範模式僅使用合成資料、略過登入並停用對外判讀，可立即在 <code>127.0.0.1:8765</code> 體驗完整工作台與 3D 架構探索。</p>
+        <p class="section-desc" data-i18n="qs.desc">Requires Go 1.26+. Demo mode runs completely locally with synthetic fixtures—skipping proxy auth and external AI calls—or launch the static <a href="./demo/">Live Demo</a> directly in your browser.</p>
       </div>
 
       <div class="qs-grid">
         <div class="panel code-card">
           <div class="code-head">
-            <span class="mono">Shell · Demo Mode</span>
+            <span class="mono">Shell · Local Demo Mode</span>
             <button type="button" class="outline" id="copy-quickstart">
               <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
-              <span>複製指令</span>
+              <span data-i18n="qs.copyBtn">Copy Command</span>
             </button>
           </div>
           <pre id="qs-code"><code>git clone https://github.com/kywk/bloodhound.git
 cd bloodhound
-umask 077
-mkdir -p .local/tmp .local/cache .local/deps
-export TMPDIR="$PWD/.local/tmp" GOCACHE="$PWD/.local/cache" GOPATH="$PWD/.local/deps"
 go run . -demo -data "$PWD/.local/reports"</code></pre>
         </div>
 
         <div class="panel docs-card">
-          <h3>專案文件導覽</h3>
+          <h3 data-i18n="qs.docsTitle">Documentation &amp; Guides</h3>
           <ul class="doc-links">
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/guides/user-guide.md" target="_blank" rel="noopener noreferrer">
-                <strong>使用指南</strong>
-                <span>學會建案、篩選路徑、閱讀報告與探索呼叫圖</span>
+                <strong data-i18n="qs.d1Title">User Guide</strong>
+                <span data-i18n="qs.d1Desc">Create change cases, filter impact paths, and navigate the call graph</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/guides/deployment.md" target="_blank" rel="noopener noreferrer">
-                <strong>部署設定指南</strong>
-                <span>正式站點反向代理登入、PostgreSQL 與系統部署</span>
+                <strong data-i18n="qs.d2Title">Deployment Guide</strong>
+                <span data-i18n="qs.d2Desc">Production reverse-proxy auth, PostgreSQL adapters, and service setup</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/docs/examples/ci/README.md" target="_blank" rel="noopener noreferrer">
-                <strong>服務索引 CI/CD 範例</strong>
-                <span>替 Nuxt／Vue 與 Spring Java 服務建立版本化索引</span>
+                <strong data-i18n="qs.d3Title">CI Indexing Examples</strong>
+                <span data-i18n="qs.d3Desc">Generate versioned indexes for Nuxt/Vue and Spring Java services</span>
               </a>
             </li>
             <li>
               <a href="https://github.com/kywk/bloodhound/blob/main/DESIGN.md" target="_blank" rel="noopener noreferrer">
-                <strong>介面設計規範（DESIGN.md）</strong>
-                <span>色彩語意、無障礙目標（WCAG 2.2 AA）與互動契約</span>
+                <strong data-i18n="qs.d4Title">Design Specification (DESIGN.md)</strong>
+                <span data-i18n="qs.d4Desc">Semantic colors, WCAG 2.2 AA accessibility, and cross-suite alignment</span>
               </a>
             </li>
           </ul>
@@ -406,19 +482,20 @@ go run . -demo -data "$PWD/.local/reports"</code></pre>
         <p>Copyright 2026 yu-zhi.chen · Apache License 2.0</p>
       </div>
     </div>
-    <nav class="footer-links" aria-label="頁尾連結">
-      <a href="https://github.com/kywk/bloodhound" target="_blank" rel="noopener noreferrer">GitHub 儲存庫</a>
+    <nav class="footer-links" aria-label="Footer navigation" data-i18n-aria="footer.navAria">
+      <a href="./demo/" data-i18n="footer.demo">Live Demo</a>
+      <a href="https://github.com/kywk/bloodhound" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">GitHub Repository</a>
       <a href="https://github.com/kywk/bloodhound/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
-      <a href="https://github.com/kywk/bloodhound/blob/main/docs/requirements/spec.md" target="_blank" rel="noopener noreferrer">產品規格</a>
-      <a href="https://github.com/kywk/bloodhound/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">授權條款</a>
+      <a href="https://github.com/kywk/bloodhound/blob/main/docs/requirements/spec.md" target="_blank" rel="noopener noreferrer" data-i18n="footer.spec">Product Spec</a>
+      <a href="https://github.com/kywk/bloodhound/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" data-i18n="footer.license">License</a>
     </nav>
   </div>
 </footer>
 
 <dialog id="evidence-dialog" aria-labelledby="evidence-title">
   <div class="modal-head">
-    <h3 id="evidence-title">來源證據</h3>
-    <button type="button" class="close quiet" id="evidence-close" aria-label="關閉">
+    <h3 id="evidence-title" data-i18n="modal.title">Source Evidence</h3>
+    <button type="button" class="close quiet" id="evidence-close" aria-label="Close" data-i18n-aria="modal.closeAria">
       <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
     </button>
   </div>
