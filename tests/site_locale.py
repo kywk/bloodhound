@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
+from web_shell import check_brand
 
 
 @contextmanager
@@ -32,6 +33,10 @@ def homepage(url):
 
 
 def check(page, base):
+    for path in ("demo/", "demo/explore.html"):
+        page.goto(base + path)
+        expect(page.locator("#demo")).to_be_visible()
+        check_brand(page)
     page.goto(base + "#workbench")
     app = page.frame_locator("#analysis iframe")
     graph = page.frame_locator("#graph iframe")
@@ -56,6 +61,7 @@ def check(page, base):
 
     after = app.locator('[name="after"]').first
     after.fill("含稅金額（合成案例）")
+    expect(app.locator(".top")).to_have_css("display", "none")
     switch("edit", "Change Case", "變更案", lambda: expect(after).to_have_value("含稅金額（合成案例）"))
     app.locator("#run").click()
     paths = app.locator("#paths details.path")
@@ -89,6 +95,7 @@ def check(page, base):
     page.locator("#graph-tab").click()
     inside = graph.locator("#inside")
     inside.click()
+    expect(graph.locator(".top")).to_have_css("display", "none")
     switch("graph", "Architecture Explorer", "架構探索",
            lambda: expect(inside).to_contain_text("收合內部方法"))
     page.locator("#report-tab").click()

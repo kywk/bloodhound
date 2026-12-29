@@ -6,6 +6,24 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_brand(page):
+    link = page.locator(".bar .brand")
+    mark = link.locator("img")
+    mark.evaluate("img => img.decode()")
+    for dimension in ("width", "height"):
+        expect(mark).to_have_css(dimension, "38px")
+        expect(page.locator("#more svg.icon")).to_have_css(dimension, "20px")
+    for node in (link, mark):
+        expect(node).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        expect(node).to_have_css("border-width", "0px")
+        expect(node).to_have_css("box-shadow", "none")
+    expect(mark).to_have_css("padding", "0px")
+    link.press("Tab")
+    page.keyboard.press("Shift+Tab")
+    expect(link).to_be_focused()
+    expect(link).to_have_css("outline-style", "solid")
+
+
 def check(browser, base, width, height):
     page = browser.new_page(viewport=dict(width=width, height=height), reduced_motion="reduce")
     page.set_default_timeout(5000)
@@ -27,9 +45,11 @@ def check(browser, base, width, height):
     page.keyboard.press("Enter")
     expect(page.locator("#run")).to_be_enabled()
     capture("home")
+    check_brand(page)
     more = page.locator("#more")
     more.press("Enter")
     expect(page.locator("#account")).to_be_visible()
+    expect(page.locator("#account")).to_be_in_viewport(ratio=1)
     capture("menu")
     if width == 1024:
         page.keyboard.press("Tab")
@@ -48,11 +68,16 @@ def check(browser, base, width, height):
     expect(more).to_be_focused()
     if width <= 960:
         toggle = page.locator("#nav-toggle")
+        expect(toggle.locator("svg")).to_have_css("width", "20px")
+        expect(toggle.locator("svg")).to_have_css("height", "20px")
         expect(page.locator("#pages")).to_be_hidden()
         toggle.press("Space")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(page.locator("#pages")).to_be_in_viewport(ratio=1)
         capture("nav")
         page.keyboard.press("Escape")
         expect(toggle).to_be_focused()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
         expect(page.locator("#pages")).to_be_hidden()
     page.click("#scope-open")
     page.click("#pin-add")
@@ -93,6 +118,7 @@ def check(browser, base, width, height):
             capture("short-graph")
             page.set_viewport_size(dict(width=width, height=height))
     capture("detail")
+    check_brand(page)
     more.click()
     expect(page.locator("#identity")).not_to_be_empty()
     page.keyboard.press("Escape")
@@ -104,6 +130,7 @@ def check(browser, base, width, height):
     page.route("**/api/catalog*", reader, times=1)
     page.locator(".brand").click()
     expect(page.locator("#run")).to_be_enabled()
+    check_brand(page)
     more.click()
     expect(page.locator("#admin")).to_be_hidden()
     assert not errors, errors

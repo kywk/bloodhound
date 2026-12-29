@@ -1,5 +1,5 @@
 ---
-design-version: 1.3.2
+design-version: 1.3.3
 navigation-pattern: topbar
 ---
 
@@ -155,3 +155,18 @@ Use native rasterization and the shared frame.css typography across all seven si
 共用字體、間距、色彩語意、頂欄／導覽架構、登入框架與共用元件等重大設計變更，必須同步核對並更新全部七個相關專案：**Airedale（含 Collie）**、**Bloodhound**、**Charlotte**、**Corgi**、**Husky**、**Pointer**、**Whippet**。頂欄異動同步核對產品線一致規範；尋血獵犬圖像、品牌色與業務互動由本產品維護。適用產品同步更新實作、設計與回歸，記錄例外理由。共用設計採 SemVer，架構或視覺語言重大變動升主版，新增規範升次版，一致性修正升修訂版。
 
 **Synchronization Policy (en):** Major design changes affecting typography, spacing, semantic color tokens, navigation bar/shell patterns, login framework, or shared components MUST be synchronized across all seven related repositories (`airedale` incl. Collie, `bloodhound`, `charlotte`, `corgi`, `husky`, `pointer`, and `whippet`), updating implementations, `DESIGN.md` specifications, and regression checks together under SemVer.
+
+### 產品品牌與導覽例外 / Product navigation
+
+Bloodhound 採純頂欄。工作台與架構探索的 38 × 38 px 品牌圖直接使用 mark.svg 內建品牌底色，無白底、內距、常駐框線或外圈陰影。品牌連結保留鍵盤焦點環。管理者、一般讀者與完整 Demo 共用同一頂欄。官網嵌入預覽隱藏產品頂欄，官網本身沿用 Husky 規則。
+
+下列側欄尺寸只供產品線對照。工作台的變更案與探索頁的目錄、明細均為內容面板，無須加入側欄收合鈕或底部功能選單。
+
+Bloodhound uses a top bar only. Both pages and the standalone demo display the mark on its own brand background with a keyboard focus ring on the link. Embedded previews hide the product header. The following sidebar rules apply only to products with sidebar navigation.
+
+### 產品側欄共用規則 / Product sidebar
+
+- 桌面頂列高 64px。收合鈕位於主內容頂列首位，距側欄右緣 20px，垂直置中。36×36px 按鈕，1px 分隔色框、8px 圓角、表面底色。沿用 Whippet 雙態同圖示，20×20px、viewBox 0 0 20 20、無填色、currentColor 1.6 圓端圓角，rect x3 y4 width14 height12 rx2，path M7.5 4v12。切換時更新可讀名稱與 aria-expanded。
+- 展開寬 248px，收合寬 68px。保留品牌、主要導覽與底部功能的圖示、目前位置、鍵盤操作及可讀名稱，滑鼠或鍵盤聚焦時顯示提示。手機保留抽屜。
+- 產品品牌圖用品牌底色與側欄區隔，無常駐邊框、白底外框或外圈陰影。保留鍵盤焦點環。
+- 展開時底部功能選單彈層左右各內縮 14px（248px 側欄內為 220px），對齊觸發鈕，長內容可捲動。收合時在圖示旁開啟可讀寬度選單，限制在視窗內。支援 Escape 與外部點擊關閉。

@@ -35,7 +35,6 @@
 .bar a { text-decoration: none; color: inherit }
 .bar :focus-visible { outline: 2px solid white; outline-offset: 2px }
 .brand { font: bold 21px Arial, sans-serif; letter-spacing: -.6px; margin-right: 8px }
-.brand img { padding: 3px; background: white; border-radius: var(--radius-md) }
 .bar button, #pages a { min-height: 40px; border-radius: var(--radius-sm); padding: 4px 12px; gap: 8px }
 .bar button:hover, .bar [aria-expanded=true], #pages a:is([aria-current], :hover) { background: #ffffff25 }
 #pages a[aria-current] { font-weight: 650 }
