@@ -493,6 +493,9 @@ let currentScenarioKey = 'tax';
 let activeFilter = 'all';
 let searchQuery = '';
 let allExpanded = false;
+const pathExpansion = new Map();
+let analysisState = 'wb.stateDone';
+let analysisTimer;
 
 function iconSvg(name) {
   return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -633,7 +636,13 @@ function matchesSearch(path, q) {
   return hay.includes(needle);
 }
 
-function renderPaths(scenario) {
+function renderPaths(scenario, captureExpansion = true) {
+  const listEl = $('wb-paths');
+  if (captureExpansion) {
+    for (const details of listEl.querySelectorAll('details[data-path-id]')) {
+      pathExpansion.set(details.dataset.pathId, details.open);
+    }
+  }
   const filtered = scenario.paths.filter(p => {
     if (activeFilter === 'risk' && !p.risk) return false;
     if (activeFilter === 'multi' && !p.multiField) return false;
@@ -642,7 +651,6 @@ function renderPaths(scenario) {
   });
 
   $('wb-path-count').textContent = t('wb.showingPaths', { shown: filtered.length, total: scenario.paths.length });
-  const listEl = $('wb-paths');
   listEl.innerHTML = '';
 
   if (!filtered.length) {
@@ -657,7 +665,8 @@ function renderPaths(scenario) {
   for (const item of filtered) {
     const details = document.createElement('details');
     details.className = 'path panel';
-    if (allExpanded || item.defaultOpen) details.open = true;
+    details.dataset.pathId = item.id;
+    details.open = pathExpansion.get(item.id) ?? (allExpanded || Boolean(item.defaultOpen));
 
     const v = verdicts[item.verdict];
     const routeHtml = item.route
@@ -717,14 +726,14 @@ function renderPaths(scenario) {
   }
 }
 
-function renderWorkbench(scenario) {
+function renderWorkbench(scenario, captureExpansion = true) {
   $('wb-expand-all').textContent = allExpanded ? t('wb.collapseAll') : t('wb.expandAll');
-  $('wb-state').textContent = t('wb.stateDone');
+  $('wb-state').textContent = t(analysisState);
   renderScenarioSwitcher();
   renderCasePanel(scenario);
   renderStats(scenario);
   renderFilters(scenario);
-  renderPaths(scenario);
+  renderPaths(scenario, captureExpansion);
 }
 
 function selectScenario(key, announce = false) {
@@ -732,10 +741,13 @@ function selectScenario(key, announce = false) {
   activeFilter = 'all';
   searchQuery = '';
   allExpanded = false;
+  pathExpansion.clear();
+  clearTimeout(analysisTimer);
+  analysisState = 'wb.stateDone';
   $('wb-search').value = '';
 
   const scenario = getScenarios()[key];
-  renderWorkbench(scenario);
+  renderWorkbench(scenario, false);
 
   if (announce) {
     showToast(t('wb.toastApplied', { title: scenario.title }));
@@ -750,7 +762,9 @@ $('wb-search').addEventListener('input', event => {
 $('wb-expand-all').addEventListener('click', () => {
   allExpanded = !allExpanded;
   $('wb-expand-all').textContent = allExpanded ? t('wb.collapseAll') : t('wb.expandAll');
-  renderPaths(getScenarios()[currentScenarioKey]);
+  const scenario = getScenarios()[currentScenarioKey];
+  for (const path of scenario.paths) pathExpansion.set(path.id, allExpanded);
+  renderPaths(scenario, false);
 });
 
 $('wb-copy-summary').addEventListener('click', () => {
@@ -759,10 +773,12 @@ $('wb-copy-summary').addEventListener('click', () => {
 
 $('wb-run').addEventListener('click', () => {
   const mode = $('wb-mode').value;
-  const state = $('wb-state');
-  state.textContent = t('wb.stateRunning');
-  setTimeout(() => {
-    state.textContent = mode === 'off' ? t('wb.stateDone') : t('wb.stateDoneAi');
+  clearTimeout(analysisTimer);
+  analysisState = 'wb.stateRunning';
+  $('wb-state').textContent = t(analysisState);
+  analysisTimer = setTimeout(() => {
+    analysisState = mode === 'off' ? 'wb.stateDone' : 'wb.stateDoneAi';
+    $('wb-state').textContent = t(analysisState);
     showToast(t('wb.toastRerun'));
   }, 240);
 });
@@ -946,7 +962,9 @@ $('copy-quickstart').addEventListener('click', () => {
 const RICH_KEYS = new Set(['hero.lead', 'wb.desc', 'qs.desc']);
 
 function applyLocale(locale, persist = true) {
-  currentLocale = locale === 'zh-TW' ? 'zh-TW' : 'en';
+  const nextLocale = locale === 'zh-TW' ? 'zh-TW' : 'en';
+  if (persist && nextLocale === currentLocale) return;
+  currentLocale = nextLocale;
   if (persist) {
     try {
       localStorage.setItem(LOCALE_KEY, currentLocale);

@@ -1,5 +1,5 @@
 ---
-design-version: 1.2.0
+design-version: 1.2.1
 navigation-pattern: topbar
 ---
 
@@ -121,6 +121,7 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 ### 雙語與零外部依賴 / Bilingual Scope & Zero-CDN Policy
 
 - **雙語範圍 / Bilingual Scope**：官網預設以英文載入（`<html lang="en">`），透過頂欄切換器在原頁切換英文（`en`）與繁體中文（`zh-TW`），涵蓋靜態 HTML 與互動式預覽資料（[site/demo-data.js](site/demo-data.js)）。本雙語對齊範圍僅限官網與 `DESIGN.md`；核心產品應用頁面維持既有語言，Bloodhound 示範模式依既有設計免登入直接進入工作台（正式環境由反向代理驗證身分）。
+- **互動狀態 / Interaction state**：切換語系只重新翻譯，保留目前案例、搜尋與篩選、各路徑展開及分析進度、架構探索節點；重新點選目前語系不重繪。切換案例是有意的重設。 Locale changes preserve the active scenario, filters, search, path expansion, analysis status, and explorer selection; selecting the same locale is a no-op. Selecting a scenario explicitly resets its preview.
 - **零外部 CDN / Zero External CDN**：字體僅使用本機 `"Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif` 與等寬字堆疊，不載入任何外部字體或腳本 CDN。
 
 ## 產品線聯動 / Cross-Project Synchronization
