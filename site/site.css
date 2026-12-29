@@ -28,13 +28,11 @@
   --tint: var(--color-brand-subtle);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --shadow: 0 2px 4px rgb(0 0 0 / 3%), 0 5px 14px rgb(0 0 0 / 3%);
-  font: 400 100%/1.6 "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font-size: 100%;
   color: var(--ink);
   background: var(--canvas);
   accent-color: var(--accent);
   scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -44,7 +42,7 @@
 * { box-sizing: border-box; }
 ::selection { background: #f3cfae; }
 [hidden] { display: none !important; }
-body { font-size: var(--font-size-body); }
+body { font-size: var(--font-size-body); line-height: 1.6; }
 h3 { font-size: 16px; line-height: 1.4; font-weight: 700; }
 body, h1, h2, h3, h4, p, ul, ol, dl, dd, pre { margin: 0; }
 code, pre, .mono { font-family: var(--mono); font-size: 13px; }
@@ -88,38 +86,17 @@ strong, b { font-weight: 600; }
   color: #fff;
   box-shadow: 0 2px 12px rgb(0 0 0 / 14%);
 }
-.frame-bar a { text-decoration: none; color: inherit; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.frame-bar a { text-decoration: none; color: inherit; }
 .frame-bar :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #site-nav a {
-  min-height: 38px;
   border-radius: var(--radius-sm);
-  padding-block: 6px;
   transition: background-color .15s, border-color .15s;
 }
-#site-nav a .icon { width: 18px; height: 18px; }
 #site-nav a:hover, #nav-toggle:hover, #nav-toggle[aria-expanded="true"] {
   background: rgb(0 0 0 / 0.22);
 }
 
-.locale-switch {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  border-radius: var(--radius-sm);
-  background: rgb(0 0 0 / 0.24);
-  border: 1px solid rgb(255 255 255 / 0.28);
-  gap: 2px;
-}
-.locale-btn {
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: transparent;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-}
+.locale-btn { background: transparent; color: #fff; }
 .locale-btn:hover { background: rgb(0 0 0 / 0.28); }
 .locale-btn.active,
 .locale-btn[aria-pressed="true"] {
@@ -133,11 +110,7 @@ strong, b { font-weight: 600; }
 }
 
 .nav-demo, .repo-link {
-  min-height: 36px;
   border-radius: var(--radius-sm);
-  padding: 5px 12px;
-  font-size: 14px;
-  font-weight: 600;
   transition: background-color .15s, border-color .15s, color .15s;
 }
 .nav-demo {
@@ -146,14 +119,11 @@ strong, b { font-weight: 600; }
   box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
 }
 .nav-demo:hover { background: var(--color-brand-subtle); }
-.nav-demo .icon { width: 15px; height: 15px; }
 .repo-link {
   border: 1px solid rgb(255 255 255 / 0.48);
   color: #fff;
 }
 .repo-link:hover { background: rgb(0 0 0 / 0.22); border-color: rgb(255 255 255 / 0.8); }
-.repo-link .icon { width: 15px; height: 15px; }
-.repo-link .icon-ext { width: 13px; height: 13px; opacity: 0.85; }
 
 #nav-toggle {
   min-height: 40px;
@@ -169,7 +139,7 @@ strong, b { font-weight: 600; }
 }
 
 /* Buttons & Shared Controls (web/style.css) */
-button, select, input { font: inherit; color: inherit; min-width: 0; }
+button, select, input { font-size: inherit; line-height: inherit; font-weight: inherit; color: inherit; min-width: 0; }
 button, summary, select { cursor: pointer; }
 button, .primary, .outline {
   display: inline-flex;

@@ -69,3 +69,69 @@
 @media (max-width: 900px) {
   .site-frame.frame-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 32px; }
 }
+
+/* Match Husky's native text rasterization, including fallback fonts. */
+body {
+  font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-synthesis: weight style small-caps;
+  text-rendering: auto;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+button, input, select, textarea {
+  font-family: inherit;
+  text-rendering: inherit;
+}
+.frame-bar .frame-brand {
+  letter-spacing: -0.025em;
+  line-height: 1.6;
+  padding: 0;
+  min-height: 34px;
+}
+.frame-bar .frame-links > a {
+  height: 40px;
+  padding-block: 0;
+}
+.frame-bar .frame-links > a,
+.frame-bar .frame-actions > a {
+  font: 600 14px/1.6 "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  letter-spacing: normal;
+}
+.frame-bar .frame-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgb(255 255 255 / 32%);
+  white-space: nowrap;
+}
+.frame-bar :is(.frame-actions, .frame-links) a svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.frame-bar .frame-actions .locale-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid rgb(255 255 255 / 24%);
+  background: rgb(9 22 41 / 28%);
+  border-radius: 8px;
+}
+.frame-bar .frame-actions [data-locale] {
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: normal;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+}
+main :is(#workbench, #preview) [role="tab"] { line-height: 1.6; }

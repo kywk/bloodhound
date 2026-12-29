@@ -1,5 +1,5 @@
 ---
-design-version: 1.3.1
+design-version: 1.3.2
 navigation-pattern: topbar
 ---
 
@@ -105,8 +105,8 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 ### 頂欄導覽契約 / Top Navigation Bar Contract
 
-- **繁體中文（zh-TW）**：頂欄 `.site-header` 固定高 64 px，採用產品主色 `--color-brand-primary`（`#A65718`）配 `#FFFFFF` 文字與柔和陰影。左側品牌圖標依下方共用規格呈現。每個主導覽文字連結前皆附 18–20 px 線性 SVG 圖示；右側依序配置分段式語言切換器（`EN` / `繁中`，`role="group"`、`data-locale`、`aria-pressed`）、`Live Demo`（`./demo/`，`data-nav-demo="true"`）與 `GitHub`（`https://github.com/kywk/bloodhound`）。視口寬度 `< 1280 px` 時由漢堡按鈕開合選單，支援 `Escape` 與點擊外部關閉並回復焦點，桌面與行動版皆零水平溢位。
-- **English (en)**: The sticky 64 px `.site-header` uses `--color-brand-primary` (`#A65718`) with `#FFFFFF` foreground text. Use the shared mark treatment below. Every `<nav>` link renders an 18–20 px inline stroke SVG icon before its label. Right-aligned controls provide the segmented `EN` / `繁中` language switcher (`role="group"`, `data-locale`, `aria-pressed`), `Live Demo` (`./demo/`, `data-nav-demo="true"`), and `GitHub` (`https://github.com/kywk/bloodhound`). At `< 1280 px`, a drawer toggle opens and closes cleanly via click or `Escape` (restoring focus) with zero horizontal overflow.
+- **繁體中文（zh-TW）**：頂欄 `.site-header` 固定高 64 px，採用產品主色 `--color-brand-primary`（`#A65718`）配 `#FFFFFF` 文字與柔和陰影。左側品牌圖標依下方共用規格呈現。每個主導覽文字連結前皆附 18 px 線性 SVG 圖示；右側依序配置分段式語言切換器（`EN` / `繁中`，`role="group"`、`data-locale`、`aria-pressed`）、`Live Demo`（`./demo/`，`data-nav-demo="true"`）與 `GitHub`（`https://github.com/kywk/bloodhound`）。視口寬度 `< 1280 px` 時由漢堡按鈕開合選單，支援 `Escape` 與點擊外部關閉並回復焦點，桌面與行動版皆零水平溢位。
+- **English (en)**: The sticky 64 px `.site-header` uses `--color-brand-primary` (`#A65718`) with `#FFFFFF` foreground text. Use the shared mark treatment below. Every `<nav>` link renders an 18 px inline stroke SVG icon before its label. Right-aligned controls provide the segmented `EN` / `繁中` language switcher (`role="group"`, `data-locale`, `aria-pressed`), `Live Demo` (`./demo/`, `data-nav-demo="true"`), and `GitHub` (`https://github.com/kywk/bloodhound`). At `< 1280 px`, a drawer toggle opens and closes cleanly via click or `Escape` (restoring focus) with zero horizontal overflow.
 
 ### 官網共用版心 / Shared website frame v1
 
@@ -135,6 +135,11 @@ Initial HTML matches the English strings in `site.js`. The language switch updat
 
 - **互動狀態 / Interaction state**：切換語系只更新官網文字，保留作用中的分頁、未儲存的欄位、分析結果、搜尋、篩選、路徑展開與探索狀態。重按目前語系不重繪。選取其他案例後重新分析才更新結果。
 Changing languages preserves the active tab, edits, report, search, filters, expanded paths and explorer state. Selecting the current language does nothing.
+
+### 官網文字渲染 / Website text rendering
+
+七站沿用 Husky 的原生文字渲染。共用 frame.css 管理字型、合成字重、平滑方式、字距與行高。品牌 20px/700、字距 -0.025em，導覽和操作連結 14px/600，語系 12px/600，行高均為 1.6。導覽圖示 18px，操作列高 36px，語系按鈕高 30px。不得在個站另設字型平滑或合成策略。驗收須比對最終渲染和相同文字的筆畫。
+Use native rasterization and the shared frame.css typography across all seven sites. Check rendered glyphs and computed styles in both languages, including navigation and controls.
 
 ### 官網排版與預覽 / Website typography and preview
 
