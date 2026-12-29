@@ -60,3 +60,7 @@
 **實測界線**　[本次單機預檢紀錄](devlog/ci-delivery.md#2026-12-26-單機預檢)涵蓋本機合成驗證、打包、唯讀預檢與模擬啟動失敗回切。尚未實測正式 GitLab Runner、實機 systemd、登入代理與真實憑證、跨服務索引、PostgreSQL 整合、瀏覽器、外部模型、容量或災難還原。
 
 BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Java 行為對照](../../fixtures/bh-01/README.md)與 [P3 歷史紀錄](devlog/p3-dogstack-postgresql.md)。
+
+## 官網雙語互動回歸
+
+- [x] 入口頁語系切換保留路徑展開與分析狀態；同語系按鈕不重繪。新版以內嵌 Demo 分頁驗證編輯、報告與探索狀態。已於隔離 Pages 靜態組裝版重播合成瀏覽器測試；未驗證正式部署，見 [官網互動紀錄](devlog/site-locale.md)。

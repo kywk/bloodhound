@@ -269,7 +269,9 @@ function applyLocale(locale, persist = true) {
 }
 
 for (const btn of document.querySelectorAll('.locale-btn[data-locale]')) {
-  btn.addEventListener('click', () => applyLocale(btn.dataset.locale, true));
+  btn.addEventListener('click', () => {
+    if (btn.dataset.locale !== currentLocale) applyLocale(btn.dataset.locale);
+  });
 }
 
 // Editing and reporting share one product session, including unsaved changes.

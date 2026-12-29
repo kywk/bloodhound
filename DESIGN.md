@@ -125,6 +125,9 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 Initial HTML matches the English strings in `site.js`. The language switch updates the homepage including preview tabs and instructions in place. The embedded and standalone demo retains the product language. Serve all fonts and scripts locally.
 
+- **互動狀態 / Interaction state**：切換語系只更新官網文字，保留作用中的分頁、未儲存的欄位、分析結果、搜尋、篩選、路徑展開與探索狀態。重按目前語系不重繪。選取其他案例後重新分析才更新結果。
+Changing languages preserves the active tab, edits, report, search, filters, expanded paths and explorer state. Selecting the current language does nothing.
+
 ### 官網排版與預覽 / Website typography and preview
 
 官網共用規格（產品工作台及其預覽內容沿用產品規格）。Shared website rules. Product screens retain their own typography.
