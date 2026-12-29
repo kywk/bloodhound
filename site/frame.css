@@ -1,0 +1,71 @@
+/* Shared website frame v1. Load after product styles. */
+.site-frame {
+  box-sizing: border-box;
+  width: min(1280px, 100% - 48px);
+  max-width: none;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+.site-frame.frame-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 64px;
+  gap: 24px;
+}
+.frame-bar .frame-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.frame-bar .frame-brand img {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 70%);
+}
+.frame-bar .frame-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 0;
+}
+.frame-bar .frame-links > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.frame-bar .frame-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.frame-bar .frame-actions > * {
+  box-sizing: border-box;
+  height: 36px;
+}
+.frame-bar .frame-toggle { display: none; }
+.site-frame.frame-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  gap: 48px;
+  align-items: center;
+  padding-block: 56px;
+}
+.frame-hero > * { min-width: 0; }
+@media (max-width: 1279px) {
+  .frame-bar .frame-links, .frame-bar .frame-actions { display: none; }
+  .frame-bar .frame-toggle { display: inline-flex; margin-inline-start: auto; }
+}
+@media (max-width: 900px) {
+  .site-frame.frame-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 32px; }
+}

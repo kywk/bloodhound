@@ -174,52 +174,30 @@ async function copyText(text, label) {
   }
 }
 
-/* Responsive Topbar Navigation (DESIGN.md 960px breakpoint) */
+/* Keep both groups in the bar at every width. */
 const headerBar = $('header-bar');
-const headerCta = $('header-cta');
 const navToggle = $('nav-toggle');
-const siteNav = $('site-nav');
-const narrow = matchMedia('(max-width: 960px)');
+const narrow = matchMedia('(max-width: 1279px)');
 
-function syncNav() {
-  const isNarrow = narrow.matches;
-  siteNav.hidden = isNarrow;
-  navToggle.setAttribute('aria-expanded', 'false');
-  if (isNarrow) {
-    if (!siteNav.contains(headerCta)) siteNav.append(headerCta);
-  } else {
-    if (!headerBar.contains(headerCta) || headerCta.parentElement !== headerBar) headerBar.append(headerCta);
-  }
+function setMenu(open) {
+  headerBar.classList.toggle('menu-open', open);
+  navToggle.setAttribute('aria-expanded', String(open));
+  if (open) $('site-nav').querySelector('a').focus();
 }
-syncNav();
-narrow.addEventListener('change', syncNav);
 
-navToggle.addEventListener('click', () => {
-  const expanded = navToggle.getAttribute('aria-expanded') === 'true';
-  navToggle.setAttribute('aria-expanded', String(!expanded));
-  siteNav.hidden = expanded;
-  if (!expanded) siteNav.querySelector('a')?.focus();
-});
-
-siteNav.addEventListener('click', event => {
-  if (narrow.matches && event.target.closest('a')) {
-    siteNav.hidden = true;
-    navToggle.setAttribute('aria-expanded', 'false');
-  }
-});
-
+narrow.addEventListener('change', () => setMenu(false));
+navToggle.addEventListener('click', () => setMenu(!headerBar.classList.contains('menu-open')));
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && narrow.matches && !siteNav.hidden) {
-    siteNav.hidden = true;
-    navToggle.setAttribute('aria-expanded', 'false');
+  if (event.key === 'Escape' && headerBar.classList.contains('menu-open')) {
+    setMenu(false);
     navToggle.focus();
   }
 });
-
 document.addEventListener('click', event => {
-  if (narrow.matches && !siteNav.hidden && !navToggle.contains(event.target) && !siteNav.contains(event.target)) {
-    siteNav.hidden = true;
-    navToggle.setAttribute('aria-expanded', 'false');
+  if (!headerBar.classList.contains('menu-open') || navToggle.contains(event.target)) return;
+  if (!headerBar.contains(event.target) || event.target.closest('a, [data-locale]')) {
+    setMenu(false);
+    if (!event.target.closest('a')) navToggle.focus({ preventScroll: true });
   }
 });
 

@@ -10,6 +10,7 @@ mkdir -p "$OUT/brand" "$OUT/demo/fixtures"
 
 cp "$ROOT/site/index.html" "$OUT/index.html"
 cp "$ROOT/site/site.css" "$OUT/site.css"
+cp "$ROOT/site/frame.css" "$OUT/frame.css"
 cp "$ROOT/site/site.js" "$OUT/site.js"
 cp "$ROOT/site/preview.js" "$OUT/demo/preview.js"
 
@@ -27,6 +28,19 @@ node -e '
 const fs = require("fs");
 const path = require("path");
 const demoDir = process.argv[1];
+
+const { createHash } = require("node:crypto");
+const siteDir = path.dirname(demoDir);
+const homepage = path.join(siteDir, "index.html");
+const html = fs.readFileSync(homepage, "utf8").replace(
+  /((?:href|src)=")((?:\.\/)?[\w./-]+\.(?:css|js))"/g,
+  (_, prefix, asset) => {
+    const content = fs.readFileSync(path.join(siteDir, asset));
+    const version = createHash("sha256").update(content).digest("hex");
+    return prefix + asset + "?v=" + version + "\"";
+  }
+);
+fs.writeFileSync(homepage, html);
 
 function rewriteHtml(file, entryScript) {
   let html = fs.readFileSync(file, "utf8");

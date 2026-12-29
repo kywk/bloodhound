@@ -8,6 +8,7 @@
   <title>Bloodhound · API Change Impact Analysis &amp; Architecture Explorer</title>
   <link rel="icon" href="brand/favicon.svg">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="frame.css">
   <script src="site.js" type="module"></script>
 </head>
 <body>
@@ -39,25 +40,22 @@
 <a class="skip-link" href="#main-content" data-i18n="a11y.skip">Skip to main content</a>
 
 <header class="site-header">
-  <div class="bar" id="header-bar">
-    <button id="nav-toggle" type="button" aria-label="Toggle navigation menu" data-i18n-aria="nav.toggle" aria-expanded="false" aria-controls="site-nav">
-      <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
-    </button>
-    <a class="brand" href="#top" aria-label="Bloodhound Home" data-i18n-aria="nav.brandAria">
+  <div class="site-frame frame-bar" id="header-bar">
+    <a class="frame-brand" href="#top" aria-label="Bloodhound Home" data-i18n-aria="nav.brandAria">
       <img src="brand/mark.svg" width="34" height="34" alt="">
       <span>Bloodhound</span>
     </a>
-    <nav id="site-nav" aria-label="Primary navigation" data-i18n-aria="nav.primary">
+    <nav class="frame-links" id="site-nav" aria-label="Primary navigation" data-i18n-aria="nav.primary">
       <a href="#core-value"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span data-i18n="nav.coreValue">Example</span></a>
       <a href="#workbench"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span data-i18n="nav.preview">UI Preview</span></a>
       <a href="#capabilities"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg><span data-i18n="nav.verdicts">How It Works</span></a>
       <a href="#quickstart"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg><span data-i18n="nav.quickstart">Quick Start</span></a>
     </nav>
-    <div class="locale-switch" role="group" aria-label="Language switcher" data-i18n-aria="nav.langGroup">
-      <button type="button" class="locale-btn active" data-locale="en" aria-pressed="true">EN</button>
-      <button type="button" class="locale-btn" data-locale="zh-TW" aria-pressed="false">繁中</button>
-    </div>
-    <div class="header-cta" id="header-cta">
+    <div class="frame-actions" id="header-cta">
+      <div class="locale-switch" role="group" aria-label="Language switcher" data-i18n-aria="nav.langGroup">
+        <button type="button" class="locale-btn active" data-locale="en" aria-pressed="true">EN</button>
+        <button type="button" class="locale-btn" data-locale="zh-TW" aria-pressed="false">繁中</button>
+      </div>
       <a class="nav-demo" href="./demo/" data-nav-demo="true">
         <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
         <span data-i18n="nav.demo">Live Demo</span>
@@ -68,13 +66,16 @@
         <svg class="icon icon-ext" aria-hidden="true"><use href="#i-external"/></svg>
       </a>
     </div>
+    <button class="frame-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation menu" data-i18n-aria="nav.toggle" aria-expanded="false" aria-controls="site-nav header-cta">
+      <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+    </button>
   </div>
 </header>
 
 <main id="main-content" tabindex="-1">
   <!-- 1. Hero -->
   <section id="top" class="hero" aria-labelledby="hero-title">
-    <div class="container hero-grid">
+    <div class="site-frame frame-hero">
       <div class="hero-copy">
         <h1 id="hero-title" data-i18n="hero.title">See which services and screens an API change affects</h1>
         <p class="hero-lead" data-i18n="hero.lead">An API field can keep its name while its meaning changes. Before release, engineers can trace where deployed services use the field and decide which calculations need updating and which screens to retest.</p>
@@ -133,7 +134,7 @@
 
   <!-- 2. Example from the first workbench scenario -->
   <section id="core-value" class="section section-tinted" aria-labelledby="core-value-heading">
-    <div class="container">
+    <div class="site-frame">
       <div class="section-head">
         <h2 id="core-value-heading" data-i18n="cv.heading">What if order amounts now include tax?</h2>
       </div>
@@ -159,7 +160,7 @@
 
   <!-- 3. Interactive product preview -->
   <section id="workbench" class="section" aria-labelledby="workbench-heading">
-    <div class="container">
+    <div class="site-frame">
       <div class="section-head">
         <h2 id="workbench-heading" data-i18n="nav.preview">UI Preview</h2>
         <a class="primary" href="./demo/">
@@ -184,7 +185,7 @@
 
   <!-- 4. Project-Specific: Verdict Rules & Design Principles -->
   <section id="capabilities" class="section" aria-label="How It Works" data-i18n-aria="nav.verdicts">
-    <details class="container">
+    <details class="site-frame">
       <summary id="cap-heading" data-i18n="cap.heading">How Bloodhound checks each path</summary>
       <div class="cap-grid">
         <article class="panel cap-card">
@@ -209,7 +210,7 @@
 
   <!-- 5. Simple Quick Start -->
   <section id="quickstart" class="section quickstart-section" aria-labelledby="qs-heading">
-    <div class="container">
+    <div class="site-frame">
       <div class="section-head">
         <h2 id="qs-heading" data-i18n="qs.heading">Quick Start</h2>
         <p class="section-desc" data-i18n="qs.desc">Run the synthetic demo locally with Go 1.26 or later.</p>
@@ -260,7 +261,7 @@ go run . -demo -data "$PWD/.local/reports"</code></pre>
 </main>
 
 <footer class="site-footer">
-  <div class="container footer-inner">
+  <div class="site-frame footer-inner">
     <div class="footer-brand">
       <img src="brand/mark.svg" width="28" height="28" alt="">
       <div>

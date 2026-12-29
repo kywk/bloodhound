@@ -1,5 +1,5 @@
 ---
-design-version: 1.3.0
+design-version: 1.3.1
 navigation-pattern: topbar
 ---
 
@@ -100,13 +100,21 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 ### 定位與組裝來源 / Scope & Build Entrypoint
 
-- **繁體中文（zh-TW）**：Bloodhound 官方介紹網站原始碼位於 [site/](site/)（`index.html`、`site.css`、`site.js`、`demo-api.js`、`build.sh`），透過 `sh site/build.sh <out>` 組裝靜態網頁與合成資料互動展示版（`./demo/`）。展示版由 [web/](web/) 介面、合成基準 [fixtures/go-demo/](fixtures/go-demo/) 與靜態攔截層 [site/demo-api.js](site/demo-api.js) 組成，不更動核心應用原始碼。
+- **繁體中文（zh-TW）**：Bloodhound 官方介紹網站原始碼位於 [site/](site/)（`index.html`、`site.css`、`frame.css`、`site.js`、`demo-api.js`、`build.sh`），透過 `sh site/build.sh <out>` 組裝靜態網頁與合成資料互動展示版（`./demo/`）。展示版由 [web/](web/) 介面、合成基準 [fixtures/go-demo/](fixtures/go-demo/) 與靜態攔截層 [site/demo-api.js](site/demo-api.js) 組成，不更動核心應用原始碼。
 - **English (en)**: The Bloodhound homepage source lives under [site/](site/) and builds via `sh site/build.sh <out>` into a static site plus a self-contained synthetic Live Demo (`./demo/`). The demo stages [web/](web/) alongside [fixtures/go-demo/](fixtures/go-demo/) and [site/demo-api.js](site/demo-api.js) without modifying core application source files.
 
 ### 頂欄導覽契約 / Top Navigation Bar Contract
 
-- **繁體中文（zh-TW）**：頂欄 `.site-header` 固定高 64 px，採用產品主色 `--color-brand-primary`（`#A65718`）配 `#FFFFFF` 文字與柔和陰影。左側品牌圖標依下方共用規格呈現。每個主導覽文字連結前皆附 18–20 px 線性 SVG 圖示；右側依序配置分段式語言切換器（`EN` / `繁中`，`role="group"`、`data-locale`、`aria-pressed`）、`Live Demo`（`./demo/`，`data-nav-demo="true"`）與 `GitHub`（`https://github.com/kywk/bloodhound`）。視口寬度 `<= 960 px` 時由漢堡按鈕開合選單，支援 `Escape` 與點擊外部關閉並回復焦點，桌面與行動版皆零水平溢位。
-- **English (en)**: The sticky 64 px `.site-header` uses `--color-brand-primary` (`#A65718`) with `#FFFFFF` foreground text. Use the shared mark treatment below. Every `<nav>` link renders an 18–20 px inline stroke SVG icon before its label. Right-aligned controls provide the segmented `EN` / `繁中` language switcher (`role="group"`, `data-locale`, `aria-pressed`), `Live Demo` (`./demo/`, `data-nav-demo="true"`), and `GitHub` (`https://github.com/kywk/bloodhound`). At `<= 960 px`, a drawer toggle opens and closes cleanly via click or `Escape` (restoring focus) with zero horizontal overflow.
+- **繁體中文（zh-TW）**：頂欄 `.site-header` 固定高 64 px，採用產品主色 `--color-brand-primary`（`#A65718`）配 `#FFFFFF` 文字與柔和陰影。左側品牌圖標依下方共用規格呈現。每個主導覽文字連結前皆附 18–20 px 線性 SVG 圖示；右側依序配置分段式語言切換器（`EN` / `繁中`，`role="group"`、`data-locale`、`aria-pressed`）、`Live Demo`（`./demo/`，`data-nav-demo="true"`）與 `GitHub`（`https://github.com/kywk/bloodhound`）。視口寬度 `< 1280 px` 時由漢堡按鈕開合選單，支援 `Escape` 與點擊外部關閉並回復焦點，桌面與行動版皆零水平溢位。
+- **English (en)**: The sticky 64 px `.site-header` uses `--color-brand-primary` (`#A65718`) with `#FFFFFF` foreground text. Use the shared mark treatment below. Every `<nav>` link renders an 18–20 px inline stroke SVG icon before its label. Right-aligned controls provide the segmented `EN` / `繁中` language switcher (`role="group"`, `data-locale`, `aria-pressed`), `Live Demo` (`./demo/`, `data-nav-demo="true"`), and `GitHub` (`https://github.com/kywk/bloodhound`). At `< 1280 px`, a drawer toggle opens and closes cleanly via click or `Escape` (restoring focus) with zero horizontal overflow.
+
+### 官網共用版心 / Shared website frame v1
+
+- 七站共用同一份 `frame.css`，最後載入。頂列、首屏、各節（含預覽）及頁尾各使用一層 `.site-frame`，背景可滿版。以可用頁寬減 48px，上限 1280px，水平置中，不再加左右內距。1440px 時左右界為 80 / 1360，1280px 時為 24 / 1256。
+- 頂列高 64px，34px 品牌圖靠左，導覽與品牌間隔 24px，操作列靠右。低於 1280px 改為右側選單。首屏欄寬 11:9，間隔 48px，900px 以下含 900px 改單欄。產品預覽內部保留原生版型。
+- Load the identical frame.css last across all seven sites. Use one centered frame per header, hero, section, preview and footer. Cap content at 1280px with 24px minimum gutters. Align the brand left and controls right in a 64px bar. Collapse navigation below 1280px and stack the 11:9 hero at 900px or narrower. Keep product layouts inside previews.
+
+建置保留首頁 CSS 與 JS 原檔，HTML 引用加上各檔內容的 SHA-256 查詢參數 `?v=`。The build versions homepage stylesheet and script URLs by content while keeping filenames unchanged.
 
 ### 首頁閱讀順序 / Homepage Reading Order
 
@@ -132,8 +140,6 @@ Changing languages preserves the active tab, edits, report, search, filters, exp
 
 官網共用規格（產品工作台及其預覽內容沿用產品規格）。Shared website rules. Product screens retain their own typography.
 
-- 頂列 / Header: 64px. Mark 34×34px, radius 10px, shadow `0 0 0 1.5px rgb(255 255 255 / 0.75)`, no padding, background or version badge. Brand 20px/750, gap 0.65rem.
-- 內文 / Main content: centered, max-width 1280px, 24px minimum gutter per side.
 - 字型 / Fonts: `"Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif`. Code: `ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`. Local fonts only. Root 100% (16px default).
 - 正文 / Body: 14px/1.6, weight 400. H1: `clamp(1.75rem, 1.2rem + 2vw, 2.65rem)`/1.24, 700, tracking -0.025em. Lead: 0.98rem/1.75, 400. H2: `clamp(1.3rem, 1.05rem + 0.9vw, 1.7rem)`/1.32, 700, tracking -0.02em. H3: 16px/1.4, 700.
 - 導覽與按鈕 / Nav and actions: 14px/600. Language switch: 12px/600. Caption 12px/400. Code 13px/1.6.
