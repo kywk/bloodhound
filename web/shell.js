@@ -1,6 +1,14 @@
 const header = document.querySelector('.top');
 const exploring = header.dataset.page === 'explore';
 const icon = path => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+const themes = { system: '系統', light: '淺色', dark: '深色' };
+// Rows of the shared preferences menu, for the account menu and the sign-in page.
+// The language row belongs right after the theme row.
+const preferences = prefix => `
+  <div class="ds-pref"><span id="${prefix}-theme">主題</span>
+    <div class="ds-switch" role="group" aria-labelledby="${prefix}-theme">${Object.entries(themes).map(([value, label]) =>
+    `<button type="button" class="ds-option" data-theme-choice="${value}">${label}</button>`).join('')}</div>
+  </div>`;
 const title = exploring ? '架構探索' : '影響分析工作台';
 
 header.innerHTML = `
@@ -21,7 +29,7 @@ header.innerHTML = `
     <div id="account" hidden>
       <small>工作區</small><strong id="project"></strong>
       <small>站點帳號</small><strong id="identity"></strong>
-      ${exploring ? '' : '<button id="admin" hidden><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>AI 設定</button>'}
+      ${exploring ? '' : '<button id="admin" hidden><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>AI 設定</button><div class="account-prefs">' + preferences('account') + '</div>'}
     </div>
   </div>
   <div class="context">
@@ -30,6 +38,18 @@ header.innerHTML = `
     <span id="demo" class="ds-status" data-tone="accent" hidden>示範環境</span>
   </div>
   <div class="ds-head"><h1 class="ds-title">${title}</h1></div>`;
+
+function markTheme() {
+  for (const option of document.querySelectorAll('[data-theme-choice]')) {
+    option.setAttribute('aria-pressed', option.dataset.themeChoice === window.dogstackTheme.choice);
+  }
+}
+markTheme();
+addEventListener('dogstack:theme', markTheme);
+document.addEventListener('click', event => {
+  const option = event.target.closest('[data-theme-choice]');
+  if (option) window.dogstackTheme.set(option.dataset.themeChoice);
+});
 
 const byId = id => document.getElementById(id);
 const narrow = matchMedia('(max-width: 960px)');
@@ -88,7 +108,9 @@ export function showSignIn() {
   const entry = document.createElement('section');
   entry.className = 'entry';
   entry.innerHTML = `
-    <div class="poster">
+    <button type="button" class="ds-prefs-button" popovertarget="entry-prefs">${icon('M3 6h3m6 0h9M3 18h9m6 0h3M12 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0m6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0')}顯示設定</button>
+    <div class="ds-prefs" id="entry-prefs" popover>${preferences('entry')}</div>
+    <div class="poster ds-art">
       <img src="/brand/login-art.webp" width="1536" height="1024" alt="">
       <strong>Bloodhound</strong>API 變更影響分析
     </div>
@@ -103,7 +125,8 @@ export function showSignIn() {
     </div>`;
   header.hidden = document.querySelector('main').hidden = true;
   document.body.prepend(entry);
-  const retry = entry.querySelector('button');
+  markTheme();
+  const retry = entry.querySelector('.access button');
   retry.onclick = () => location.reload();
   retry.focus();
 }

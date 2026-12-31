@@ -3,7 +3,7 @@
 const TAU = Math.PI * 2;
 const LAYER = 230;
 const VIEW = { yaw: -.4, pitch: .32 };
-const COLORS = { background: '#060b17', focus: '#ffd23f', neutral: '#8290ab', label: '#e8edf8', strong: '#ffffff' };
+const COLORS = { background: '#11161b', focus: '#ffd23f', neutral: '#8290ab', label: '#e4eaf0', strong: '#ffffff' };
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -365,7 +365,7 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
       placed.push(box);
       const [x, y] = [box[0] + 8, box[1] + half];
       context.globalAlpha = (important ? 1 : selected ? .65 : Math.max(.6, p.fog)) * (p.alpha ?? 1);
-      context.fillStyle = start ? COLORS.focus : '#0a1222d0';
+      context.fillStyle = start ? COLORS.focus : '#11161bd0';
       context.beginPath();
       context.roundRect(box[0], box[1], box[2] - box[0], box[3] - box[1], 6);
       context.fill();

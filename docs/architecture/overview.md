@@ -110,6 +110,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 | 模組 | 責任 |
 |---|---|
 | `shell.js`、`ui.js`、`terms.js` | 共用頂欄與驗證提示、DOM 與請求工具、判定與變更種類的名稱 |
+| `theme.js`、`dogstack.css` | DogStack 同步的主題切換與共用元件，不在本專案修改 |
 | `changes.js`、`picker.js`、`scope.js`、`settings.js` | 變更卡、操作與欄位選取、時間與版本、AI 設定 |
 | `report.js`、`report-result.js`、`paths.js`、`report-text.js` | 送出與輪詢、比對內容是否變動、路徑瀏覽、可貼上的文字摘要 |
 | `explore-parts.js`、`graph-model.js`、`graph-view.js` | 探索的顯示元件、走訪純函式、畫布 |

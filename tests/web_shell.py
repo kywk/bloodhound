@@ -38,7 +38,7 @@ def check(browser, base, width, height):
 
     page.route("**/api/catalog*", lambda route: route.fulfill(status=401), times=1)
     page.goto(base)
-    expect(page.locator(".entry button")).to_be_focused()
+    expect(page.locator(".access button")).to_be_focused()
     assert not page.locator(".entry input").count()
     page.locator(".poster img").evaluate("img => img.decode()")
     capture("login")
@@ -89,7 +89,7 @@ def check(browser, base, width, height):
     capture("report")
     page.route("**/api/graph?*", lambda route: route.fulfill(status=401), times=1)
     page.goto(base + "/explore.html?view=graph&focus=orders:GET /orders/%7Bid%7D")
-    expect(page.locator(".entry button")).to_be_focused()
+    expect(page.locator(".access button")).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.locator("#stage-title")).to_have_text("GET /orders/{id}")
     if width <= 900:

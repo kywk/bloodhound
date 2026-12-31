@@ -1,18 +1,18 @@
 :root {
-  --color-brand-primary: #a65718;
-  --color-brand-hover: #88430f;
-  --color-brand-subtle: #fcf1e6;
-  --color-surface: #fff;
-  --color-background: #f5f7fa;
-  --color-text-primary: #1c293b;
-  --color-text-secondary: #58677a;
-  --color-border: #dfe5ec;
+  --color-brand-primary: light-dark(#a65718, #eba066);
+  --color-brand-hover: light-dark(#88430f, color-mix(in srgb, #eba066 70%, #fff));
+  --color-brand-subtle: light-dark(#fcf1e6, color-mix(in srgb, #eba066 16%, var(--ds-dark-surface)));
+  --color-surface: light-dark(#fff, var(--ds-dark-surface));
+  --color-background: light-dark(#f5f7fa, var(--ds-dark-ground));
+  --color-text-primary: light-dark(#1c293b, var(--ds-dark-text));
+  --color-text-secondary: light-dark(#58677a, var(--ds-dark-muted));
+  --color-border: light-dark(#dfe5ec, var(--ds-dark-line));
   --header-height: 64px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --spacing-unit: 4px;
   --font-size-body: 14px;
-  --nav: color-mix(in srgb, var(--color-brand-primary) 34%, #091629);
+  --nav: light-dark(color-mix(in srgb, #a65718 34%, #091629), color-mix(in srgb, #a65718 10%, var(--ds-dark-ground)));
   --gutter: clamp(16px, 2.5vw, 40px);
   --title-height: 72px;
   --bar: calc(var(--header-height) + 44px + var(--title-height));
@@ -27,6 +27,7 @@
   gap: 16px;
   color: white;
   background: var(--nav);
+  border-bottom: 1px solid light-dark(transparent, var(--ds-line));
   font-size: 15px;
 }
 .bar a { text-decoration: none; color: inherit }
@@ -47,7 +48,7 @@
   overflow: auto;
   padding: 8px;
   border-radius: var(--radius-md);
-  box-shadow: 0 10px 32px #09162933;
+  box-shadow: 0 10px 32px light-dark(#09162933, #0009);
 }
 #account { right: var(--gutter); background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); overflow-wrap: anywhere }
 #account strong, #account small { display: block; padding: 4px 10px }
@@ -55,6 +56,7 @@
 #account strong { margin-bottom: 6px; border-bottom: 1px solid var(--color-border) }
 #admin { width: 100%; justify-content: flex-start; color: var(--color-brand-primary); outline-color: currentColor }
 #admin:hover { background: var(--color-brand-subtle) }
+.account-prefs { margin-top: 6px; border-top: 1px solid var(--color-border); padding-top: 6px }
 .context { height: 44px; color: var(--sub); background: var(--surface, var(--color-surface)); border-bottom: 1px solid var(--line) }
 #demo { margin-left: auto }
 .top .ds-head { height: var(--title-height); margin: 0 }
@@ -76,16 +78,20 @@ dialog { border-radius: var(--radius-md) }
   overflow-wrap: anywhere;
   pointer-events: none;
 }
-.entry { display: grid; grid-template-columns: 55% 45%; min-height: 100dvh; color-scheme: light; background: white; color: var(--color-text-primary) }
-.poster { display: grid; justify-items: center; align-content: center; gap: 12px; color: var(--color-text-secondary); font-size: 15px; background: var(--color-brand-subtle) }
-.poster img { width: min(90%, 670px); height: min(48vh, 430px); object-fit: contain; mix-blend-mode: multiply }
-.poster strong { color: var(--color-text-primary); font-size: 24px; line-height: 1.35 }
+.entry { display: grid; grid-template-columns: 55% 45%; min-height: 100dvh; color-scheme: light dark; background: var(--color-surface); color: var(--color-text-primary) }
+/* Sign-in follows the reader's choice, even over the explorer that stays dark. */
+[data-theme="light"] .entry { color-scheme: light }
+[data-theme="dark"] .entry { color-scheme: dark }
+.poster { display: grid; justify-items: center; align-content: center; gap: 12px; font-size: 15px }
+.poster.ds-art { --ds-art-ground: light-dark(#fcf1e6, var(--ds-dark-art)); color: light-dark(#58677a, #11161b) }
+.poster img { width: min(90%, 670px); height: min(48vh, 430px); object-fit: contain }
+.poster strong { color: light-dark(#1c293b, #11161b); font-size: 24px; line-height: 1.35 }
 .access { width: min(400px, 100% - 40px); margin: auto; padding-block: 24px }
 .access h1 { font-size: 24px }
 .access div { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-block: 16px 24px; font-size: 15px }
 .access .icon { color: var(--color-brand-primary) }
 .access p { grid-column: 2; color: var(--color-text-secondary); font-size: 14px }
-.access button { height: 44px; width: 100%; background: var(--color-brand-primary); color: white; font-weight: 600; border-radius: var(--radius-sm); font-size: 15px; outline-color: var(--color-brand-hover) }
+.access button { height: 44px; width: 100%; background: var(--color-brand-primary); color: var(--ds-on-accent); font-weight: 600; border-radius: var(--radius-sm); font-size: 15px; outline-color: var(--color-brand-hover) }
 .access button:hover { background: var(--color-brand-hover) }
 .access > p { margin-top: 16px }
 @media (max-width: 960px) {

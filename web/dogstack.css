@@ -1,34 +1,55 @@
 /*
- * DogStack 1.3.0 — 跨專案共用元件庫
+ * DogStack 1.6.0 — 跨專案共用元件庫
  * 本檔由 DogStack repo 同步，請勿在各專案手改。改動流程見該 repo 的 AGENTS.md。
  *
  * 嚴格共用：--ds-* 尺寸變數、版面與元件結構。各專案不得覆寫。
  * 可覆寫：下方「顏色」變數。主色預設取各專案的 --color-brand-*。
  * 單位一律 px，因為各專案的根字級不同。
  */
+/* 主題：預設跟隨系統，theme.js 以 data-theme 固定。顏色一律用 light-dark(淺, 深)。 */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* 深色底盤：嚴格共用，全線相同。產品的底色、文字與邊框變數以 light-dark(原值, var(--ds-dark-*)) 引用。 */
+:root {
+  --ds-dark-ground: #11161b;
+  --ds-dark-lane: #151b21;
+  --ds-dark-surface: #1a2128;
+  --ds-dark-hover: #242d36;
+  --ds-dark-neutral: #2b3540;
+  --ds-dark-line: #2d3741;
+  --ds-dark-card-line: #35414d;
+  --ds-dark-field: #6c7c8c;
+  --ds-dark-text: #e4eaf0;
+  --ds-dark-muted: #a4b1be;
+  --ds-dark-art: color-mix(in oklab, var(--ds-accent) 18%, #78828d);
+}
+
 /* 顏色：各專案可在 :root 覆寫。:where 讓覆寫不受載入順序影響。 */
 :where(:root) {
-  --ds-accent: var(--color-brand-primary, #44566c);
-  --ds-accent-strong: var(--color-brand-hover, #2f3e50);
-  --ds-accent-soft: var(--color-brand-subtle, #eef1f5);
-  --ds-surface: var(--color-surface, #fff);
-  --ds-ground: var(--color-background, #f5f7fa);
-  --ds-text: var(--color-text-primary, #1c293b);
-  --ds-muted: var(--color-text-secondary, #58677a);
-  --ds-line: var(--color-border, #dfe5ec);
-  --ds-lane: #edf1f5;
-  --ds-card-line: #d5dde5;
-  --ds-hover: #f1f4f8;
-  --ds-focus: #245fba;
-  --ds-neutral-soft: #e6ebf1;
-  --ds-info: #234a76;
-  --ds-info-soft: #e8eff8;
-  --ds-success: #146447;
-  --ds-success-soft: #dff3e9;
-  --ds-warning: #794815;
-  --ds-warning-soft: #fff0d6;
-  --ds-danger: #922c42;
-  --ds-danger-soft: #fce7ec;
+  --ds-accent: var(--color-brand-primary, light-dark(#44566c, #a9bbcf));
+  --ds-accent-strong: var(--color-brand-hover, light-dark(#2f3e50, #c6d4e2));
+  --ds-accent-soft: var(--color-brand-subtle, light-dark(#eef1f5, #28323d));
+  --ds-on-accent: light-dark(#fff, #11161b);
+  --ds-surface: var(--color-surface, light-dark(#fff, var(--ds-dark-surface)));
+  --ds-ground: var(--color-background, light-dark(#f5f7fa, var(--ds-dark-ground)));
+  --ds-text: var(--color-text-primary, light-dark(#1c293b, var(--ds-dark-text)));
+  --ds-muted: var(--color-text-secondary, light-dark(#58677a, var(--ds-dark-muted)));
+  --ds-line: var(--color-border, light-dark(#dfe5ec, var(--ds-dark-line)));
+  --ds-lane: light-dark(#edf1f5, var(--ds-dark-lane));
+  --ds-card-line: light-dark(#d5dde5, var(--ds-dark-card-line));
+  --ds-hover: light-dark(#f1f4f8, var(--ds-dark-hover));
+  --ds-focus: light-dark(#245fba, #7db4f5);
+  --ds-neutral-soft: light-dark(#e6ebf1, var(--ds-dark-neutral));
+  --ds-info: light-dark(#234a76, #9fc8f2);
+  --ds-info-soft: light-dark(#e8eff8, #1d3247);
+  --ds-success: light-dark(#146447, #74d3a9);
+  --ds-success-soft: light-dark(#dff3e9, #17342a);
+  --ds-warning: light-dark(#794815, #efbb70);
+  --ds-warning-soft: light-dark(#fff0d6, #3b2e19);
+  --ds-danger: light-dark(#922c42, #f5a5b2);
+  --ds-danger-soft: light-dark(#fce7ec, #43242c);
 }
 
 /* 尺寸：嚴格共用 */
@@ -79,9 +100,31 @@
 .ds-switch .ds-option { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 5px; background: none; box-shadow: none; color: var(--ds-muted); font: 600 var(--ds-text-small)/1.4 var(--ds-font); white-space: nowrap; cursor: pointer; }
 .ds-switch .ds-option svg { flex: none; width: var(--ds-icon); height: var(--ds-icon); }
 .ds-switch .ds-option:hover:not(:disabled) { border: 0; background: none; color: var(--ds-text); }
-.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-line); color: var(--ds-text); }
-.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]):hover:not(:disabled) { background: var(--ds-surface); }
+.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { background: light-dark(var(--ds-surface), var(--ds-dark-neutral)); box-shadow: 0 0 0 1px light-dark(var(--ds-line), var(--ds-dark-card-line)); color: var(--ds-text); }
+.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]):hover:not(:disabled) { background: light-dark(var(--ds-surface), var(--ds-dark-neutral)); }
 .ds-switch .ds-option:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 1px; }
+
+/* ---------- 偏好列：選單內的主題與語言，標籤在左，切換鈕在右 ---------- */
+.ds-pref { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0; padding: 6px 10px; color: var(--ds-muted); font: 400 var(--ds-text-small)/1.4 var(--ds-font); }
+
+/* 登入頁沒有側欄，右上角用一顆按鈕開啟同一組偏好 */
+.ds-prefs-button { position: absolute; top: 16px; right: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: var(--ds-control); margin: 0; padding: 0 12px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-control); background: var(--ds-surface); box-shadow: none; color: var(--ds-text); font: 600 var(--ds-text-small)/1.4 var(--ds-font); cursor: pointer; }
+.ds-prefs-button svg { flex: none; width: var(--ds-icon); height: var(--ds-icon); }
+.ds-prefs-button:hover:not(:disabled) { background: var(--ds-hover); }
+.ds-prefs-button:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.ds-prefs { width: min(300px, 100vw - 32px); margin: 0; padding: 6px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-panel); background: var(--ds-surface); box-shadow: 0 8px 24px light-dark(#0f1f3326, #0009); color: var(--ds-text); }
+.ds-prefs[popover] { position: absolute; inset: 58px 16px auto auto; }
+@media (max-width: 760px) {
+  .ds-prefs-button { gap: 0; justify-content: center; width: var(--ds-control-touch); min-height: var(--ds-control-touch); padding: 0; font-size: 0; }
+  .ds-prefs[popover] { top: 66px; }
+}
+
+/* 瀏覽器預設的提示文字在深色底上過暗 */
+:where(input, textarea)::placeholder { color: light-dark(#757575, var(--ds-dark-muted)); }
+
+/* ---------- 登入插畫：白底插畫融入底色，深色主題不留白框 ---------- */
+.ds-art { background: var(--ds-art-ground, light-dark(var(--ds-accent-soft), var(--ds-dark-art))); color: light-dark(#1c293b, #11161b); }
+.ds-art img { mix-blend-mode: multiply; }
 
 /* ---------- 工具列：左側範圍，右側搜尋、篩選、主要動作 ---------- */
 .ds-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-gap-tight); min-width: 0; margin: 0 0 var(--ds-gap); padding: 0; border: 0; background: none; font-size: var(--ds-text-small); }
@@ -104,7 +147,7 @@
     :root select:not([multiple], [size], .ds-native)::picker(select) { appearance: base-select; }
     :root select:not([multiple], [size], .ds-native) { display: inline-flex; align-items: center; overflow: hidden; white-space: nowrap; }
     :root select:not([multiple], [size], .ds-native)::picker-icon { display: none; }
-    :root select:not([multiple], [size], .ds-native)::picker(select) { width: max-content; max-width: min(420px, 100vw - 24px); max-height: min(340px, 60vh); margin-block: 4px; padding: 4px; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); box-shadow: 0 8px 24px #0f1f3326; color: var(--ds-text); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    :root select:not([multiple], [size], .ds-native)::picker(select) { width: max-content; max-width: min(420px, 100vw - 24px); max-height: min(340px, 60vh); margin-block: 4px; padding: 4px; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); box-shadow: 0 8px 24px light-dark(#0f1f3326, #0009); color: var(--ds-text); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
     :root select:not([multiple], [size], .ds-native) option { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--ds-text); font: 400 var(--ds-text-body)/1.5 var(--ds-font); letter-spacing: 0; text-align: start; text-indent: 0; white-space: normal; overflow-wrap: break-word; cursor: pointer; outline: none; }
     :root select:not([multiple], [size], .ds-native) option::checkmark { content: ""; order: 1; flex: none; width: 12px; height: 6px; margin: -4px 2px 0 auto; border: solid var(--ds-accent); border-width: 0 0 2px 2px; rotate: -45deg; }
     :root select:not([multiple], [size], .ds-native) option:checked { color: var(--ds-accent-strong); font-weight: 600; }
@@ -146,7 +189,7 @@
 .ds-status[data-tone="danger"] { background: var(--ds-danger-soft); color: var(--ds-danger); }
 
 /* ---------- 看板 ---------- */
-.ds-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); grid-template-columns: none; align-items: stretch; gap: var(--ds-gap); min-width: 0; margin: 0; padding: 0 0 6px; border: 0; background: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b3c0cc transparent; }
+.ds-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); grid-template-columns: none; align-items: stretch; gap: var(--ds-gap); min-width: 0; margin: 0; padding: 0 0 6px; border: 0; background: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: light-dark(#b3c0cc, #465463) transparent; }
 .ds-board .ds-lane { --ds-lane-ink: #7d8990; position: relative; display: flex; flex-direction: column; gap: 0; min-width: 0; min-height: 420px; margin: 0; padding: 14px 10px 18px; border: 0; border-radius: 14px; background: var(--ds-lane); box-shadow: none; overflow: visible; }
 .ds-board .ds-lane[data-ink="blue"] { --ds-lane-ink: #367eb5; }
 .ds-board .ds-lane[data-ink="amber"] { --ds-lane-ink: #be8b36; }
@@ -193,6 +236,8 @@
   .ds-board .ds-card:is(:hover, :focus-within) .ds-card-actions .ds-icon-button:disabled { opacity: .5; }
 }
 @media (pointer: coarse) {
+  .ds-prefs-button { min-height: var(--ds-control-touch); }
+  .ds-prefs[popover] { top: 66px; }
   .ds-icon-button { min-width: var(--ds-control-touch); min-height: var(--ds-control-touch); }
   .ds-tabs .ds-tab, .ds-switch .ds-option { min-height: var(--ds-control-touch); }
   .ds-toolbar :is(input:not([type="checkbox"], [type="radio"]), select, button:not(.ds-option)), .ds-toolbar .ds-check { min-height: var(--ds-control-touch); height: auto; }
@@ -219,3 +264,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-tabs .ds-tab, .ds-board .ds-card { transition: none; }
 }
+
+@media print { :root:root { color-scheme: light; } }

@@ -1,10 +1,9 @@
 :root {
-  color-scheme: light;
   --ink: var(--color-text-primary);
   --sub: var(--color-text-secondary);
   --muted: var(--color-text-secondary);
   --line: var(--color-border);
-  --border: #cdd6e4;
+  --border: light-dark(#cdd6e4, var(--ds-dark-field));
   --canvas: var(--color-background);
   --accent: var(--color-brand-primary);
   --accent-hover: var(--color-brand-hover);
@@ -13,11 +12,11 @@
   color: var(--ink);
   background: var(--canvas);
   accent-color: var(--accent);
-  scrollbar-color: #c3ccd8 transparent;
+  scrollbar-color: light-dark(#c3ccd8, var(--ds-dark-field)) transparent;
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box }
-::selection { background: #f3cfae }
+::selection { background: light-dark(#f3cfae, #6b4424) }
 [hidden] { display: none !important }
 body, h1, h2, p, fieldset, ol, ul, pre { margin: 0 }
 h1, h2, label[for="mode"] { display: flex; align-items: center; gap: 8px }
@@ -73,7 +72,7 @@ details[open] > summary::before { transform: rotate(45deg) translate(-1px, -1px)
 summary:hover, .quiet:hover:enabled { color: var(--accent) }
 input:not([type="checkbox"]), select, textarea, #operation {
   color: var(--ink);
-  background-color: white;
+  background-color: light-dark(#fff, var(--ds-dark-ground));
   font-weight: 400;
   width: 100%;
   border: 1px solid var(--border);
@@ -84,13 +83,13 @@ input:not([type="checkbox"]), select, textarea, #operation {
   line-height: 20px;
 }
 textarea { display: block; resize: vertical; field-sizing: content; max-height: 40vh }
-input::placeholder, textarea::placeholder { color: #65728a }
+input::placeholder, textarea::placeholder { color: light-dark(#65728a, var(--ds-dark-muted)) }
 input:not([type="checkbox"]):focus, textarea:focus, select:focus, #operation:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
   border-color: var(--accent);
 }
-select:enabled:hover, #operation:enabled:hover, input:enabled:hover, textarea:enabled:hover { border-color: #9aa8bb }
+select:enabled:hover, #operation:enabled:hover, input:enabled:hover, textarea:enabled:hover { border-color: light-dark(#9aa8bb, #8fa0b1) }
 input[type="checkbox"] { width: 17px; height: 17px; margin: 0 }
 label { display: block; min-width: 0; font-weight: 600; font-size: 13px }
 label > :is(input:not([type="checkbox"]), select, textarea) { display: flex; margin-top: 5px }
@@ -101,24 +100,24 @@ fieldset { min-inline-size: 0; padding: 0; border: none }
 .stack { display: grid; gap: 14px }
 .hint { font-size: 12px; color: var(--muted); font-weight: 400 }
 .primary, .outline { min-height: 36px; padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; white-space: nowrap }
-.primary { background: var(--accent); color: white }
+.primary { background: var(--accent); color: var(--ds-on-accent) }
 .primary:enabled:hover { background: var(--accent-hover) }
-.outline { border: 1px solid var(--border); background: white }
+.outline { border: 1px solid var(--border); background: var(--color-surface) }
 .outline:enabled:hover { border-color: var(--accent); color: var(--accent) }
 .quiet, .link, .source-link { color: var(--sub); font-size: 13px; min-height: 28px }
 .quiet .icon, .link .icon { height: 15px; width: 15px }
 .link, .source-link { color: var(--accent) }
 .link:hover:enabled, .source-link:hover { color: var(--accent-hover); text-decoration: underline }
 [role="alert"], .gaps {
-  background: #fff1ee;
-  color: #a13633;
+  background: light-dark(#fff1ee, var(--ds-danger-soft));
+  color: light-dark(#a13633, var(--ds-danger));
   padding: 10px 12px;
   font-size: 13px;
   border-radius: var(--radius-sm);
   margin: 10px 0;
 }
 [role="alert"] button { margin-left: 8px }
-.gaps { background: #fff5df; color: #845009; border: 1px solid #f6dfb6 }
+.gaps { background: light-dark(#fff5df, var(--ds-warning-soft)); color: light-dark(#845009, var(--ds-warning)); border: 1px solid light-dark(#f6dfb6, #5c4626) }
 .gaps summary { color: inherit }
 .gaps ul { margin-top: 8px }
 main { display: grid; grid-template-columns: clamp(365px, 29vw, 420px) minmax(0, 1fr); height: calc(100vh - var(--bar)); height: calc(100dvh - var(--bar)) }
@@ -166,15 +165,15 @@ kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; color
 .diagram-title { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 12px }
 .diagram-title .icon { width: 16px; height: 16px }
 .graph { display: block; width: 100%; max-width: 520px; overflow: visible }
-.wires { stroke: #deb994; stroke-width: 2.5; fill: none }
+.wires { stroke: light-dark(#deb994, #8a6748); stroke-width: 2.5; fill: none }
 .signal { stroke: var(--accent); stroke-dasharray: 10 145; animation: signal 4s linear 1; stroke-linecap: round }
 @keyframes signal { to { stroke-dashoffset: -310 } }
-.junction { fill: var(--accent); stroke: white; stroke-width: 1.5 }
+.junction { fill: var(--accent); stroke: var(--color-surface); stroke-width: 1.5 }
 .nodes { color: var(--accent) }
-.nodes rect { fill: white; stroke: #e6d3c0; stroke-width: 1.5 }
+.nodes rect { fill: light-dark(#fff, var(--ds-dark-hover)); stroke: light-dark(#e6d3c0, #8a6748); stroke-width: 1.5 }
 .nodes .icon { stroke-width: 1.65 }
 .nodes text { fill: var(--ink); text-anchor: middle; font-size: 18px; font-weight: 600 }
-.origin { color: white }
+.origin { color: var(--ds-on-accent) }
 .origin rect { fill: var(--accent); stroke: var(--accent) }
 .origin text { fill: var(--accent) }
 .intro-copy h2 { margin-bottom: 6px }
@@ -214,7 +213,7 @@ kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; color
 #ai p, #ai ol, .citations { max-width: 72ch; margin-top: 10px }
 #ai p + strong { display: block; margin-top: 14px }
 .citations, .change-refs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
-.citations button { padding: 3px 9px; border: 1px solid var(--line); background: white; border-radius: 5px }
+.citations button { padding: 3px 9px; border: 1px solid var(--line); background: var(--color-surface); border-radius: 5px }
 #back-to-case { display: none }
 .path-tools .hint { font-variant-numeric: tabular-nums }
 .path-search { position: relative }
@@ -259,7 +258,7 @@ kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 5px; color
 .hop { position: relative; display: flex; align-items: flex-start; gap: 14px }
 .hop + .hop { margin-top: 0 }
 .hop:not(:last-child) { padding-bottom: 14px }
-.hop:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 25px; height: calc(100% - 25px); border-left: 1px dashed #d9bb9d }
+.hop:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 25px; height: calc(100% - 25px); border-left: 1px dashed light-dark(#d9bb9d, #8a6748) }
 .hop-number { color: var(--accent); background: var(--tint); border-radius: 50%; font-size: 12px; width: 25px; height: 25px; display: grid; place-items: center; flex: none; font-weight: 600 }
 .hop-content { padding-top: 1px; min-width: 0 }
 .hop-heading { gap: 5px 10px }
@@ -276,12 +275,13 @@ dialog {
   color: var(--ink);
   padding: 0;
   border: 1px solid var(--line);
-  box-shadow: 0 8px 24px #0f1f3326;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px light-dark(#0f1f3326, #0009);
   scroll-padding-block: 76px;
 }
-dialog::backdrop { background: #14223c70 }
+dialog::backdrop { background: light-dark(#14223c70, #000a) }
 body:has(dialog[open]) { overflow: hidden }
-.modal-head, .modal-foot { position: sticky; padding: 16px 22px; background: white; z-index: 1 }
+.modal-head, .modal-foot { position: sticky; padding: 16px 22px; background: var(--color-surface); z-index: 1 }
 .modal-head { top: 0; border-bottom: 1px solid var(--line) }
 .modal-foot { bottom: 0; border-top: 1px solid var(--line) }
 .modal-body { padding: 21px 22px }
@@ -297,7 +297,7 @@ body:has(dialog[open]) { overflow: hidden }
 .provider-head { cursor: pointer; padding: 12px 0; font-size: 14px }
 .provider-fields { padding: 0 0 16px 27px; gap: 10px }
 #evidence { width: min(800px, calc(100vw - 32px)) }
-#source pre { margin-top: 16px; padding: 18px; background: var(--color-text-primary); color: var(--color-brand-subtle); border-radius: var(--radius-sm); overflow: auto; tab-size: 4; line-height: 1.85 }
+#source pre { margin-top: 16px; padding: 18px; background: light-dark(#1c293b, var(--ds-dark-ground)); color: light-dark(#fcf1e6, var(--ds-dark-text)); border-radius: var(--radius-sm); overflow: auto; tab-size: 4; line-height: 1.85 }
 
 @media (min-width: 901px) and (max-height: 940px) {
   .editor { padding-block: 14px 8px }

@@ -71,3 +71,4 @@ BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Jav
 ## DogStack 共用設計
 
 - [x] 兩頁載入 DogStack 共用元件，報告改為分頁。已在隔離副本以合成資料驗證，見[介面 1.4.0 驗收](devlog/ui-alignment.md#2026-12-31-dogstack-共用元件)。未驗證正式站點、Firefox 與實體觸控裝置。
+- [x] 工作台與驗證入口支援深色主題，架構探索維持固定深色。見[深色主題驗收](devlog/ui-alignment.md#2026-12-31-深色主題)。未驗證正式站點、Firefox、Safari 與實體裝置。
