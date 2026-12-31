@@ -79,7 +79,7 @@ python3 -B tests/web_smoke.py 8765
 python3 -B tests/web_scale.py 8765 --verify
 ```
 
-資料庫重播的環境與命令見[整合測試](../../../ci/README.md#重播整合測試)。
+資料庫重播的環境與命令見[整合測試](../../../ci/README.zh-TW.md#重播整合測試)。
 
 ## 未覆蓋
 

@@ -1,8 +1,10 @@
 # 使用指南
 
-[詞彙表](../../GLOSSARY.md) · [判定規則](../architecture/overview.md#逐跳追查) · [文件索引](../README.md)
+[English](../en/guides/user-guide.md) | 繁體中文
 
-寫給要評估 API 或 SAP 欄位異動的工程師。文中範例可在[示範模式](../../README.md#試跑合成案例)重播。
+[詞彙表](../../GLOSSARY.md) · [判定規則](../architecture/overview.md#逐跳追查) · [文件索引](../README.zh-TW.md)
+
+寫給要評估 API 或 SAP 欄位異動的工程師。文中範例可在[示範模式](../../README.zh-TW.md#快速開始)重播。
 
 ## 選擇功能
 
@@ -80,4 +82,4 @@
 | 舊報告打不開 | 你的讀權、索引或契約已和建案時不同。請重新建案。 |
 | 出現「企業驗證入口」 | 先登入企業站點，再按「重新驗證身分」。 |
 | 同事打不開我的報告 | 這是預期行為，請改用「複製摘要」。 |
-| 結果幾乎都是待確認 | 通常是缺少欄位用途的證據。請服務維護者補上[已審核的對照](../../adapters/README.md#選用的-evidencejson)。 |
+| 結果幾乎都是待確認 | 通常是缺少欄位用途的證據。請服務維護者補上[已審核的對照](../../adapters/README.zh-TW.md#選用的-evidencejson)。 |

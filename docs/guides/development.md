@@ -1,12 +1,23 @@
 # 開發指南
 
+[English](../en/guides/development.md) | 繁體中文
+
 [開發規範](../../AGENTS.md) · [架構](../architecture/overview.md) · [規格](../requirements/spec.md) · [介面設計](../../DESIGN.md)
 
 ## 準備環境
 
 需要的工具見[技術選型](../../.agent-rules/tech-stack.md)。建置與測試都在 `~/workspace/` 的隔離副本進行，產物不寫回來源目錄。
 
-1. 建立副本，依 [README](../../README.md#試跑合成案例)設定私有快取並啟動示範模式。
+1. 建立副本，在副本根目錄設定私有快取並啟動示範模式。
+
+   ```sh
+   umask 077
+   mkdir -p .local/tmp .local/cache .local/deps
+   export TMPDIR="$PWD/.local/tmp" GOCACHE="$PWD/.local/cache" GOPATH="$PWD/.local/deps"
+   export XDG_CACHE_HOME="$PWD/.local/cache" PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers"
+   go run . -demo -data "$PWD/.local/reports"
+   ```
+
 2. 瀏覽器測試另裝 Playwright，瀏覽器會存到 `PLAYWRIGHT_BROWSERS_PATH`。
 
    ```sh
@@ -31,7 +42,7 @@
 | AI 送件、重啟與查回 | `internal/site/jobs.go`、`internal/ai/` |
 | 工作台 | `web/app.js`，各模組分工見[網頁模組](../architecture/overview.md#網頁模組) |
 | 架構探索 | 先讀[注意事項](../tracking/handoff/architecture-explorer.md) |
-| 從程式碼擷取關聯 | `adapters/` 與[服務索引](../examples/ci/README.md) |
+| 從程式碼擷取關聯 | `adapters/` 與[服務索引](../examples/ci/README.zh-TW.md) |
 
 一次改到多個元件時，核對[連動檔案與隱性約束](../../.agent-rules/project-structure.md)。
 
@@ -45,4 +56,6 @@
 
 ## 撰寫文件
 
-每項事實只寫在一個地方，其他文件以連結指向它。各文件的責任見[文件索引](../README.md)。`python3 -B ci/check_docs.py` 會檢查連結、標題錨點和程式區塊語法。程式區塊須標示 `sh`、`json`、`yaml`、`js`、`ts`、`mermaid` 或 `text`。
+README 以英文為主，旁邊附 `README.zh-TW.md`。`docs/en/` 是中文文件的英文版，路徑與檔名相同。修改其中一份時同時更新另一份，標題、表格列與程式區塊的數量須一致。ADR、追蹤紀錄、`AGENTS.md` 與 `DESIGN.md` 只有中文。
+
+每項事實只寫在一個地方，其他文件以連結指向它。各文件的責任見[文件索引](../README.zh-TW.md)。`python3 -B ci/check_docs.py` 會檢查連結、標題錨點、程式區塊語法和中英文件是否成對。程式區塊須標示 `sh`、`json`、`yaml`、`js`、`ts`、`mermaid` 或 `text`。

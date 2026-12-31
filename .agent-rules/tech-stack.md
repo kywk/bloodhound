@@ -1,6 +1,6 @@
 # 技術選型
 
-版本以 [go.mod](../go.mod)、[服務索引工具清單](../docs/examples/ci/README.md)和[驗收紀錄](../docs/tracking/devlog/ci-delivery.md)為準。這裡只列選用限制。
+版本以 [go.mod](../go.mod)、[服務索引工具清單](../docs/examples/ci/README.zh-TW.md)和[驗收紀錄](../docs/tracking/devlog/ci-delivery.md)為準。這裡只列選用限制。
 
 | 範圍 | 限制 |
 |---|---|

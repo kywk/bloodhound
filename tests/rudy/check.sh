@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # RU-21 靜態驗收：通訊只經 Rudy、go.mod 沒有 replace、正式程式不連結 rudytest。
-# Go 快取依根目錄 README 設定。
+# Go 快取依開發指南設定。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 failed=0

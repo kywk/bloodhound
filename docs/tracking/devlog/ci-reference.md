@@ -2,7 +2,7 @@
 
 後續的服務索引與 Bloodhound 發布流程見[完整 CI/CD 驗收](ci-delivery.md)。
 
-2026-12-23 使用 Dogstack 合成服務 `fixtures/nuxt`、`fixtures/spring`。兩者都從同一個 Git 版本 `d993fcd74ec1c999e6bd8c833fbe5564a9d77b72` 匯出。使用 Python 3.12、CodeGraph 1.6.7、Dogstack v3 和 PostgreSQL 16 搭配 pgvector。重播方式見[腳本指南](../../examples/ci/README.md)。
+2026-12-23 使用 Dogstack 合成服務 `fixtures/nuxt`、`fixtures/spring`。兩者都從同一個 Git 版本 `d993fcd74ec1c999e6bd8c833fbe5564a9d77b72` 匯出。使用 Python 3.12、CodeGraph 1.6.7、Dogstack v3 和 PostgreSQL 16 搭配 pgvector。重播方式見[腳本指南](../../examples/ci/README.zh-TW.md)。
 
 | 項目 | Nuxt | Spring |
 |---|---:|---:|

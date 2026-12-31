@@ -64,5 +64,10 @@
   "footer.demo": "Live Demo",
   "footer.repo": "GitHub Repository",
   "footer.spec": "Product Spec",
-  "footer.license": "License"
+  "footer.license": "License",
+  "link.guide": "https://github.com/kywk/bloodhound/blob/main/docs/en/guides/user-guide.md",
+  "link.deploy": "https://github.com/kywk/bloodhound/blob/main/docs/en/guides/deployment.md",
+  "link.index": "https://github.com/kywk/bloodhound/blob/main/docs/examples/ci/README.md",
+  "link.readme": "https://github.com/kywk/bloodhound/blob/main/README.md",
+  "link.spec": "https://github.com/kywk/bloodhound/blob/main/docs/en/requirements/spec.md"
 }

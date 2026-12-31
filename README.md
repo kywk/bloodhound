@@ -1,39 +1,62 @@
-![Bloodhound 追蹤金額欄位變更的下游影響，列出 4 條有影響、2 條待確認和 1 條已排除的路徑。](docs/assets/brand/hero.png)
+![Bloodhound traces a change to an amount field downstream and lists affected, pending and excluded paths.](docs/assets/brand/hero.png)
 
 # Bloodhound
 
-**影響分析**從 HTTP API 或 SAP RFC 的欄位變更出發，逐跳列出有影響、已排除與待確認的路徑，附版本、理由和來源。**架構探索**用呼叫圖回答誰呼叫誰。呼叫關係本身不足以判定影響。
+Bloodhound starts from a field change in an HTTP API or SAP RFC and traces it hop by hop to the services, APIs and screens it affects. Every finding comes with a version, a reason and its source.
 
-## 試跑合成案例
+English | [繁體中文](README.zh-TW.md)
 
-使用 Go 1.26 以上，在 `~/workspace/` 下的隔離副本根目錄執行。首次需下載 Go 相依套件。示範模式略過登入、停用對外判讀，僅供本機使用，資料目錄須與正式站點分開。
+## Why Bloodhound
 
-```sh
-umask 077
-mkdir -p .local/tmp .local/cache .local/deps
-export TMPDIR="$PWD/.local/tmp" GOCACHE="$PWD/.local/cache" GOPATH="$PWD/.local/deps"
-export XDG_CACHE_HOME="$PWD/.local/cache" PLAYWRIGHT_BROWSERS_PATH="$PWD/.local/browsers"
-go run . -demo -data "$PWD/.local/reports"
+When a field is renamed, changes type or is calculated differently, a call graph only tells you who uses the API. It does not tell you what will break. If an amount changes from excluding tax to including it, the type stays the same, yet a downstream service may charge tax twice.
+
+Bloodhound is for teams that maintain several backend and frontend services and need to assess a field change, and warn the right people, before it ships.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S["Service indexes and SAP contracts"] --> B["Bloodhound"]
+    C["Field change"] --> B
+    B --> R["Affected, needs review and excluded paths, with evidence"]
 ```
 
-- [工作台](http://127.0.0.1:8765)　直接按「開始分析」。金額從未稅改為含稅，應看到 7 條路徑，其中 4 條有影響、2 條待確認、1 條已排除。發票路徑預設展開，提示重複課稅風險。按「待確認」數字可直接查看兩條待查路徑。「複製摘要」產生可貼到通知的文字，「帶入變更案」以同一範圍重新編輯。
-  `Ctrl K` 或 `⌘ K` 選擇操作，`Ctrl Enter` 或 `⌘ Enter` 送出。
-- [架構探索](http://127.0.0.1:8765/explore.html)　按 `Ctrl K` 或 `⌘ K` 搜尋 `orders`，選取 `GET /orders/{id}`。應有 8 個節點、7 條關係。可從明細帶入同版操作建立變更案。
+- **Impact analysis** follows a field as it is renamed, calculated, displayed and validated. Each path is affected, needs review or excluded. A path without enough evidence needs review. It is never reported as safe.
+- **Architecture explorer** shows who calls whom as a graph or a list, and can start a change case from any upstream operation.
+- **Versions and access** follow what is actually deployed. Each time a report is opened, Bloodhound checks read access and evidence again.
+- **AI review (optional)** uses an LLM, an external A2A agent or Corgi to explain the impact and suggest checks. It never changes a verdict.
 
-報告連結會重新核對原建案者、版本和證據。正式站點須由反向代理處理登入，見[部署設定指南](docs/guides/deployment.md)。
+Each service builds its index in its own CI. Nuxt/Vue and Spring Java are supported today.
 
-## 下一步
+## Quick start
 
-| 目標 | 文件 |
+You need Go 1.26 or later. The first run downloads the dependencies. Demo mode uses synthetic data and skips sign-in, so use it only on your own machine.
+
+```sh
+git clone https://github.com/kywk/bloodhound.git
+cd bloodhound
+go run . -demo -data .local/reports
+```
+
+The interface opens in Traditional Chinese. To follow these steps in English, open the menu at the top right of the workbench and choose **English**.
+
+1. Open the [workbench](http://127.0.0.1:8765) and select **Run analysis**. You should see 7 paths: 4 affected, 2 that need review and 1 excluded.
+2. Open the [architecture explorer](http://127.0.0.1:8765/explore.html), search for `orders` and select `GET /orders/{id}`. You should see 8 nodes and 7 relations.
+
+## Documentation
+
+| Goal | Document |
 |---|---|
-| 學會建案與閱讀報告 | [使用指南](docs/guides/user-guide.md) |
-| 部署到主機 | [部署設定指南](docs/guides/deployment.md) |
-| 為前後端服務建立索引 | [服務索引](docs/examples/ci/README.md) |
-| 修改程式 | [開發指南](docs/guides/development.md) |
-| 其他主題 | [文件索引](docs/README.md) |
+| Create cases and read reports | [User guide](docs/en/guides/user-guide.md) |
+| Deploy to a host | [Deployment guide](docs/en/guides/deployment.md) |
+| Index your frontend and backend services | [Service indexes](docs/examples/ci/README.md) |
+| Connect an API client or an agent | [HTTP API](docs/en/guides/api.md), [agent tools](docs/en/guides/agents.md) |
+| Everything else | [Documentation index](docs/README.md) |
 
-在同一隔離副本執行 `sh ci/check.sh`，可驗證目前的程式。工具需求見[技術選型](.agent-rules/tech-stack.md)。
+## Status, contributing and license
 
-## 授權
+The project is at an early stage. Features are verified with synthetic data, and each production site must complete its own [site acceptance](docs/en/guides/acceptance.md). Progress is in the [task list](docs/tracking/tasks.md) (Traditional Chinese).
 
-Copyright 2026 yu-zhi.chen。以 [Apache License 2.0](LICENSE) 授權，散布時請保留 [NOTICE](NOTICE)。
+Report problems through [Issues](https://github.com/kywk/bloodhound/issues). Before you change code, read the [development guide](docs/en/guides/development.md). Examples and tests may contain synthetic data only.
+
+Copyright 2026 yu-zhi.chen. Licensed under the [Apache License 2.0](LICENSE). Keep the [NOTICE](NOTICE) file when you redistribute it.

@@ -1,5 +1,7 @@
 # HTTP API
 
+[English](../en/guides/api.md) | 繁體中文
+
 [設定參考](configuration.md) · [判定規則](../architecture/overview.md#逐跳追查) · [Agent 工具](agents.md)
 
 網頁使用的同源 API。正式站點的請求都須帶[站點身分標頭](configuration.md#站點身分標頭)，示範模式略過。寫入請求另須來自同源頁面，跨站請求回傳 403。

@@ -1,8 +1,10 @@
 # 準備 SAP 契約與映射
 
-[設定參考](configuration.md) · [判定規則](../architecture/overview.md#逐跳追查) · [轉接器](../../adapters/README.md)
+[English](../en/guides/contracts.md) | 繁體中文
 
-寫給維護 `sources` 檔的人。HTTP 服務由 [CI 索引](../examples/ci/README.md)自動提供，SAP RFC 與無法自動解析的 SDK 呼叫才需要手動補充。
+[設定參考](configuration.md) · [判定規則](../architecture/overview.md#逐跳追查) · [轉接器](../../adapters/README.zh-TW.md)
+
+寫給維護 `sources` 檔的人。HTTP 服務由 [CI 索引](../examples/ci/README.zh-TW.md)自動提供，SAP RFC 與無法自動解析的 SDK 呼叫才需要手動補充。
 
 `sources` 是專案所有讀者都獲准讀取的資料，包含可提供給已啟用 AI 的節錄。不得將它當成繞過 Raggle 的快照匯入方式。只放離線 RFC 契約、已審核的私有對照，或獨立的合成案例。Raggle 已提供的 HTTP 操作無須在此重複宣告。
 

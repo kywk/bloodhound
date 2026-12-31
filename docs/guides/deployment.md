@@ -1,8 +1,10 @@
 # 部署設定指南
 
-[設定參考](configuration.md) · [站點驗收](acceptance.md) · [維運](operations.md) · [打包與管線](../../ci/README.md)
+[English](../en/guides/deployment.md) | 繁體中文
 
-在單一 Linux 主機部署 Bloodhound，由反向代理處理 TLS 與登入。依序完成下列步驟，最後以[站點驗收清單](acceptance.md)放行。只想試用時，改用 [README 的合成案例](../../README.md#試跑合成案例)。
+[設定參考](configuration.md) · [站點驗收](acceptance.md) · [維運](operations.md) · [打包與管線](../../ci/README.zh-TW.md)
+
+在單一 Linux 主機部署 Bloodhound，由反向代理處理 TLS 與登入。依序完成下列步驟，最後以[站點驗收清單](acceptance.md)放行。只想試用時，改用 [README 的合成案例](../../README.zh-TW.md#快速開始)。
 
 ```mermaid
 flowchart LR
@@ -24,8 +26,8 @@ flowchart LR
 | 主機 | 使用 systemd 的 Linux，作業系統與 CPU 架構和建置主機相同。程式不需要 Go 或 Node.js。 |
 | 反向代理 | 與 Bloodhound 同一台主機，或在同一個網路命名空間。程式只監聽迴路位址，設成其他位址會拒絕啟動。 |
 | 登入服務 | 能替代理核對登入狀態，並回傳使用者識別碼。Bloodhound 不處理密碼。 |
-| 資料來源 | SAP 契約檔與 Raggle 轉接器至少一種。使用 Raggle 時另需 Python 3.12 以上與[轉接器依賴](../../adapters/README.md)。 |
-| 程式包 | 由[專案管線](../../ci/README.md)產生，已知完整的 Git SHA。 |
+| 資料來源 | SAP 契約檔與 Raggle 轉接器至少一種。使用 Raggle 時另需 Python 3.12 以上與[轉接器依賴](../../adapters/README.zh-TW.md)。 |
+| 程式包 | 由[專案管線](../../ci/README.zh-TW.md)產生，已知完整的 Git SHA。 |
 
 ## 2. 準備主機
 
@@ -74,7 +76,7 @@ systemctl enable bloodhound.service
 
 2. 產生代理密鑰，寫入 `/etc/bloodhound/runtime.env`，格式為 `BH_PROXY_TOKEN=值`。可用 `openssl rand -hex 32` 產生。同一值稍後填入代理。
 3. 契約檔放在 `/etc/bloodhound/contracts/`，服務帳號可讀。路徑一律用絕對路徑，相對路徑會隨 `current` 換版而改變。格式見[契約與映射](contracts.md)。
-4. 使用 Raggle 時，依[轉接器說明](../../adapters/README.md#站點設定)準備 `knowledge.json`，在專案加入 `adapter`。程式包內的轉接器位於 `/opt/bloodhound/current/adapters/knowledge.py`。資料庫連線字串同樣放在 `runtime.env`。
+4. 使用 Raggle 時，依[轉接器說明](../../adapters/README.zh-TW.md#站點設定)準備 `knowledge.json`，在專案加入 `adapter`。程式包內的轉接器位於 `/opt/bloodhound/current/adapters/knowledge.py`。資料庫連線字串同樣放在 `runtime.env`。
 5. 在 `/etc/bloodhound/probe.curl` 填入三行身分標頭，使用專供檢查的低權限讀者。這個檔案含密鑰，不要輸出或開啟 shell 追蹤。
 
    ```text

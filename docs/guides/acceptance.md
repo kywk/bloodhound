@@ -1,6 +1,8 @@
 # 站點驗收清單
 
-[部署](deployment.md) · [站點設定](configuration.md) · [判讀管道](providers.md) · [轉接器](../../adapters/README.md)
+[English](../en/guides/acceptance.md) | 繁體中文
+
+[部署](deployment.md) · [站點設定](configuration.md) · [判讀管道](providers.md) · [轉接器](../../adapters/README.zh-TW.md)
 
 部署到測試環境後依序核對，前一節未通過時先不要繼續。結果與截圖留在部署端私有空間，公開紀錄只寫通過與否。準備兩個讀者帳號 A、B，讓 B 少一個 A 可讀的服務，另備一個管理者帳號。
 

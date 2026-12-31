@@ -9,6 +9,7 @@
 | 判定、種類或方向的名稱 | 代碼以 `web/terms.js` 為唯一來源，文字在 `web/locales/*/common.json`，另核對 [DESIGN.md](../DESIGN.md#固定文案) |
 | 伺服器句子 | 各套件的 `messages.go` 或 `adapters/gaps.py`、`tests/server-messages.json`、`web/locales/*/server.json` 與 `site/demo-api.js` 的 `MESSAGES` |
 | 介面文字或語言 | `web/locales/` 各語言同步，新語言另加 `manifest.json` 與兩頁的 `data-locales`。官網在 `site/locales/` |
+| 有英文版的文件 | `README.md` 與 `README.zh-TW.md` 同步，`docs/en/` 與 `docs/` 同路徑檔案同步，`docs/en/GLOSSARY.md` 對應根目錄詞彙表。[check_docs.py](../ci/check_docs.py) 只比對結構，內容須人工核對 |
 | 示範資料或轉接器 | `fixtures/`、`adapters/`、`tests/` 與 [release.py](../ci/release.py) 的打包清單 |
 | 新增 `tests/*.mjs` | 逐一列入 [check.sh](../ci/check.sh)。`graph_walk.mjs` 是量測程式，由 Go 測試另行比對 |
 

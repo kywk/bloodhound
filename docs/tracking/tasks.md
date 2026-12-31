@@ -3,20 +3,20 @@
 | 任務 | 交付狀態 | 驗收依據 |
 |---|---|---|
 | BH-15 重構邊界 | 三輪需求確認完成。Bloodhound 主動呼叫外部 A2A Agent，MCP 供按案取證。 | [詞彙表](../../GLOSSARY.md)、[架構決策](../adr/)、[規格](../requirements/spec.md) |
-| BH-16 前後端 CI/CD | 已提供 Nuxt／Vue、Spring 入口，支援同版來源、AI 補充提案、發布及部署登記。 | [參考腳本](../examples/ci/README.md)、[重播紀錄](devlog/ci-reference.md) |
-| BH-17 Go 服務與索引 | 已完成離線 SAP 契約、Raggle v3、版本與權限查詢、同版 CodeGraph 證據。 | [設定](../guides/configuration.md)、[契約](../guides/contracts.md)、[轉接器](../../adapters/README.md)、[整合測試](../../adapters/postgres_smoke.py) |
+| BH-16 前後端 CI/CD | 已提供 Nuxt／Vue、Spring 入口，支援同版來源、AI 補充提案、發布及部署登記。 | [參考腳本](../examples/ci/README.zh-TW.md)、[重播紀錄](devlog/ci-reference.md) |
+| BH-17 Go 服務與索引 | 已完成離線 SAP 契約、Raggle v3、版本與權限查詢、同版 CodeGraph 證據。 | [設定](../guides/configuration.md)、[契約](../guides/contracts.md)、[轉接器](../../adapters/README.zh-TW.md)、[整合測試](../../adapters/postgres_smoke.py) |
 | BH-18 逐跳與多欄位 | 已驗證轉傳、改名、衍生計算、嚴格解析、分支合流、組合用途和去重。 | [分析測試](../../internal/impact/analyze_test.go)、[版本測試](../../internal/site/scope_test.go) |
 | BH-19 網站與 AI | 已完成 Go 內嵌網站、專案管理、三種判讀、MCP、重啟續查及舊版程式退役。 | [管道指南](../guides/providers.md)、[Go 驗收紀錄](devlog/go-rebuild.md) |
-| BH-20 完整 CI/CD 與文件 | 服務 CI 補上隔離預覽、AI Gateway、同版重建選擇、獨立向量補算及部署退場。專案 CI 補上打包、手動部署、回復及文件檢查。[唯讀預檢](devlog/ci-delivery.md#2026-12-26-單機預檢)已通過本機合成測試，待主機驗收。 | [發布指南](../../ci/README.md)、[驗收紀錄](devlog/ci-delivery.md) |
+| BH-20 完整 CI/CD 與文件 | 服務 CI 補上隔離預覽、AI Gateway、同版重建選擇、獨立向量補算及部署退場。專案 CI 補上打包、手動部署、回復及文件檢查。[唯讀預檢](devlog/ci-delivery.md#2026-12-26-單機預檢)已通過本機合成測試，待主機驗收。 | [發布指南](../../ci/README.zh-TW.md)、[驗收紀錄](devlog/ci-delivery.md) |
 | BH-21 工作台與效能 | 已完成操作、欄位及路徑分頁、風險與共同用途篩選、證據重驗、目錄與走訪優化。已重播合成案例及一次性資料庫。 | [效能與介面驗收](devlog/workbench-performance.md) |
 | CH-16 事發版本索引 | 已交付選配的服務建置證據、版本摘要與正式建置選擇。 | [跨專案驗收](devlog/ch16.md) |
-| BH-22 Raggle 更名 | 匯入、指令、變數與文件改用 Raggle，舊 CI 變數已停用。既有索引與資料庫角色沿用。 | [CI 測試](../../tests/test_ci.py)、[索引變數](../examples/ci/README.md) |
+| BH-22 Raggle 更名 | 匯入、指令、變數與文件改用 Raggle，舊 CI 變數已停用。既有索引與資料庫角色沿用。 | [CI 測試](../../tests/test_ci.py)、[索引變數](../examples/ci/README.zh-TW.md) |
 | BH-23 改用 Rudy | 三種判讀管道改由 Rudy 通訊，移除自製的 HTTP、A2A 與 Corgi 程式。連線測試不再推論，Corgi 成果須有有效回條，重啟後可查回遺失的 Corgi 送件。獨立驗收已通過，待真實 Gateway 重播與正式 Runner 建置。 | [管道指南](../guides/providers.md)、[升級步驟](../guides/operations.md#升級至-rudy-版本)、[切換紀錄](devlog/rudy.md) |
 | BH-34 逐跳判定與報告更新 | 已拆分單跳處理與輪詢更新，驗證舊報告重開及證據異動。 | [重構驗收](devlog/report-refactor.md) |
 | BH-35 規格與文件核對 | 已比對四組示範報告、呼叫方向與站點契約。 | [重播紀錄](devlog/go-rebuild.md#規格核對) |
 | BH-36 目錄與報告操作 | 已重播版本去重、操作查找、內部方法、報告摘要篩選與舊報告重開。正式站點效能待量測。 | [審查與量測](devlog/catalog-review.md) |
 | BH-37 全面檢視 | 已完成來源快取、壓縮與資源快取、報告摘要與續編、快速鍵、模組拆分與文件精簡。代理轉送 `/v/` 與正式站點效能待部署端核對。 | [量測與重構紀錄](devlog/overhaul.md) |
-| BH-38 文件重整 | 已拆分站點指南，補上使用、部署、設定、維運、API、Agent 與開發文件，附 nginx 範例。指令已在容器重播，待實機 systemd 與正式登入服務核對。 | [文件索引](../README.md)、[重播紀錄](devlog/docs.md) |
+| BH-38 文件重整 | 已拆分站點指南，補上使用、部署、設定、維運、API、Agent 與開發文件，附 nginx 範例。指令已在容器重播，待實機 systemd 與正式登入服務核對。 | [文件索引](../README.zh-TW.md)、[重播紀錄](devlog/docs.md) |
 | 介面 1.0.0 | 工作台、架構探索與站點驗證提示已完成合成驗收，低高度圖例、視角操作與選單焦點均通過瀏覽器重播，代理登入待部署端核對。 | [設計](../../DESIGN.md)、[重播紀錄](devlog/ui-alignment.md) |
 | 官網 1.3.2 | 原生文字渲染、雙語導覽與操作圖示已通過本機回歸，未部署。 | [重播紀錄](devlog/ui-alignment.md#2026-12-29-官網文字渲染) |
 | 官網 1.3.1 | 共用版心、窄版選單、首頁資源雜湊與三個合成展示分頁已通過本機回歸，未部署。 | [重播紀錄](devlog/ui-alignment.md#2026-12-29-官網共用版心) |
@@ -52,7 +52,7 @@
 
 | 優先順序與項目 | 風險 | 驗收條件 |
 |---|---|---|
-| P0 身分與資料隔離 | 偽造身分、沿用舊報告或共用靜態來源可能洩漏未授權內容。 | 依[站點驗收清單](../guides/acceptance.md)確認 TLS、代理移除偽造標頭、拒絕匿名存取，讀者無管理權，MCP 只見綁定讀者的資料。確認靜態來源可供全專案讀取，逐項核准可外送節錄。以同版 Raggle 和一次性資料庫[重播整合測試](../../ci/README.md#重播整合測試)，核對索引與部署版本，確認跨讀者無法取用，撤權後新查詢與舊報告都隱藏受限內容。 |
+| P0 身分與資料隔離 | 偽造身分、沿用舊報告或共用靜態來源可能洩漏未授權內容。 | 依[站點驗收清單](../guides/acceptance.md)確認 TLS、代理移除偽造標頭、拒絕匿名存取，讀者無管理權，MCP 只見綁定讀者的資料。確認靜態來源可供全專案讀取，逐項核准可外送節錄。以同版 Raggle 和一次性資料庫[重播整合測試](../../ci/README.zh-TW.md#重播整合測試)，核對索引與部署版本，確認跨讀者無法取用，撤權後新查詢與舊報告都隱藏受限內容。 |
 | P0 發布與災難復原 | 管線綠燈可能未部署，校驗碼無法證明來源，回切程式也無法復原資料。 | 核對受保護 Runner 的作業系統與 CPU 架構、產物來源、完整 SHA 及部署作業結果。在實機依[失敗處理流程](../guides/deployment.md#失敗與回復)演練首次失敗無殘留程序、升級失敗回切前版、現版損毀時從乾淨目錄重建。另從獨立備份還原外部設定與報告，重驗權限，記錄復原時間與資料損失並確認符合事前約定。 |
 | P1 監測與容量 | HTTP 200 可能掩蓋索引缺口，密集圖走訪受限也可能被誤判為零影響。 | 用已知答案的跨服務鏈逐跳比對欄位映射，截斷時須標示未確認項。以授權讀者模擬版本錯置及缺口，確認告警送達。量測大量快照與密集圖的查詢延遲、佇列深度及磁碟用量，訂定門檻並實測超限、備份失敗及部署失敗告警。 |
 | P1 外部判讀開通前 | 送件逾時後重試可能重複計費，撤權後仍可能外送資料。 | 對核准的[判讀管道](../guides/providers.md)以合成案件重播逾時與重試，逐案核對回條與帳單，確認無重複扣款。排隊期間撤權後不得送件，日誌不得露出憑證或敏感節錄。 |
@@ -60,7 +60,7 @@
 
 **實測界線**　[本次單機預檢紀錄](devlog/ci-delivery.md#2026-12-26-單機預檢)涵蓋本機合成驗證、打包、唯讀預檢與模擬啟動失敗回切。尚未實測正式 GitLab Runner、實機 systemd、登入代理與真實憑證、跨服務索引、PostgreSQL 整合、瀏覽器、外部模型、容量或災難還原。
 
-BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Java 行為對照](../../fixtures/bh-01/README.md)與 [P3 歷史紀錄](devlog/p3-dogstack-postgresql.md)。
+BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Java 行為對照](../../fixtures/bh-01/README.zh-TW.md)與 [P3 歷史紀錄](devlog/p3-dogstack-postgresql.md)。
 
 ## 官網雙語互動回歸
 
@@ -74,3 +74,4 @@ BH-01 至 BH-14 的 Python v2 服務及對應測試已退役。保留[獨立 Jav
 - [x] 工作台與驗證入口支援深色主題，架構探索維持固定深色。見[深色主題驗收](devlog/ui-alignment.md#2026-12-31-深色主題)。未驗證正式站點、Firefox、Safari 與實體裝置。
 - [x] 工作台、架構探索與登入頁可切換繁體中文與英文，官網內嵌展示同步。已在隔離副本以合成資料驗證，見[介面 1.6.0 驗收](devlog/ui-alignment.md#2026-12-31-英文介面)。未驗證正式站點、Firefox 與實體裝置。
 - [x] 介面文字改為語言包，伺服器句子附代碼並提供英文，驗證入口改用 README 主視覺。見[介面 1.7.0 驗收](devlog/ui-alignment.md#2026-12-31-語言包與伺服器句子)。未驗證正式站點、Firefox、Safari 與實體裝置。
+- [x] README 改以英文為主並附中文版，指南、架構、規格與詞彙表提供英文版。見[文件雙語驗收](devlog/docs.md#2027-01-01-中英文件)。

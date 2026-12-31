@@ -64,5 +64,10 @@
   "footer.demo": "線上展示",
   "footer.repo": "GitHub 儲存庫",
   "footer.spec": "產品規格",
-  "footer.license": "授權條款"
+  "footer.license": "授權條款",
+  "link.guide": "https://github.com/kywk/bloodhound/blob/main/docs/guides/user-guide.md",
+  "link.deploy": "https://github.com/kywk/bloodhound/blob/main/docs/guides/deployment.md",
+  "link.index": "https://github.com/kywk/bloodhound/blob/main/docs/examples/ci/README.zh-TW.md",
+  "link.readme": "https://github.com/kywk/bloodhound/blob/main/README.zh-TW.md",
+  "link.spec": "https://github.com/kywk/bloodhound/blob/main/docs/requirements/spec.md"
 }

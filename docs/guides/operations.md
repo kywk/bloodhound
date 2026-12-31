@@ -1,5 +1,7 @@
 # 維運手冊
 
+[English](../en/guides/operations.md) | 繁體中文
+
 [部署](deployment.md) · [設定參考](configuration.md) · [站點驗收](acceptance.md)
 
 路徑沿用[部署指南](deployment.md#2-準備主機)的配置。

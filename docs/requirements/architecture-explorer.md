@@ -1,5 +1,7 @@
 # 架構探索規格
 
+[English](../en/requirements/architecture-explorer.md) | 繁體中文
+
 [總規格](spec.md) · [設計與介面契約](../architecture/architecture-explorer.md) · [任務分工](../tracking/architecture-explorer.md) · [詞彙表](../../GLOSSARY.md)
 
 架構探索沿用工作台的登入、環境、時間、版本與讀權。使用者不必先建案即可查詢上下游。此頁唯讀，不寫報告、不判定欄位影響，也不使用 AI。

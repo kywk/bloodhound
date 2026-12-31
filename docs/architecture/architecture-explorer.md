@@ -1,5 +1,7 @@
 # 架構探索設計
 
+[English](../en/architecture/architecture-explorer.md) | 繁體中文
+
 [架構總覽](overview.md) · [規格](../requirements/architecture-explorer.md) · [任務分工](../tracking/architecture-explorer.md) · [ADR 0008](../adr/0008-architecture-explorer.md) · [ADR 0009](../adr/0009-internal-call-visibility.md)
 
 跨服務圖、內部圖與選配的 Agent 查詢皆已實作。狀態見[任務表](../tracking/tasks.md)。介面若需變更，先改本文件再改程式。

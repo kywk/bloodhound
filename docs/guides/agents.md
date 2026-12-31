@@ -1,5 +1,7 @@
 # 提供 Agent 查詢工具
 
+[English](../en/guides/agents.md) | 繁體中文
+
 [API](api.md) · [判讀管道](providers.md) · [設定參考](configuration.md)
 
 Bloodhound 提供兩個唯讀 MCP 端點，採 Streamable HTTP。用途與憑證各自獨立。

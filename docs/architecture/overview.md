@@ -1,10 +1,12 @@
 # Bloodhound 架構
 
+[English](../en/architecture/overview.md) | 繁體中文
+
 [產品規格](../requirements/spec.md) · [技術選型](../../.agent-rules/tech-stack.md) · [設定](../guides/configuration.md) · [API](../guides/api.md) · [架構探索契約](architecture-explorer.md) · [AI 通訊契約](../guides/providers.md)
 
 ## 服務與索引
 
-各服務的 [CI/CD](../examples/ci/README.md) 在同一版原始碼上建立程式關聯索引與可檢索的服務知識。Go 服務依使用者獲准的版本集合查詢，保留來源與未查明的位置。下圖描述已確認的責任邊界，開發狀態見[任務表](../tracking/tasks.md)。
+各服務的 [CI/CD](../examples/ci/README.zh-TW.md) 在同一版原始碼上建立程式關聯索引與可檢索的服務知識。Go 服務依使用者獲准的版本集合查詢，保留來源與未查明的位置。下圖描述已確認的責任邊界，開發狀態見[任務表](../tracking/tasks.md)。
 
 ```mermaid
 flowchart LR
@@ -39,9 +41,9 @@ flowchart LR
 
 ### 兩條發布流程
 
-被分析服務由[索引作業](../examples/ci/README.md)從固定 Git 版本產生每次建置的私有產物。Raggle 決定哪些資料可讀。選擇紀錄只決定同版的哪份 CI 清單可供比對。前端與後端均由自己的 CD 提供實際生效時間與下線時間。索引和 AI 作業失敗由該服務重試。
+被分析服務由[索引作業](../examples/ci/README.zh-TW.md)從固定 Git 版本產生每次建置的私有產物。Raggle 決定哪些資料可讀。選擇紀錄只決定同版的哪份 CI 清單可供比對。前端與後端均由自己的 CD 提供實際生效時間與下線時間。索引和 AI 作業失敗由該服務重試。
 
-Bloodhound 由[專案管線](../../ci/README.md)建置，部署單位是 Go 執行檔、轉接器和參考工具。站點資料、Python 環境、索引與報告獨立保存。部署失敗時切回舊程式包，資料庫與部署事件保持原狀。
+Bloodhound 由[專案管線](../../ci/README.zh-TW.md)建置，部署單位是 Go 執行檔、轉接器和參考工具。站點資料、Python 環境、索引與報告獨立保存。部署失敗時切回舊程式包，資料庫與部署事件保持原狀。
 
 ### 變更案判讀
 
@@ -61,7 +63,7 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 |---|---|
 | [main.go](../../main.go)、[web](../../web/) | Go 內嵌靜態 HTML、CSS 與 JavaScript，使用同源 HTTP API。啟動時壓縮資源並計算內容雜湊，各頁以帶雜湊的路徑載入。 |
 | [internal/site](../../internal/site/) | 站點驗證、操作目錄、報告與設定、背景判讀、任務恢復、MCP 取證及選用的 Agent 呼叫關係查詢。 |
-| [adapters](../../adapters/README.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
+| [adapters](../../adapters/README.zh-TW.md) | 在獲准的版本上透過 Raggle Python client 查詢，核對同版 CodeGraph、來源及補充映射。 |
 | [internal/impact](../../internal/impact/) | 依變更種類、欄位方向和使用證據逐跳分析，保留組合檢查與停止原因。 |
 | [internal/ai](../../internal/ai/) | [三種判讀管道](../guides/providers.md)的設定轉換、成果核對與狀態對應，通訊交由 Rudy。 |
 

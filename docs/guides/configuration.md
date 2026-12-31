@@ -1,6 +1,8 @@
 # 設定參考
 
-[部署步驟](deployment.md) · [契約格式](contracts.md) · [判讀管道](providers.md) · [轉接器設定](../../adapters/README.md#站點設定)
+[English](../en/guides/configuration.md) | 繁體中文
+
+[部署步驟](deployment.md) · [契約格式](contracts.md) · [判讀管道](providers.md) · [轉接器設定](../../adapters/README.zh-TW.md#站點設定)
 
 ## 啟動參數
 
@@ -28,7 +30,7 @@
 | `readers` | 是 | 使用者識別碼對應角色。`reader` 可建案並讀取自己的報告。`admin` 另可設定與測試 AI，但不能讀取他人的報告。 |
 | `environments` | 是 | 部署環境名稱，第一項為預設。 |
 | `sources` | 擇一 | [契約檔](contracts.md)路徑陣列。全專案讀者都能看到內容，節錄可能送往已啟用的 AI。 |
-| `adapter` | 擇一 | [轉接器](../../adapters/README.md#站點設定)的固定命令與參數陣列。可與 `sources` 並用。 |
+| `adapter` | 擇一 | [轉接器](../../adapters/README.zh-TW.md#站點設定)的固定命令與參數陣列。可與 `sources` 並用。 |
 | `destinations` | 否 | 允許的 AI 目的地。後台只能使用這裡列出的組合。 |
 | `settings` | 否 | 初始的 `defaultMode` 與 `providers`，格式見[判讀管道](providers.md#基底網址與金鑰)。後台儲存過後改用後台的設定。 |
 | `mcpKeyEnv` | 否 | [外部 Agent 取證](agents.md#外部-agent-補查證據)的密鑰變數，不可與 `proxyKeyEnv` 相同。 |
@@ -67,7 +69,7 @@
 | `DEMO_READER_DSN` | 轉接器 `dsn_env` 指名的資料庫連線 |
 | `RAGGLE_EMBED_*` | 轉接器使用混合搜尋時的向量設定 |
 
-部署用的 `BH_RELEASE_ROOT`、`BH_ACTIVATE` 和 `BH_PROBE_CONFIG` 只供[發布程式](deployment.md#5-發布程式)使用。被分析服務的 CI 變數另見[服務索引](../examples/ci/README.md#gitlab-ci-與部署登記)。
+部署用的 `BH_RELEASE_ROOT`、`BH_ACTIVATE` 和 `BH_PROBE_CONFIG` 只供[發布程式](deployment.md#5-發布程式)使用。被分析服務的 CI 變數另見[服務索引](../examples/ci/README.zh-TW.md#gitlab-ci-與部署登記)。
 
 ## 何時生效
 

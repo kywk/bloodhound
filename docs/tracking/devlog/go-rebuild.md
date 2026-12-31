@@ -18,7 +18,7 @@
 
 ## 重播方式
 
-依 [README](../../../README.md) 設定私有建置路徑。以下命令分別需要 Go、Node.js、JDK 17 以上、Python、[CI 工具](../../examples/ci/README.md)或[一次性資料庫與轉接器](../../../adapters/README.md)。瀏覽器測試另在同一副本啟動 `-demo`，並以隔離的 Playwright 環境執行。
+依[開發指南](../../guides/development.md#準備環境)設定私有建置路徑。以下命令分別需要 Go、Node.js、JDK 17 以上、Python、[CI 工具](../../examples/ci/README.zh-TW.md)或[一次性資料庫與轉接器](../../../adapters/README.zh-TW.md)。瀏覽器測試另在同一副本啟動 `-demo`，並以隔離的 Playwright 環境執行。
 
 ```sh
 go mod verify
@@ -37,6 +37,6 @@ python3 -B tests/web_smoke.py 8765
 
 ## 規格核對
 
-2026-12-26，BH-35。使用 Go 1.26.0，在隔離副本以 [README](../../../README.md#試跑合成案例) 的示範資料啟動 `fc9725a`。將[站點範例](../../guides/api.md)送至 `POST /api/reports`，按[合成驗收基準](../../requirements/spec.md#合成驗收基準)替換欄位與版本。四案各得 7、17、7、5 條路徑，重開首案未受候選版本影響。
+2026-12-26，BH-35。使用 Go 1.26.0，在隔離副本以 [README](../../../README.zh-TW.md#快速開始) 的示範資料啟動 `fc9725a`。將[站點範例](../../guides/api.md)送至 `POST /api/reports`，按[合成驗收基準](../../requirements/spec.md#合成驗收基準)替換欄位與版本。四案各得 7、17、7、5 條路徑，重開首案未受候選版本影響。
 
 `GET /api/graph` 回傳 8 個節點與 7 條關係。原設計範例的節點順序與排序規則不符，且六處來源只列一處。已按實際回應修正節錄並核對內部圖入口。文件檢查使用 `python3 -B ci/check_docs.py`。本次核對既有服務，未從空白專案重建或連線正式站點。

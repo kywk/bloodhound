@@ -118,6 +118,9 @@ function applyLocale() {
   for (const el of document.querySelectorAll('[data-i18n-aria]')) {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
   }
+  for (const el of document.querySelectorAll('[data-i18n-href]')) {
+    el.setAttribute('href', t(el.dataset.i18nHref));
+  }
   for (const el of document.querySelectorAll('[data-i18n-alt]')) {
     el.setAttribute('alt', t(el.dataset.i18nAlt));
   }
