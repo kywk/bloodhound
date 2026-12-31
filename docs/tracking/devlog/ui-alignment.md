@@ -38,3 +38,13 @@ Chrome 搭配 Playwright Core 1.66.1 重播合成含稅案例，寬度 1440、39
 以 Node 22.24.0 執行 `sh site/build.sh ../_site`，在回環位址提供合成展示。Chrome 159、Playwright Core 1.59.1 執行 `node tests/site_tabs.cjs http://127.0.0.1:18769/`，320 至 1440 px 共八種寬度通過。英文與繁中都檢查根元素、導覽和控制項的渲染設定、頂欄行高與字距，以及連結前唯一的 18 px 圖示和零外距。三個資源雜湊、鍵盤切頁、分析報告及探索互動通過。
 
 以 1440 × 900、兩倍像素密度，固定相同位置與前景、背景色，比對「Husky」「核心價值」「EN」「繁中」「線上展示」「GitHub」六組文字。輸出 PNG 與 Husky 基準逐位元組相同。限本機 Chrome 與合成資料，未驗證其他平台、Runner 或正式部署。
+
+## 2026-12-31 DogStack 共用元件
+
+依[設計 1.4.0](../../../DESIGN.md) 套用 DogStack 1.1.1。隔離副本使用 Node 22.24.0、Python 3.13、Python Playwright 搭配 Chromium 161，以 `-demo` 啟動合成站點。
+
+- `sh ci/check.sh` 首次在最後的文件檢查發現缺少的錨點，補上後單獨重跑 `check_docs.py` 通過，其餘步驟首次即通過。`web_smoke.py`（1440、1024、390、320 px）、`web_shell.py`（1440、390、1024、720、320 px）與 `web_scale.py --verify` 通過。官網以 `site/build.sh` 組裝後，`site_tabs.cjs` 八種寬度通過。
+- 含稅案例仍為 4 有影響、2 待確認、1 已排除。`web_smoke.py` 新增報告分頁的方向鍵、Home、End、搜尋保留、判定數字跳回路徑，以及輪詢更新時保留 AI 分頁。
+- 頁面 CSP 會擋下共用元件的 `data:` 箭頭，改以同源 SVG 覆寫變數。測試確認每個選單都使用同源箭頭，鍵盤可選且寬度不變。
+- 已知限制：以報告連結開啟時，若目錄比報告晚載入，狀態會變成「先前報告」。改版前的程式同樣重現，本次未改，可能使 `web_smoke.py` 偶發失敗。
+- 未驗證正式站點、Firefox、Safari 與實體觸控裝置。

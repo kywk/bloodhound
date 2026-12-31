@@ -1,0 +1,221 @@
+/*
+ * DogStack 1.3.0 — 跨專案共用元件庫
+ * 本檔由 DogStack repo 同步，請勿在各專案手改。改動流程見該 repo 的 AGENTS.md。
+ *
+ * 嚴格共用：--ds-* 尺寸變數、版面與元件結構。各專案不得覆寫。
+ * 可覆寫：下方「顏色」變數。主色預設取各專案的 --color-brand-*。
+ * 單位一律 px，因為各專案的根字級不同。
+ */
+/* 顏色：各專案可在 :root 覆寫。:where 讓覆寫不受載入順序影響。 */
+:where(:root) {
+  --ds-accent: var(--color-brand-primary, #44566c);
+  --ds-accent-strong: var(--color-brand-hover, #2f3e50);
+  --ds-accent-soft: var(--color-brand-subtle, #eef1f5);
+  --ds-surface: var(--color-surface, #fff);
+  --ds-ground: var(--color-background, #f5f7fa);
+  --ds-text: var(--color-text-primary, #1c293b);
+  --ds-muted: var(--color-text-secondary, #58677a);
+  --ds-line: var(--color-border, #dfe5ec);
+  --ds-lane: #edf1f5;
+  --ds-card-line: #d5dde5;
+  --ds-hover: #f1f4f8;
+  --ds-focus: #245fba;
+  --ds-neutral-soft: #e6ebf1;
+  --ds-info: #234a76;
+  --ds-info-soft: #e8eff8;
+  --ds-success: #146447;
+  --ds-success-soft: #dff3e9;
+  --ds-warning: #794815;
+  --ds-warning-soft: #fff0d6;
+  --ds-danger: #922c42;
+  --ds-danger-soft: #fce7ec;
+}
+
+/* 尺寸：嚴格共用 */
+:root {
+  --ds-font: Inter, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --ds-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --ds-text-page: 24px;
+  --ds-text-section: 18px;
+  --ds-text-item: 15px;
+  --ds-text-body: 14px;
+  --ds-text-small: 13px;
+  --ds-text-meta: 12px;
+  --ds-control: 36px;
+  --ds-control-touch: 44px;
+  --ds-icon: 16px;
+  --ds-gap-page: 20px;
+  --ds-gap: 12px;
+  --ds-gap-tight: 8px;
+  --ds-radius-control: 8px;
+  --ds-radius-panel: 12px;
+  --ds-ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+:where(html) { line-break: strict; }
+:where(h1, h2, h3) { text-wrap: balance; }
+
+/* ---------- 頁首 ---------- */
+.ds-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-gap-tight) var(--ds-gap); min-width: 0; margin: 0 0 var(--ds-gap-page); padding: 0; border: 0; background: none; }
+.ds-head .ds-title { margin: 0; color: var(--ds-text); font: 700 var(--ds-text-page)/1.35 var(--ds-font); letter-spacing: 0; overflow-wrap: anywhere; }
+.ds-head .ds-lead { flex: 0 0 100%; padding-right: max(0px, 100% - 68ch); margin: 0; color: var(--ds-muted); font-size: var(--ds-text-body); line-height: 1.6; }
+.ds-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-gap-tight); }
+
+/* ---------- 分頁：切換同一對象的不同任務或設定 ---------- */
+.ds-tabs { display: flex; flex-wrap: nowrap; gap: 20px; min-width: 0; margin: 0 0 var(--ds-gap-page); padding: 0; border: 0; border-bottom: 1px solid var(--ds-line); border-radius: 0; background: none; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ds-tabs::-webkit-scrollbar { display: none; }
+.ds-tabs .ds-tab { flex: none; display: inline-flex; align-items: center; gap: var(--ds-gap-tight); min-height: 42px; margin: 0; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--ds-muted); font: 600 var(--ds-text-body)/1.4 var(--ds-font); letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; transition: color .15s var(--ds-ease), border-color .15s var(--ds-ease); }
+.ds-tabs .ds-tab svg { flex: none; width: var(--ds-icon); height: var(--ds-icon); }
+.ds-tabs .ds-tab:hover:not(:disabled) { border-color: transparent; background: none; color: var(--ds-accent); text-decoration: none; }
+.ds-tabs .ds-tab:is([aria-current="page"], [aria-current="true"], [aria-selected="true"]) { border-bottom-color: var(--ds-accent); color: var(--ds-accent); }
+.ds-tabs .ds-tab:is([aria-current="page"], [aria-current="true"], [aria-selected="true"]):hover:not(:disabled) { border-bottom-color: var(--ds-accent); }
+.ds-tabs .ds-tab:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.ds-tabs .ds-tab-count { color: var(--ds-muted); font: 400 var(--ds-text-meta)/1 var(--ds-mono); }
+.ds-tabs .ds-tabs-end { margin-left: auto; }
+
+
+/* ---------- 切換鈕：同一份資料換檢視，例如清單與看板 ---------- */
+.ds-switch { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; margin: 0; padding: 2px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-control); background: var(--ds-ground); }
+.ds-switch .ds-option { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; margin: 0; padding: 0 10px; border: 0; border-radius: 5px; background: none; box-shadow: none; color: var(--ds-muted); font: 600 var(--ds-text-small)/1.4 var(--ds-font); white-space: nowrap; cursor: pointer; }
+.ds-switch .ds-option svg { flex: none; width: var(--ds-icon); height: var(--ds-icon); }
+.ds-switch .ds-option:hover:not(:disabled) { border: 0; background: none; color: var(--ds-text); }
+.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { background: var(--ds-surface); box-shadow: 0 0 0 1px var(--ds-line); color: var(--ds-text); }
+.ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]):hover:not(:disabled) { background: var(--ds-surface); }
+.ds-switch .ds-option:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 1px; }
+
+/* ---------- 工具列：左側範圍，右側搜尋、篩選、主要動作 ---------- */
+.ds-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-gap-tight); min-width: 0; margin: 0 0 var(--ds-gap); padding: 0; border: 0; background: none; font-size: var(--ds-text-small); }
+.ds-toolbar .ds-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ds-gap-tight); min-width: 0; margin-left: auto; }
+.ds-toolbar :is(input:not([type="checkbox"], [type="radio"]), select, button:not(.ds-option)) { width: auto; min-height: var(--ds-control); height: var(--ds-control); margin: 0; font-size: var(--ds-text-small); }
+.ds-toolbar input[type="search"] { width: var(--ds-search-width, 200px); max-width: 100%; }
+.ds-toolbar .ds-check { display: inline-flex; align-items: center; gap: 6px; min-height: var(--ds-control); margin: 0; color: var(--ds-muted); font: 400 var(--ds-text-small)/1.4 var(--ds-font); cursor: pointer; }
+.ds-toolbar .ds-check input { width: 16px; height: 16px; min-height: 0; margin: 0; }
+
+/* 箭頭以漸層繪製，顏色跟隨文字，也不受網站內容安全政策限制。 */
+/* ---------- 下拉選單：直接套用在原生 select，不需加類別。加 ds-native 可排除 ---------- */
+:root select:not([multiple], [size], .ds-native) { appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 38%, currentColor 38% 62%, transparent 62%), linear-gradient(-45deg, transparent 38%, currentColor 38% 62%, transparent 62%); background-repeat: no-repeat; background-position: right 17px center, right 12px center; background-size: 6px 6px; text-overflow: ellipsis; cursor: pointer; }
+:root select:not([multiple], [size], .ds-native):disabled { cursor: not-allowed; }
+.ds-toolbar select { min-width: 120px; max-width: 240px; }
+
+/* 支援的瀏覽器由 CSS 繪製選項清單。觸控裝置沿用系統選單。 */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    :root select:not([multiple], [size], .ds-native),
+    :root select:not([multiple], [size], .ds-native)::picker(select) { appearance: base-select; }
+    :root select:not([multiple], [size], .ds-native) { display: inline-flex; align-items: center; overflow: hidden; white-space: nowrap; }
+    :root select:not([multiple], [size], .ds-native)::picker-icon { display: none; }
+    :root select:not([multiple], [size], .ds-native)::picker(select) { width: max-content; max-width: min(420px, 100vw - 24px); max-height: min(340px, 60vh); margin-block: 4px; padding: 4px; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); box-shadow: 0 8px 24px #0f1f3326; color: var(--ds-text); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+    :root select:not([multiple], [size], .ds-native) option { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--ds-text); font: 400 var(--ds-text-body)/1.5 var(--ds-font); letter-spacing: 0; text-align: start; text-indent: 0; white-space: normal; overflow-wrap: break-word; cursor: pointer; outline: none; }
+    :root select:not([multiple], [size], .ds-native) option::checkmark { content: ""; order: 1; flex: none; width: 12px; height: 6px; margin: -4px 2px 0 auto; border: solid var(--ds-accent); border-width: 0 0 2px 2px; rotate: -45deg; }
+    :root select:not([multiple], [size], .ds-native) option:checked { color: var(--ds-accent-strong); font-weight: 600; }
+    :root select:not([multiple], [size], .ds-native) option:is(:hover, :focus):not(:disabled) { background: var(--ds-hover); }
+    :root select:not([multiple], [size], .ds-native) option:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+    :root select:not([multiple], [size], .ds-native) option:disabled { color: var(--ds-muted); cursor: not-allowed; }
+    :root select:not([multiple], [size], .ds-native) optgroup { padding: 0; color: var(--ds-muted); text-indent: 4px; font: 600 var(--ds-text-meta)/1.5 var(--ds-font); }
+    :root select:not([multiple], [size], .ds-native) optgroup + optgroup { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--ds-line); }
+  }
+}
+
+/* ---------- 面板：一層白底。面板內用分隔線，不再放一層卡片 ---------- */
+.ds-panel { min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-panel); background: var(--ds-surface); box-shadow: none; }
+:not(.ds-detail, .ds-grid) > .ds-panel + .ds-panel { margin-top: 16px; }
+.ds-panel .ds-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-gap-tight) var(--ds-gap); margin: 0 0 16px; }
+.ds-panel .ds-panel-head :is(h2, h3) { margin: 0; color: var(--ds-text); font: 700 var(--ds-text-section)/1.4 var(--ds-font); letter-spacing: 0; }
+
+/* ---------- 詳情：主內容加右側資訊欄 ---------- */
+.ds-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); align-items: start; gap: 24px; min-width: 0; }
+.ds-detail > * { min-width: 0; margin-top: 0; }
+.ds-grid { display: grid; gap: 16px; min-width: 0; }
+.ds-grid > * { min-width: 0; }
+/* 同一頁內的分組：組內緊、組間寬 */
+.ds-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.ds-group > * { margin-block: 0; }
+.ds-group + .ds-group { margin-top: 32px; }
+.ds-group-title { margin: 0 0 4px; font-size: var(--ds-text-item); font-weight: 600; }
+.ds-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; margin: 0; font-size: var(--ds-text-small); line-height: 1.55; }
+.ds-facts dt { color: var(--ds-muted); font-size: inherit; font-weight: 400; }
+.ds-facts dd { margin: 0; color: var(--ds-text); overflow-wrap: anywhere; }
+
+/* ---------- 狀態標籤：圖示或文字搭配顏色，不只靠顏色 ---------- */
+.ds-status { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 0; padding: 2px 7px; border: 0; border-radius: 5px; background: var(--ds-neutral-soft); color: var(--ds-muted); font: 600 var(--ds-text-meta)/1.5 var(--ds-font); letter-spacing: 0; white-space: nowrap; }
+.ds-status svg { flex: none; width: 13px; height: 13px; }
+.ds-status[data-tone="accent"] { background: var(--ds-accent-soft); color: var(--ds-accent-strong); }
+.ds-status[data-tone="info"] { background: var(--ds-info-soft); color: var(--ds-info); }
+.ds-status[data-tone="success"] { background: var(--ds-success-soft); color: var(--ds-success); }
+.ds-status[data-tone="warning"] { background: var(--ds-warning-soft); color: var(--ds-warning); }
+.ds-status[data-tone="danger"] { background: var(--ds-danger-soft); color: var(--ds-danger); }
+
+/* ---------- 看板 ---------- */
+.ds-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); grid-template-columns: none; align-items: stretch; gap: var(--ds-gap); min-width: 0; margin: 0; padding: 0 0 6px; border: 0; background: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b3c0cc transparent; }
+.ds-board .ds-lane { --ds-lane-ink: #7d8990; position: relative; display: flex; flex-direction: column; gap: 0; min-width: 0; min-height: 420px; margin: 0; padding: 14px 10px 18px; border: 0; border-radius: 14px; background: var(--ds-lane); box-shadow: none; overflow: visible; }
+.ds-board .ds-lane[data-ink="blue"] { --ds-lane-ink: #367eb5; }
+.ds-board .ds-lane[data-ink="amber"] { --ds-lane-ink: #be8b36; }
+.ds-board .ds-lane[data-ink="green"] { --ds-lane-ink: #328774; }
+.ds-board .ds-lane[data-drop] { background: var(--ds-accent-soft); outline: 1px dashed var(--ds-accent); outline-offset: -1px; }
+.ds-board .ds-lane-head { display: grid; gap: 4px; margin: 0 4px 12px; padding: 0; border: 0; }
+.ds-board .ds-lane-title { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+.ds-board .ds-lane-title::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ds-lane-ink); }
+.ds-board .ds-lane-title :is(h2, h3) { min-width: 0; margin: 0; padding: 0; border: 0; color: var(--ds-text); font: 700 var(--ds-text-item)/1.35 var(--ds-font); letter-spacing: 0; overflow-wrap: anywhere; }
+.ds-board .ds-lane-count { margin-left: auto; color: var(--ds-muted); font: 600 var(--ds-text-meta)/1 var(--ds-mono); font-variant-numeric: tabular-nums; }
+.ds-board .ds-cards { display: grid; align-content: start; gap: 9px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.ds-board .ds-card { position: relative; display: block; min-width: 0; margin: 0; padding: 11px 12px 12px; border: 1px solid var(--ds-card-line); border-radius: 12px; background: var(--ds-surface); box-shadow: none; overflow: visible; transition: border-color .15s var(--ds-ease), opacity .15s var(--ds-ease); }
+.ds-board .ds-card:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--ds-accent) 45%, var(--ds-card-line)); }
+.ds-board .ds-card[draggable="true"] { cursor: grab; -webkit-user-select: none; user-select: none; }
+.ds-board .ds-card[draggable="true"]:active { cursor: grabbing; }
+.ds-board .ds-card[draggable="true"] :is(a, button:not(:disabled), select) { cursor: pointer; }
+.ds-board .ds-card[data-dragging="true"] { opacity: .5; }
+.ds-board .ds-card[data-focused="true"] { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.ds-board .ds-card[data-saving] { border-style: dashed; border-color: var(--ds-accent); }
+.ds-board .ds-card-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; min-height: 24px; }
+.ds-board .ds-card-key { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--ds-muted); font: 400 var(--ds-text-meta)/1.5 var(--ds-mono); overflow-wrap: anywhere; }
+.ds-board .ds-card-actions { flex: none; display: flex; margin: 0 -4px 0 auto; }
+.ds-board .ds-card-title { display: block; width: 100%; min-width: 0; min-height: 0; margin: 2px 0 0; padding: 0; border: 0; background: none; color: var(--ds-text); font: 700 var(--ds-text-item)/1.45 var(--ds-font); text-align: start; text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
+.ds-board .ds-card-title:is(a, button):hover:not(:disabled) { border: 0; background: none; color: var(--ds-accent); }
+.ds-board .ds-card-note { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 6px 0 0; color: var(--ds-muted); font-size: var(--ds-text-meta); line-height: 1.5; }
+.ds-board .ds-card-note > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-board .ds-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin: 12px 0 0; padding: 0; border: 0; color: var(--ds-muted); font-size: var(--ds-text-meta); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.ds-board .ds-card-status { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.ds-board .ds-empty { padding: 14px 8px; border-radius: 12px; }
+
+.ds-icon-button { display: inline-grid; place-items: center; flex: none; min-width: 24px; min-height: 24px; margin: 0; padding: 2px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ds-muted); text-decoration: none; cursor: pointer; }
+.ds-icon-button svg { flex: none; width: var(--ds-icon); height: var(--ds-icon); }
+.ds-icon-button.ds-icon-button:hover:not(:disabled) { border: 0; background: var(--ds-hover); color: var(--ds-text); }
+.ds-icon-button:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 0; }
+.ds-icon-button:disabled { opacity: .5; cursor: not-allowed; }
+
+.ds-empty { margin: 0; padding: 24px 16px; border: 1px dashed var(--ds-card-line); border-radius: var(--ds-radius-panel); background: none; color: var(--ds-muted); font-size: var(--ds-text-small); line-height: 1.6; text-align: center; }
+.ds-board .ds-empty { font-size: var(--ds-text-meta); }
+
+/* 移動等次要動作在滑鼠懸停或鍵盤進入卡片時出現。最後一顆是詳情，保持可見。 */
+@media (hover: hover) and (pointer: fine) {
+  .ds-board .ds-card-actions .ds-icon-button:not(:last-child) { opacity: 0; }
+  .ds-board .ds-card:is(:hover, :focus-within) .ds-card-actions .ds-icon-button:not(:last-child) { opacity: 1; }
+  .ds-board .ds-card:is(:hover, :focus-within) .ds-card-actions .ds-icon-button:disabled { opacity: .5; }
+}
+@media (pointer: coarse) {
+  .ds-icon-button { min-width: var(--ds-control-touch); min-height: var(--ds-control-touch); }
+  .ds-tabs .ds-tab, .ds-switch .ds-option { min-height: var(--ds-control-touch); }
+  .ds-toolbar :is(input:not([type="checkbox"], [type="radio"]), select, button:not(.ds-option)), .ds-toolbar .ds-check { min-height: var(--ds-control-touch); height: auto; }
+  .ds-toolbar input[type="search"] { font-size: 16px; }
+}
+@media (max-width: 960px) {
+  .ds-detail { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 752px) {
+  .ds-head { margin-bottom: 16px; }
+  .ds-tabs { gap: 18px; margin-bottom: 16px; }
+  .ds-panel { padding: 16px; }
+  .ds-toolbar .ds-toolbar-end { width: 100%; justify-content: flex-start; margin-left: 0; }
+  .ds-toolbar input[type="search"] { flex: 1 1 100%; width: 100%; }
+  .ds-board { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+  .ds-board .ds-lane { min-height: 0; }
+}
+@media (forced-colors: active) {
+  :root select:not([multiple], [size], .ds-native) { appearance: auto; padding-right: 4px; background-image: none; }
+  .ds-tabs .ds-tab:is([aria-current="page"], [aria-current="true"], [aria-selected="true"]) { border-bottom-color: Highlight; }
+  .ds-switch .ds-option:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { outline: 2px solid Highlight; }
+  .ds-board .ds-lane[data-drop] { outline-color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-tabs .ds-tab, .ds-board .ds-card { transition: none; }
+}

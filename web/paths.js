@@ -1,6 +1,8 @@
 import { $, button, el, icon, pagedList } from './ui.js';
 import { kinds, verdicts } from './terms.js';
 
+const verdictTones = { affected: 'danger', unknown: 'warning', excluded: 'success' };
+
 function hopRow(hop, index, sourceButton) {
   return el('li', 'hop', el('span', 'hop-number', index + 1),
     el('div', 'hop-content',
@@ -18,19 +20,28 @@ function pathSummary(path, changes) {
     return el('span', 'change-ref', '#' + (i + 1), ' ', change.field || kinds[change.kind]);
   });
   const route = el('span', 'route');
+  const arrow = () => {
+    const node = icon('arrow');
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', '到');
+    node.removeAttribute('aria-hidden');
+    return node;
+  };
+  const badge = el('span', 'status ds-status', icon(status), verdicts[status]);
+  badge.dataset.tone = verdictTones[status];
   const end = hops.at(-1);
   const combined = refs.length > 1;
   if (combined) {
-    route.append('共同用途', el('span', 'arrow', '→'), end.service);
+    route.append('共同用途', arrow(), end.service);
   } else {
     hops.forEach((hop, i) => {
-      if (i) route.append(el('span', 'arrow', '→'));
+      if (i) route.append(arrow());
       route.append(el('span', '', hop.service || hop.operation));
     });
   }
   const count = combined ? refs.length + ' 條來源' : hops.length + ' 跳';
   return el('summary', '',
-    el('span', 'path-top', el('span', 'status ' + status, icon(status), verdicts[status]),
+    el('span', 'path-top', badge,
       route, el('span', 'hint', count)),
     el('span', 'change-refs', ...refs, end && el('span', 'endpoint', combined ? '' : end.use + ' · ', end.operation)),
     path.risk ? el('span', 'risk', icon('warn'), path.risk) : null,
@@ -60,7 +71,7 @@ function timelines(path, changes, sourceButton) {
 // Keep expansion state by path identity across pages. A collapsed path needs
 // neither a timeline nor source button listeners until the reader opens it.
 function pathCard(path, changes, expanded, sourceButton, onToggle) {
-  const card = el('details', 'panel path', pathSummary(path, changes));
+  const card = el('details', 'path', pathSummary(path, changes));
   function showHops() {
     if (card.childElementCount === 1) {
       card.append(timelines(path, changes, sourceButton));
@@ -101,7 +112,7 @@ function groupPaths(paths, term) {
 }
 
 function pathFilters(all, select) {
-  const filters = el('div', 'filters');
+  const filters = el('div', 'ds-switch');
   filters.id = 'filters';
   filters.setAttribute('role', 'group');
   filters.setAttribute('aria-label', '篩選判定結果');
@@ -109,7 +120,7 @@ function pathFilters(all, select) {
   if (all.risk.length) labels.risk = '有風險';
   if (all.combined.length) labels.combined = '多欄位';
   const buttons = Object.entries(labels).map(([key, label]) => {
-    const b = button('filter', label, () => select(key));
+    const b = button('filter ds-option', label, () => select(key));
     b.append(el('span'));
     if (key === 'risk') b.prepend(icon('warn'));
     filters.append(b);
@@ -149,12 +160,12 @@ export function renderPaths(report, sourceButton) {
     refresh();
     search.focus();
   });
-  filters.append(reset);
   const result = el('span', 'hint');
   result.setAttribute('role', 'status');
   const header = el('div', 'path-tools',
-    el('div', 'row path-title', el('h2', '', '影響路徑', result), expand),
-    el('label', 'path-search', icon('search'), search), filters, nav);
+    el('div', 'ds-toolbar', filters,
+      el('div', 'ds-toolbar-end', result, reset, el('label', 'path-search', icon('search'), search), expand)),
+    nav);
   $('path-browser').replaceChildren(header, list);
   let lastTerm = '';
   let groups = all;
@@ -167,7 +178,9 @@ export function renderPaths(report, sourceButton) {
     active = key;
     refresh();
     header.scrollIntoView({ block: 'start' });
-    buttons.find(item => item.key === key).b.focus({ preventScroll: true });
+    const target = buttons.find(item => item.key === key).b;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
   function updateExpand() {
@@ -189,7 +202,7 @@ export function renderPaths(report, sourceButton) {
       b.lastElementChild.textContent = groups[key].length;
     }
     result.textContent = groups[active].length + ' 條';
-    const empty = el('div', 'panel empty', paths.length ? '沒有符合條件的路徑。' : '此案沒有可列出的路徑。');
+    const empty = el('div', 'ds-empty', paths.length ? '沒有符合條件的路徑。' : '此案沒有可列出的路徑。');
     pagedList(list, nav, groups[active],
       path => pathCard(path, report.request.changes, expanded, sourceButton, updateExpand),
       { empty, onPage: showPage });

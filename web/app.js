@@ -1,5 +1,5 @@
 import { showIdentity, showSignIn } from './shell.js';
-import { $, button, date, el, error, icon, modeOptions, onShortcut, options, renderGaps, request, toast } from './ui.js';
+import { $, button, date, el, error, icon, modeOptions, onShortcut, options, renderGaps, request, setState, toast } from './ui.js';
 import { initChanges, lockChanges, readChanges, resetChanges } from './changes.js';
 import { openPicker, operationLabel } from './picker.js';
 import { openScope } from './scope.js';
@@ -34,7 +34,7 @@ const upstream = data => (data.operations || []).filter(op => ['sap', 'http'].in
 const sameOperation = (a, b) => !!a && !!b && a.id === b.id && a.version === b.version;
 
 function markEdited() {
-  if (!$('report').hidden) $('state').textContent = '先前報告';
+  if (!$('report').hidden) setState('先前報告');
 }
 $('case').oninput = markEdited;
 initChanges(markEdited);
@@ -80,7 +80,7 @@ function renderExamples(ops) {
   ];
   const buttons = cases.filter(([op]) => op).map(([op, image, label, note, changes]) => {
     const content = el('span', '', el('strong', '', label), el('span', 'hint', note));
-    const apply = button('example panel', content, () => {
+    const apply = button('example', content, () => {
       selectOperation(op, true, changes);
       $('run').focus();
       toast('已套用「' + label + '」');
@@ -178,7 +178,7 @@ $('reuse').onclick = async () => {
   const { environment, at, versions, operation, version, changes } = currentRequest();
   const state = $('state').textContent;
   if (!await loadCatalog({ environment, at, versions }, true, { id: operation, version, changes })) return;
-  $('state').textContent = state;
+  setState(state);
   showCase();
   toast('已帶入此案的範圍與變更');
 };

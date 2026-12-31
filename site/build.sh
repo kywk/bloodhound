@@ -14,7 +14,7 @@ cp "$ROOT/site/frame.css" "$OUT/frame.css"
 cp "$ROOT/site/site.js" "$OUT/site.js"
 cp "$ROOT/site/preview.js" "$OUT/demo/preview.js"
 
-for asset in mark.svg favicon.svg chevron.svg login-art.webp; do
+for asset in mark.svg favicon.svg login-art.webp; do
   cp "$ROOT/web/brand/$asset" "$OUT/brand/$asset"
 done
 

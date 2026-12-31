@@ -3,10 +3,16 @@ import { $, arrowKeys, button, clearFilters, el, options, pagedList } from './ui
 // Dialogs for choosing an upstream operation and one of its contract fields.
 let choice, matches = [], timer, pending;
 
+function protocolTag(label) {
+  const tag = el('span', 'ds-status', label);
+  tag.dataset.tone = 'accent';
+  return tag;
+}
+
 export function operationLabel(op) {
   const protocol = op.protocol === 'sap' ? 'SAP ' + (op.module || 'RFC') : 'HTTP';
   return el('span', 'op-label',
-    el('span', 'op-meta', el('b', 'protocol', protocol), op.service),
+    el('span', 'op-meta', protocolTag(protocol), op.service),
     el('strong', 'mono', op.name),
     el('span', 'mono hint', op.version));
 }

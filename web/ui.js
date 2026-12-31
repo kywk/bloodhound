@@ -47,6 +47,41 @@ function toast(message) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
 }
 
+const stateTones = {
+  '分析中…': 'info', '讀取中…': 'info', '分析完成': 'success', '已儲存報告': 'success',
+  '先前報告': 'warning', '讀取失敗': 'danger'
+};
+export function setState(text) {
+  $('state').textContent = text;
+  $('state').dataset.tone = stateTones[text] || '';
+}
+
+// Tabs in place. Every panel stays in the DOM, so filters and input survive.
+export function initTabs(list) {
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  function select(tab, focus = false) {
+    for (const item of tabs) {
+      const active = item === tab;
+      item.setAttribute('aria-selected', active);
+      item.tabIndex = active ? 0 : -1;
+      $(item.getAttribute('aria-controls')).hidden = !active;
+    }
+    if (focus) tab.focus();
+  }
+  for (const tab of tabs) tab.onclick = () => select(tab);
+  list.addEventListener('keydown', event => {
+    const shown = tabs.filter(tab => !tab.hidden);
+    const index = shown.indexOf(document.activeElement);
+    const next = {
+      ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: shown.length - 1
+    }[event.key];
+    if (next === undefined || index < 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    event.preventDefault();
+    select(shown[(next + shown.length) % shown.length], true);
+  });
+  return select;
+}
+
 function date(value) {
   return value ? new Date(value).toLocaleString('zh-TW', { hour12: false }) : '目前部署';
 }

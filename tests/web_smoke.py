@@ -33,6 +33,7 @@ def check_report(page, width):
     expect(page.locator("#path-query")).to_be_focused()
     expect(page.locator(".path")).to_have_count(7)
     expect(page.locator(".path[open]")).to_contain_text("重複課稅")
+    check_tabs(page)
     page.click("#expand")
     with page.expect_response("**/api/reports/*") as checked:
         page.locator(".source-link").first.click()
@@ -42,6 +43,46 @@ def check_report(page, width):
     if width <= 900:
         page.click("#back-to-case")
         expect(page.locator("#case-title")).to_be_focused()
+
+
+def check_tabs(page):
+    """Arrow keys switch panels in place without losing the path search."""
+    tabs = page.locator("#report-tabs")
+    expect(page.locator("#ai-tab")).to_be_hidden()
+    page.fill("#path-query", "結帳確認")
+    page.locator("#paths-tab").press("ArrowRight")
+    expect(page.locator("#snapshot-tab")).to_be_focused()
+    expect(tabs.get_by_role("tab", selected=True)).to_have_text("變更內容")
+    expect(page.locator("#snapshot")).to_contain_text("未稅金額 → 含稅金額")
+    expect(page.locator("#path-browser")).to_be_hidden()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#paths-tab")).to_be_focused()
+    page.keyboard.press("End")
+    expect(page.locator("#snapshot")).to_be_visible()
+    # A verdict count opens the paths from any tab.
+    page.locator("#stats .excluded").click()
+    expect(page.locator(".path .status")).to_have_text(["已排除"])
+    page.locator("#paths-tab").press("End")
+    page.keyboard.press("Home")
+    expect(page.locator("#paths-tab")).to_be_focused()
+    expect(page.locator("#snapshot")).to_be_hidden()
+    page.get_by_role("button", name="清除篩選").click()
+
+
+def check_selects(page):
+    """Every select shows the shared arrow, drawn without images so the page CSP allows it."""
+    images = page.locator("select").evaluate_all("nodes => nodes.map(n => getComputedStyle(n).backgroundImage)")
+    assert images and all("linear-gradient" in image and "url(" not in image for image in images), images
+    kind = page.locator('[name="kind"]').first
+    before, width = kind.input_value(), kind.bounding_box()["width"]
+    kind.focus()
+    page.keyboard.press("Space")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(kind).not_to_have_value(before)
+    assert kind.bounding_box()["width"] == width
+    page.click("#reset")
+    expect(page.locator('[name="before"]')).to_have_value("未稅金額")
 
 
 def check_polling(browser, base):
@@ -66,6 +107,7 @@ def check_polling(browser, base):
     page.route(url, respond)
     page.goto(base + "/?report=" + report["id"], wait_until="networkidle")
     expect(page.locator("#ai")).to_contain_text("排隊中")
+    expect(page.locator("#ai-tab")).to_contain_text("排隊中")
     page.fill("#path-query", "結帳確認")
     with page.expect_response(url):
         page.clock.fast_forward(2500)
@@ -75,10 +117,14 @@ def check_polling(browser, base):
     expect(page.locator("#ai")).to_contain_text("判讀中")
     expect(page.locator("#path-query")).to_have_value("結帳確認")
     expect(page.locator(".path")).to_have_count(1)
+    expect(page.locator("#ai-status")).to_have_text("AI 判讀：判讀中")
+    page.click("#ai-tab")
+    expect(page.locator("#ai")).to_be_visible()
     report["ai"]["status"] = "failed"
     report["evidence"] = []
     page.clock.fast_forward(2500)
     expect(page.locator("#ai")).to_contain_text("判讀失敗")
+    expect(page.locator("#ai")).to_be_visible()
     expect(page.locator("#paths")).to_contain_text("證據無法取得")
     expect(page.locator("#paths .source-link")).to_have_count(0)
     assert validators == [None, '"v1"', '"v1"', '"v3"'], validators
@@ -251,6 +297,7 @@ def run(browser, base, width, height):
     assert page.input_value('[name="field"]') == "ORDER.AMOUNT"
     if os.getenv("BH_SCREENSHOTS"):
         page.screenshot(path=Path(os.environ["BH_SCREENSHOTS"]) / f"start-{width}.png")
+    check_selects(page)
     check_report(page, width)
     check_combined_fields(page)
     check_candidate(page, width)

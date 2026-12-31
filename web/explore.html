@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/explore.css">
   <link rel="icon" href="/brand/favicon.svg">
   <link rel="stylesheet" href="/shell.css">
+  <link rel="stylesheet" href="/dogstack.css">
   <link rel="modulepreload" href="/shell.js">
   <link rel="modulepreload" href="/ui.js">
   <link rel="modulepreload" href="/terms.js">
@@ -44,7 +45,7 @@
 <header class="top" data-page="explore"></header>
 
 <main>
-  <section class="directory" id="directory" aria-labelledby="directory-title">
+  <section class="directory ds-panel" id="directory" aria-labelledby="directory-title">
     <div class="row">
       <h2 id="directory-title">API 目錄</h2>
       <button type="button" class="link" id="scope-open" disabled><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
@@ -67,16 +68,16 @@
     <nav id="results-pages" class="page-nav" aria-label="目錄分頁" hidden></nav>
   </section>
 
-  <section class="stage" aria-labelledby="stage-title">
+  <section class="stage ds-panel" aria-labelledby="stage-title">
     <div class="toolbar">
       <button type="button" class="tool" id="toggle-directory" aria-controls="directory" aria-expanded="true" aria-label="API 目錄" title="收合或展開目錄"><svg class="icon"><use href="#i-panel"/></svg></button>
       <nav id="trail" aria-label="目前範圍"></nav>
       <div class="controls">
-        <fieldset id="direction" class="segments" hidden>
+        <fieldset id="direction" class="segments ds-switch" hidden>
           <legend class="hidden-label">呼叫方向</legend>
-          <label><input type="radio" name="direction" value="callers"><span>呼叫端</span></label>
-          <label><input type="radio" name="direction" value="both"><span>雙向</span></label>
-          <label><input type="radio" name="direction" value="callees"><span>被呼叫端</span></label>
+          <label><input type="radio" name="direction" value="callers"><span class="ds-option">呼叫端</span></label>
+          <label><input type="radio" name="direction" value="both"><span class="ds-option">雙向</span></label>
+          <label><input type="radio" name="direction" value="callees"><span class="ds-option">被呼叫端</span></label>
         </fieldset>
         <div id="depth-group" class="stepper" role="group" aria-label="展開深度" hidden>
           <span>深度</span>
@@ -84,10 +85,10 @@
           <output id="depth"></output>
           <button type="button" id="depth-up" aria-label="增加一層"><svg class="icon"><use href="#i-plus"/></svg></button>
         </div>
-        <fieldset class="segments" id="views">
+        <fieldset class="segments ds-switch" id="views">
           <legend class="hidden-label">檢視方式</legend>
-          <label><input type="radio" name="view" value="graph"><span><svg class="icon"><use href="#i-box"/></svg>3D 圖</span></label>
-          <label><input type="radio" name="view" value="list"><span><svg class="icon"><use href="#i-list"/></svg>清單</span></label>
+          <label><input type="radio" name="view" value="graph"><span class="ds-option"><svg class="icon"><use href="#i-box"/></svg>3D 圖</span></label>
+          <label><input type="radio" name="view" value="list"><span class="ds-option"><svg class="icon"><use href="#i-list"/></svg>清單</span></label>
         </fieldset>
         <button type="button" class="tool" id="copy" aria-label="複製連結" title="複製連結" disabled><svg class="icon"><use href="#i-link"/></svg></button>
         <button type="button" class="tool" id="toggle-detail" aria-controls="detail-panel" aria-expanded="true" aria-label="明細" title="收合或展開明細"><svg class="icon flip"><use href="#i-panel"/></svg></button>
@@ -151,7 +152,7 @@
     </footer>
   </section>
 
-  <section class="detail" id="detail-panel" aria-labelledby="detail-title">
+  <section class="detail ds-panel" id="detail-panel" aria-labelledby="detail-title">
     <h2 id="detail-title" tabindex="-1">明細</h2>
     <div id="detail"></div>
   </section>

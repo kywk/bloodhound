@@ -27,9 +27,9 @@ header.innerHTML = `
   <div class="context">
     <span id="workspace-name">分析工具</span>${icon('m9 6 6 6-6 6')}
     <span>${exploring ? '架構探索' : '影響分析'}</span>
-    <span id="demo" hidden>示範環境</span>
+    <span id="demo" class="ds-status" data-tone="accent" hidden>示範環境</span>
   </div>
-  <h1>${title}</h1>`;
+  <div class="ds-head"><h1 class="ds-title">${title}</h1></div>`;
 
 const byId = id => document.getElementById(id);
 const narrow = matchMedia('(max-width: 960px)');

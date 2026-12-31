@@ -1,11 +1,25 @@
 ---
-design-version: 1.3.3
+design-version: 1.4.0
 navigation-pattern: topbar
 ---
 
 # Bloodhound 介面設計
 
-Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的影響。影響分析建立可重驗的報告，架構探索提供唯讀呼叫圖與清單。兩頁共用 [shell.css](web/shell.css) 和 [shell.js](web/shell.js)。
+> **共用設計以 [DogStack](https://github.com/kywk/DogStack) 為準。** 任何介面、版型或樣式工作開始前，必須先讀 DogStack 的 [DESIGN.md](https://github.com/kywk/DogStack/blob/main/DESIGN.md)（本機位於 `~/workspace/DogStack`）。嚴格共用層與本檔衝突時，以 DogStack 為準。本專案的 `web/dogstack.css` 由 DogStack 同步，禁止直接修改；共用元件的異動先改 DogStack，再同步回來。主色由本專案的 `--color-brand-*` 覆寫。
+
+Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的影響。影響分析建立可重驗的報告，架構探索提供唯讀呼叫圖與清單。兩頁共用 [shell.css](web/shell.css) 和 [shell.js](web/shell.js)，並在其後載入 [dogstack.css](web/dogstack.css)。
+
+## 保留差異
+
+| 差異 | 理由 |
+|---|---|
+| 頂部導覽 | 只有兩個主要頁面，工作台與關聯圖需要整個寬度。全線僅本產品使用。 |
+| 架構探索深色 | 長時間檢視大量節點與連線，深底讓服務顏色與線型容易分辨。用 `--ds-*` 變數覆寫，元件結構不變。 |
+| 雙欄工作區各自捲動 | 編輯變更案時要對照報告。面板內距由各欄自訂，間距由格線提供。 |
+| 探索工具列、目錄與視角控制 | 與畫布高度、收合面板連動，矮視窗需要壓縮。檢視切換保留原生單選鈕，外觀比照 `ds-switch`。 |
+| 依據標籤的實線與虛線框 | 對應圖上的直接呼叫與推論線型，不使用 `ds-status`。 |
+| 驗證入口滿寬按鈕，高 44 px | 整頁只有一個動作。 |
+| 路徑搜尋寬 240 px | 完整顯示可搜尋的項目提示。 |
 
 ## 品牌與色彩
 
@@ -14,45 +28,41 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 | CSS 變數 | 用途與值 |
 |---|---|
 | `--color-brand-primary`、`--color-brand-hover`、`--color-brand-subtle` | 主操作 #A65718、懸停 #88430F、淡底 #FCF1E6 |
-| `--color-surface`、`--color-background`、`--color-border` | 白色 #FFF、頁底 #F5F7FA、分隔 #DFE5EC |
-| `--color-text-primary`、`--color-text-secondary` | 本文 #1C293B、輔助文字 #58677A |
 | `--nav` | 主色 34% 混合 #091629，深底配白字 |
-| `--header-height`、`--sidebar-width`、`--sidebar-collapsed-width` | 64、248、68 px。側欄值只供產品線對照 |
-| `--radius-sm`、`--radius-md`、`--radius-lg` | 8、12、16 px |
-| `--spacing-unit`、`--font-size-body` | 間距單位 4 px、本文 14 px |
+| `--header-height` | 頂欄 64 px |
 
-工作台另在 [style.css](web/style.css) 使用下列語意色。文字、圖示與淡底成對出現，不能只靠顏色傳達。
+判定與狀態使用 `ds-status` 的語意色。文字、圖示與淡底成對出現，不能只靠顏色傳達。
 
-| 語意 | 文字與圖示 | 淡底 | 圖示 |
-|---|---|---|---|
-| 有影響 | #B72E37 | #FFEDEE | 閃電 |
-| 待確認 | #8B5105 | #FFF4D9 | 圓框問號 |
-| 已排除 | #076F59 | #E0F6EE | 圓框勾號 |
-| 風險提示 | #983716 | #FFF4EC | 三角驚嘆號 |
-| 錯誤 | #A13633 | #FFF1EE | 無，用 `role="alert"` |
-| 資料缺口 | #845009 | #FFF5DF，框 #F6DFB6 | 可收合清單 |
-| 完成提示 | #FFF | #12654C | 無，用 `role="status"` |
+| 語意 | 顏色 | 圖示 |
+|---|---|---|
+| 有影響 | danger | 閃電 |
+| 待確認 | warning | 圓框問號 |
+| 已排除 | success | 圓框勾號 |
+| 風險提示 | warning | 三角驚嘆號 |
+| 錯誤 | #A13633，底 #FFF1EE | 無，用 `role="alert"` |
+| 資料缺口 | #845009，底 #FFF5DF，框 #F6DFB6 | 可收合清單 |
+| 完成提示 | #FFF，底 #12654C | 無，用 `role="status"` |
 
 互動狀態一律用 `--accent`、`--accent-hover`、`--tint`。
 
-採本機 Inter、Noto Sans TC 和系統字體，技術識別碼用等寬字。頁名 24、區塊 18、導覽 15、分組 12 px。內容外距以 24 px 為基準，左右隨視窗調整為 16 至 40 px。導覽列項目與一般欄位高 40 px，按鈕基準 36 px，線性圖示 20 px。緊密的圖表工具及行內連結可縮小，保留鍵盤焦點和文字名稱。線條粗 1.8、圓角端點、24 × 24 座標。對話框使用原生 dialog、具名標題與可捲動內容，頁首與頁尾固定。操作與欄位選單寬 580 px、證據 800 px、時間與版本 520 px。下拉選單以 chevron.svg 取代系統箭頭，右側留 32 px。多行欄位隨內容增高，上限 40vh。完成提示在右上約 3 秒，錯誤留在操作附近，進度與判定保留文字。
+頂欄導覽 15 px、項目高 40 px、圖示 20 px。內容外距左右隨視窗調整為 16 至 40 px。600 px 以下欄位高 44 px。緊密的圖表工具及行內連結可縮小，保留鍵盤焦點和文字名稱。線條粗 1.8、圓角端點、24 × 24 座標。對話框使用原生 dialog、具名標題與可捲動內容，頁首與頁尾固定。操作與欄位選單寬 580 px、證據 800 px、時間與版本 520 px。多行欄位隨內容增高，上限 40vh。完成提示在右上約 3 秒，錯誤留在操作附近，進度與判定保留文字。
 
-轉場 0.15 秒，只用在顏色、邊框與陰影。未分析示意圖的流向動畫播放一次。`prefers-reduced-motion` 時全部取消。
+轉場 0.15 秒，只用在顏色與邊框。未分析示意圖的流向動畫播放一次。`prefers-reduced-motion` 時全部取消。
 
 ## 身分與導覽
 
 - 身分由站點代理處理。首次載入目錄或呼叫圖收到 401 時，顯示企業驗證入口。站點登入後按「重新驗證身分」重載原網址。代理未提供通用登入或登出網址，前端不收密碼、不建立登入狀態。
-- 驗證頁桌機左 55% 放完整插畫、產品名和定位，右 45% 白底、內容上限 400 px、按鈕高 48 px。寬度 800 px 以下上下排列，高度 540 px 以下優先顯示操作。
+- 驗證頁桌機左 55% 放完整插畫、產品名和定位，右 45% 白底、內容上限 400 px。左側單色淡底，不用漸層。寬度 800 px 以下上下排列，高度 540 px 以下優先顯示操作。
 - 頂欄圖標回工作台。次導覽顯示目前專案、頁面與示範狀態。右上「更多功能」顯示工作區和站點帳號，僅工作台管理者可進入 AI 設定。寬度 960 px 以下由左上按鈕開合主導覽。Esc 或點選空白處關閉並回復焦點，切至其他控制項時保留新焦點。跨越 960 px 斷點時，若焦點仍在即將收起的「AI 設定」，焦點回到「更多功能」。
 
 ## 工作台
 
-頁面由上至下為 64 px 頂欄、44 px 專案脈絡、76 px 頁名區與工作區。工作區兩欄相隔 16 px，白底、細邊框、16 px 圓角。左欄寬 `clamp(365px, 29vw, 420px)`，右欄填滿剩餘寬度、內容上限 1160 px。
+頁面由上至下為 64 px 頂欄、44 px 專案脈絡、72 px 頁首與工作區。工作區兩欄是相隔 16 px 的 `ds-panel`，欄內以分隔線區分，不再放卡片。左欄寬 `clamp(365px, 29vw, 420px)`，右欄填滿剩餘寬度、內容上限 1160 px。
 
-1. **左欄**　依序放變更案與重設、部署環境與時間版本、上游操作與目錄、編號變更卡。卡片先選種類和方向，再填欄位、新舊規則及可收合的範例。左欄內容獨立捲動，底部保留 AI 管道與滿寬「開始分析」。
-2. **未分析**　右欄標示「尚未分析」，示意圖從上游分流至下游服務與 API，再匯入前端功能。下方放操作提示、僅示範站提供的三個套用案例，以及三種判定的解釋。
-3. **已分析**　報告標題、狀態與三個外框按鈕同列，依序為「帶入變更案」、「複製摘要」、「複製連結」。600 px 以下按鈕另起一列等分，425 px 以下只留文字。瀏覽器分頁標題前加操作識別碼。可展開的案件摘要下方，先列去重的服務、API、前端功能，再列可直接篩選的路徑數。非零判定數字加底線。顏色與圖示依[語意色](#品牌與色彩)。資料缺口和 AI 解讀另列。
-4. **路徑**　標題、展開控制與搜尋在上，判定篩選、風險、多欄位與分頁在下。每卡先列判定、服務流向與跳數，再列變更編號、終點、風險及理由。展開以品牌色框線標示，逐跳呈現服務、操作、版本、欄位、用途與證據。共同用途按各變更重新從 1 編號。
+1. **左欄**　依序放變更案與重設、部署環境與時間版本、上游操作與目錄、編號變更。每筆變更先選種類和方向，再填欄位、新舊規則及可收合的範例。左欄內容獨立捲動，底部同列放 AI 管道與「開始分析」。
+2. **未分析**　右欄標示「尚未分析」，示意圖從上游分流至下游服務與 API，再匯入前端功能。操作提示在旁，1110 px 以下移到下方。接著是僅示範站提供的三個套用案例，最後是三種判定的解釋。
+3. **已分析**　報告標題、狀態與三個外框按鈕同列，依序為「帶入變更案」、「複製摘要」、「複製連結」。600 px 以下按鈕另起一列等分，425 px 以下只留文字。瀏覽器分頁標題前加操作識別碼。案件摘要下方，先列去重的服務、API、前端功能，再列可直接篩選的路徑數。非零判定數字加底線。顏色與圖示依[語意色](#品牌與色彩)。資料缺口維持在分頁上方。其下用分頁切換「影響路徑」、「AI 判讀」與「變更內容」，停用 AI 時不顯示該頁。切換不清除搜尋、篩選與展開狀態。按判定數字會回到「影響路徑」。輪詢更新保留目前分頁，新報告從「影響路徑」開始。AI 狀態顯示在分頁名稱旁，並由輔助科技播報。
+4. **路徑**　同一工具列左側用切換鈕篩選判定、風險與多欄位，右側放筆數、搜尋與展開控制，換頁在下方。每列先列判定、服務流向與跳數，再列變更編號、終點、風險及理由。各路徑以分隔線區分，展開後逐跳呈現服務、操作、版本、欄位、用途與證據。共同用途按各變更重新從 1 編號。
 5. **窄版**　1110 px 以下統計改兩排三欄。900 px 以下頁名區高 64 px，編輯與報告改上下排列，提供「返回變更案」。600 px 以下搜尋獨占一列，路徑流向另起一行。長路由、版本與來源允許折行。
 
 ### 快速鍵
@@ -73,7 +83,8 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 | 位置 | 文案 |
 |---|---|
 | 頁名 | 影響分析工作台、架構探索 |
-| 區塊 | 變更案、欄位變更、AI 判讀、分析報告、影響路徑 |
+| 區塊 | 變更案、欄位變更、分析報告 |
+| 報告分頁 | 影響路徑、AI 判讀、變更內容 |
 | 報告狀態 | 尚未分析、分析中…、分析完成、已儲存報告、先前報告、讀取失敗 |
 | 判定 | 有影響、待確認、已排除 |
 | 路徑篩選 | 全部、三種判定、有風險、多欄位。後兩者僅在有符合項目時出現 |
@@ -152,21 +163,18 @@ Use native rasterization and the shared frame.css typography across all seven si
 
 ## 產品線聯動 / Cross-Project Synchronization
 
-共用字體、間距、色彩語意、頂欄／導覽架構、登入框架與共用元件等重大設計變更，必須同步核對並更新全部七個相關專案：**Airedale（含 Collie）**、**Bloodhound**、**Charlotte**、**Corgi**、**Husky**、**Pointer**、**Whippet**。頂欄異動同步核對產品線一致規範；尋血獵犬圖像、品牌色與業務互動由本產品維護。適用產品同步更新實作、設計與回歸，記錄例外理由。共用設計採 SemVer，架構或視覺語言重大變動升主版，新增規範升次版，一致性修正升修訂版。
+共用元件的異動依 DogStack 流程同步至各產品。圖像、品牌色與業務互動由本產品維護。
 
-**Synchronization Policy (en):** Major design changes affecting typography, spacing, semantic color tokens, navigation bar/shell patterns, login framework, or shared components MUST be synchronized across all seven related repositories (`airedale` incl. Collie, `bloodhound`, `charlotte`, `corgi`, `husky`, `pointer`, and `whippet`), updating implementations, `DESIGN.md` specifications, and regression checks together under SemVer.
+Shared component changes start in DogStack and sync to each product. Artwork, brand color and workflows stay here.
 
 ### 產品品牌與導覽例外 / Product navigation
 
 Bloodhound 採純頂欄。工作台與架構探索的 38 × 38 px 品牌圖直接使用 mark.svg 內建品牌底色，無白底、內距、常駐框線或外圈陰影。品牌連結保留鍵盤焦點環。管理者、一般讀者與完整 Demo 共用同一頂欄。官網嵌入預覽隱藏產品頂欄，官網本身沿用 Husky 規則。
 
-下列側欄尺寸只供產品線對照。工作台的變更案與探索頁的目錄、明細均為內容面板，無須加入側欄收合鈕或底部功能選單。
+工作台的變更案與探索頁的目錄、明細均為內容面板，無須加入側欄收合鈕或底部功能選單。
 
-Bloodhound uses a top bar only. Both pages and the standalone demo display the mark on its own brand background with a keyboard focus ring on the link. Embedded previews hide the product header. The following sidebar rules apply only to products with sidebar navigation.
+Bloodhound uses a top bar only. Both pages and the standalone demo display the mark on its own brand background with a keyboard focus ring on the link. Embedded previews hide the product header.
 
-### 產品側欄共用規則 / Product sidebar
+## 版本紀錄
 
-- 桌面頂列高 64px。收合鈕位於主內容頂列首位，距側欄右緣 20px，垂直置中。36×36px 按鈕，1px 分隔色框、8px 圓角、表面底色。沿用 Whippet 雙態同圖示，20×20px、viewBox 0 0 20 20、無填色、currentColor 1.6 圓端圓角，rect x3 y4 width14 height12 rx2，path M7.5 4v12。切換時更新可讀名稱與 aria-expanded。
-- 展開寬 248px，收合寬 68px。保留品牌、主要導覽與底部功能的圖示、目前位置、鍵盤操作及可讀名稱，滑鼠或鍵盤聚焦時顯示提示。手機保留抽屜。
-- 產品品牌圖用品牌底色與側欄區隔，無常駐邊框、白底外框或外圈陰影。保留鍵盤焦點環。
-- 展開時底部功能選單彈層左右各內縮 14px（248px 側欄內為 220px），對齊觸發鈕，長內容可捲動。收合時在圖示旁開啟可讀寬度選單，限制在視窗內。支援 Escape 與外部點擊關閉。
+- **1.4.0**　套用 DogStack 1.1.1。頁首、面板、切換鈕、狀態、屬性清單與下拉選單改用共用元件。報告改為三個分頁。移除卡片套卡片、圖示方塊底、有色陰影與登入頁漸層，字級最小 12 px，字重收斂為 400、600、700。

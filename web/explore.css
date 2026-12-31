@@ -19,6 +19,20 @@
   accent-color: var(--accent);
   scrollbar-color: var(--border) transparent;
 }
+/* Shared components on the dark canvas. */
+:root {
+  --ds-accent: var(--accent);
+  --ds-accent-strong: #ffdfbf;
+  --ds-accent-soft: #493323;
+  --ds-surface: var(--surface);
+  --ds-ground: var(--canvas);
+  --ds-text: var(--ink);
+  --ds-muted: var(--sub);
+  --ds-line: var(--border);
+  --ds-hover: var(--raised);
+  --ds-neutral-soft: var(--raised);
+  --ds-focus: var(--focus);
+}
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 ::selection { background: #a6571899 }
@@ -30,7 +44,6 @@ h3 { font-size: 14px }
 
 h2[tabindex] { scroll-margin-top: 14px }
 .mono { font-family: var(--mono); font-size: 13px }
-h2.mono { font-size: 17px }
 .hint { color: var(--muted); font-size: 12px }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden }
 .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
@@ -45,19 +58,19 @@ button, a, summary, select, input, textarea, .segments span { transition: color 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 input, select, textarea {
   width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 7px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background-color: var(--canvas);
   font-size: 13px;
+  line-height: 20px;
 }
-select { appearance: none; padding-right: 32px; background: var(--canvas) url(brand/chevron.svg) no-repeat right 10px center / 16px; text-overflow: ellipsis }
 input::placeholder, textarea::placeholder { color: var(--muted) }
 :is(input, select, textarea):enabled:hover { border-color: #6980ad }
 .link { min-height: 26px; color: var(--accent); font-size: 13px; text-align: left; overflow-wrap: anywhere }
 .link:enabled:hover { color: #ffdfbf; text-decoration: underline; text-underline-offset: 3px }
-.outline, .primary { min-height: 40px; padding: 6px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; white-space: nowrap }
+.outline, .primary { min-height: 36px; padding: 6px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; white-space: nowrap }
 .outline { border: 1px solid var(--border); background: var(--raised) }
 .outline:enabled:hover { border-color: var(--accent) }
 .primary { background: var(--accent-strong); color: #fff }
@@ -73,16 +86,15 @@ main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; height:
 .no-directory.no-detail main { grid-template-columns: minmax(0, 1fr) }
 .no-directory .directory, .no-detail .detail { display: none }
 main > section { min-width: 0; min-height: 0; overflow-y: auto; padding: 16px 18px }
-.directory { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border-right: 1px solid var(--line) }
-.detail { background: var(--surface); border-left: 1px solid var(--line) }
+.directory { display: flex; flex-direction: column; gap: 10px }
 .environment { color: var(--sub); font-size: 12px }
 .environment select { margin-top: 4px }
 #load-error, #notice { margin: 0 }
 .search { position: relative }
 .search .icon { position: absolute; left: 10px; top: 10px; color: var(--muted) }
-.search input { min-height: 38px; padding-left: 34px; padding-right: 62px }
+.search input { padding-left: 34px; padding-right: 62px }
 .search input::-webkit-search-cancel-button { display: none }
-kbd { position: absolute; right: 9px; top: 9px; padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font: 11px/18px var(--mono) }
+kbd { position: absolute; right: 8px; top: 8px; padding: 0 6px; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font: 12px/18px var(--mono) }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .filters #sort { grid-column: 1 / -1 }
 #results { flex: 1 1 0; min-height: 180px; margin-inline: -8px; overflow-y: auto }
@@ -93,10 +105,9 @@ kbd { position: absolute; right: 9px; top: 9px; padding: 0 6px; border: 1px soli
 .op { display: grid; gap: 2px; min-width: 0; width: 100% }
 .op strong { font-weight: 600; overflow-wrap: anywhere }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--sub); font-size: 12px; overflow-wrap: anywhere }
-.version { font-size: 11px }
+.version { font-size: 12px }
 .counts { display: flex; gap: 14px; color: var(--muted); font-size: 12px }
 .counts b { color: var(--ink); font-variant-numeric: tabular-nums }
-.protocol { padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; white-space: nowrap }
 #results .empty button { display: block; margin: 12px auto 0 }
 .empty { padding: 20px 10px; color: var(--muted); text-align: center }
 .page-nav { display: flex; align-items: center; justify-content: center; gap: 10px }
@@ -115,11 +126,9 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 .tool:enabled:hover { border-color: var(--border); background: var(--raised); color: #fff }
 .tool[aria-expanded="false"] { color: var(--muted); border-style: dashed }
 .flip { transform: scaleX(-1) }
-.segments { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas) }
 .segments input { position: absolute; opacity: 0; width: 1px; min-height: 0; height: 1px; padding: 0 }
-.segments span { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 6px; color: var(--sub); font-size: 13px; white-space: nowrap }
-.segments label:hover span { color: var(--ink) }
-.segments input:checked + span { background: var(--accent-strong); color: #fff; font-weight: 600 }
+/* Native radios keep their own keyboard behaviour. Only the checked look is mapped. */
+.segments input:checked + .ds-option { background: var(--raised); box-shadow: 0 0 0 1px var(--ds-line); color: var(--ink) }
 .segments input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px }
 .stepper { display: flex; align-items: center; gap: 4px; color: var(--sub); font-size: 13px }
 .stepper button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-sm) }
@@ -127,7 +136,7 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 .stepper button:enabled:hover { background: var(--raised); color: #fff }
 .stepper output { min-width: 40px; color: var(--ink); text-align: center; font-variant-numeric: tabular-nums }
 .heading { padding: 4px 18px 0 }
-#stage-title { font-size: 22px; line-height: 1.3 }
+#stage-title { font-size: 18px }
 #state { margin-top: 3px; color: var(--sub); font-size: 13px; font-variant-numeric: tabular-nums }
 .limit { color: var(--warn) }
 
@@ -145,7 +154,7 @@ main > .stage { position: relative; display: flex; flex-direction: column; gap: 
 .camera button:focus-visible { outline-offset: -2px }
 .camera #orbit[aria-pressed="true"] { color: var(--focus) }
 .camera #zoom-in, .camera #center { border-top: 1px solid var(--line) }
-#zoom { color: var(--sub); font: 11px/1.4 var(--mono); text-align: center }
+#zoom { color: var(--sub); font: 12px/1.4 var(--mono); text-align: center }
 #flow[aria-pressed="true"] .paused, #flow[aria-pressed="false"] .playing { display: none }
 #legend { position: absolute; bottom: 14px; left: 126px; right: 66px; display: grid; justify-items: center; gap: 4px; color: var(--ink); font-size: 12px; pointer-events: none; text-shadow: 0 1px 4px var(--canvas) }
 #legend ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px }
@@ -165,7 +174,7 @@ th, td { height: 40px; padding: 8px 12px; text-align: left; vertical-align: base
 th { background: var(--surface); color: var(--sub); font-size: 12px; font-weight: 600; white-space: nowrap }
 td { border-top: 1px solid var(--line) }
 tr.selected td { background: #493323 }
-.basis { padding: 1px 7px; border: 1px solid #5c77bd; border-radius: 4px; color: #c9d6ff; font-size: 11px; white-space: nowrap }
+.basis { padding: 1px 7px; border: 1px solid #5c77bd; border-radius: 4px; color: #c9d6ff; font-size: 12px; white-space: nowrap }
 .basis.inferred { border: 1px dashed #b98a4a; color: var(--warn) }
 summary { color: var(--sub) }
 summary:hover { color: var(--ink) }
@@ -183,8 +192,8 @@ body:not(.immersive) #graph-help { display: none }
 
 #detail { display: grid; gap: 14px }
 #detail-title:not(.hidden-label) { margin-bottom: 12px }
-.identity { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px }
-.badge { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--accent) }
+.identity { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px }
+.badge { color: var(--accent) }
 .badge .icon { width: 20px; height: 20px }
 .field { display: grid; gap: 4px }
 .value { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas) }
@@ -193,13 +202,10 @@ body:not(.immersive) #graph-help { display: none }
 body:not(.immersive) .camera-focus { display: none }
 #detail > p { max-width: 65ch }
 .detail-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere }
-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 13px }
-dt { color: var(--muted) }
-dd { overflow-wrap: anywhere }
 dd .link { min-height: 0 }
 .actions { display: flex; flex-wrap: wrap; gap: 8px }
 .relations { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line) }
-.count { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums }
+.count { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums }
 .peers { display: grid; gap: 10px }
 .peer { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px }
 .peer .basis { flex: none; margin-top: 3px }
@@ -229,34 +235,32 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   .immersive main { min-height: 0; padding-bottom: 8px }
   .immersive .toolbar { gap: 4px; padding: 4px 8px }
   .immersive .controls { display: contents }
-  .immersive .segments span { padding-inline: 5px }
+  .immersive .segments .ds-option { padding-inline: 5px }
   .immersive .scene { min-height: 250px }
   /* Let wrapped legend rows take their own space outside the drawing surface. */
   .immersive #canvas-area { display: grid; grid-template-rows: minmax(150px, 1fr) auto }
   .immersive #graph { position: static; min-width: 0; min-height: 0 }
   .immersive #legend { position: static; margin: 4px 60px 6px 8px }
   .immersive .heading { top: 4px; right: 54px; padding: 0 8px; display: flex; flex-wrap: wrap; gap: 0 8px }
-  .immersive #stage-title { font-size: 18px }
   .immersive #notice { flex-basis: 100% }
   .immersive .camera { bottom: 8px }
   .immersive footer { padding: 4px 8px }
 }
 @media (max-width: 900px) {
   main { display: block; height: auto }
-  main > section { overflow: visible; border: 0; padding: 16px }
+  main > section { overflow: visible; padding: 16px }
   main > .stage { overflow: visible; padding: 0 }
   .toolbar { position: static; padding-inline: 16px }
   .heading, #list-area { padding-inline: 16px }
   #toggle-directory, #toggle-detail { display: none }
   .no-directory .directory, .no-detail .detail { display: block }
-  .directory, .detail { border-inline: 0 }
-  .stage, .detail { border-top: 1px solid var(--line) }
   #results { flex: none; max-height: 46dvh; min-height: 0 }
   kbd { display: none }
   .search input { padding-right: 10px }
 }
 @media (max-width: 600px) {
-  input, select, textarea { min-height: 40px; font-size: 16px }
+  input, select, textarea { min-height: 44px; font-size: 16px }
+  .search .icon { top: 14px }
   .segments input { min-height: 0 }
   /* Keep the column headings available to assistive technology while
      showing each caller and callee together on a narrow screen. */
@@ -276,7 +280,6 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   .controls { display: contents }
   #trail { order: -2; flex-basis: calc(100% - 52px) }
   #copy { order: -1; width: 40px; height: 40px }
-  .segments span { padding: 8px }
   .stepper button { width: 40px; height: 40px }
   .stepper output { min-width: 32px }
   .link { min-height: 40px }

@@ -7,11 +7,13 @@ Go 單程序服務內嵌原生網頁。沿欄位逐跳找出受影響的下游�
 - **相容**　舊報告須能按原連結重開且內容相同。改動報告欄位、證據順序或判定前，先補行為測試。
 - **驗收**　依[驗收命令](.agent-rules/verification.md)按異動範圍重播，再按[追蹤規則](.agent-rules/tracking.md)留下紀錄。
 
+> **共用設計以 [DogStack](https://github.com/kywk/DogStack) 為準。** 任何介面、版型或樣式工作開始前，必須先讀 DogStack 的 [DESIGN.md](https://github.com/kywk/DogStack/blob/main/DESIGN.md)（本機位於 `~/workspace/DogStack`）。嚴格共用層與本檔衝突時，以 DogStack 為準。本專案的 `web/dogstack.css` 由 DogStack 同步，禁止直接修改；共用元件的異動先改 DogStack，再同步回來。主色由本專案的 `--color-brand-*` 覆寫。
+
 按異動範圍先讀：
 
 | 範圍 | 文件 |
 |---|---|
-| 網頁外觀、文案或互動 | [DESIGN.md](DESIGN.md) |
+| 網頁外觀、文案或互動 | DogStack 的 DESIGN.md，再讀本專案 [DESIGN.md](DESIGN.md) |
 | 架構探索、呼叫圖走訪 | [走訪與授權注意事項](docs/tracking/handoff/architecture-explorer.md) |
 | 設定、API、MCP 或維運行為 | [文件索引](docs/README.md)，找到該事實唯一的文件後更新 |
 | 跨元件修改 | [連動檔案與隱性約束](.agent-rules/project-structure.md) |

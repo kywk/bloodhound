@@ -6,7 +6,7 @@ const bases = { call: '直接呼叫', inferred: '推論', entry: '入口' };
 const methodKinds = { method: '方法', function: '函式', component: '元件', file: '檔案' };
 
 export const versionTag = op => el('span', 'mono hint version', op.version.length > 16 ? op.version.slice(0, 10) + '…' : op.version);
-export const protocolTag = op => el('span', 'protocol ' + op.protocol, protocols[op.protocol] || op.protocol, op.module ? ' · ' + op.module : '');
+export const protocolTag = op => el('span', 'ds-status', protocols[op.protocol] || op.protocol, op.module ? ' · ' + op.module : '');
 const place = site => site.file + (site.line ? ':' + site.line : '') + (site.symbol ? ' ' + site.symbol : '');
 
 export function tableRow(body, ...cells) {
@@ -40,7 +40,7 @@ export function sites(link) {
 }
 
 export function facts(entries) {
-  return el('dl', '', ...entries.flatMap(([term, value]) => [el('dt', '', term), el('dd', '', value)]));
+  return el('dl', 'ds-facts', ...entries.flatMap(([term, value]) => [el('dt', '', term), el('dd', '', value)]));
 }
 
 export function listText({ title, scope, summary, links, caveat }) {

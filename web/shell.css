@@ -7,22 +7,19 @@
   --color-text-primary: #1c293b;
   --color-text-secondary: #58677a;
   --color-border: #dfe5ec;
-  --sidebar-width: 248px;
-  --sidebar-collapsed-width: 68px;
   --header-height: 64px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
   --spacing-unit: 4px;
   --font-size-body: 14px;
   --nav: color-mix(in srgb, var(--color-brand-primary) 34%, #091629);
   --gutter: clamp(16px, 2.5vw, 40px);
-  --title-height: 76px;
+  --title-height: 72px;
   --bar: calc(var(--header-height) + 44px + var(--title-height));
-  font: var(--font-size-body)/1.55 Inter, "Noto Sans TC", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font: var(--font-size-body)/1.55 var(--ds-font);
 }
-.bar, .context, .bar a, #pages, .top h1 { display: flex; align-items: center; gap: 8px }
-.bar, .context, .top h1 { padding-inline: var(--gutter) }
+.bar, .context, .bar a, #pages { display: flex; align-items: center; gap: 8px }
+.bar, .context, .top .ds-head { padding-inline: var(--gutter) }
 .bar {
   position: relative;
   z-index: 8;
@@ -34,10 +31,10 @@
 }
 .bar a { text-decoration: none; color: inherit }
 .bar :focus-visible { outline: 2px solid white; outline-offset: 2px }
-.brand { font: bold 21px Arial, sans-serif; letter-spacing: -.6px; margin-right: 8px }
+.brand { font-size: 20px; font-weight: 700; line-height: 1; margin-right: 8px }
 .bar button, #pages a { min-height: 40px; border-radius: var(--radius-sm); padding: 4px 12px; gap: 8px }
 .bar button:hover, .bar [aria-expanded=true], #pages a:is([aria-current], :hover) { background: #ffffff25 }
-#pages a[aria-current] { font-weight: 650 }
+#pages a[aria-current] { font-weight: 600 }
 #more { margin-left: auto }
 #avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--color-brand-subtle); color: var(--color-brand-hover) }
 #user, #workspace-name { max-width: 20vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -59,12 +56,13 @@
 #admin { width: 100%; justify-content: flex-start; color: var(--color-brand-primary); outline-color: currentColor }
 #admin:hover { background: var(--color-brand-subtle) }
 .context { height: 44px; color: var(--sub); background: var(--surface, var(--color-surface)); border-bottom: 1px solid var(--line) }
-#demo { margin-left: auto; padding: 2px 8px; font-size: 12px; border-radius: var(--radius-sm); background: var(--color-brand-subtle); color: var(--color-brand-hover) }
-.top h1 { height: var(--title-height); font-size: 24px }
+#demo { margin-left: auto }
+.top .ds-head { height: var(--title-height); margin: 0 }
 main { padding: 0 var(--gutter) 24px; gap: calc(4 * var(--spacing-unit)); min-height: 400px }
-main > :is(aside, section) { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface, var(--color-surface)) }
+/* Grid gaps separate the panels, and each one scrolls its own content. */
+:root main > .ds-panel + .ds-panel { margin-top: 0 }
 svg.icon { width: 20px; height: 20px }
-dialog { border-radius: var(--radius-lg) }
+dialog { border-radius: var(--radius-md) }
 #toast {
   position: fixed;
   z-index: 7;
@@ -79,16 +77,17 @@ dialog { border-radius: var(--radius-lg) }
   pointer-events: none;
 }
 .entry { display: grid; grid-template-columns: 55% 45%; min-height: 100dvh; color-scheme: light; background: white; color: var(--color-text-primary) }
-.poster { display: grid; justify-items: center; align-content: center; gap: 12px; color: var(--color-text-secondary); font-size: 18px; background: linear-gradient(145deg, #fffbf7, var(--color-brand-subtle)) }
+.poster { display: grid; justify-items: center; align-content: center; gap: 12px; color: var(--color-text-secondary); font-size: 15px; background: var(--color-brand-subtle) }
 .poster img { width: min(90%, 670px); height: min(48vh, 430px); object-fit: contain; mix-blend-mode: multiply }
-.poster strong { color: var(--color-text-primary); font-size: 40px; letter-spacing: -.04em }
+.poster strong { color: var(--color-text-primary); font-size: 24px; line-height: 1.35 }
 .access { width: min(400px, 100% - 40px); margin: auto; padding-block: 24px }
-.access h1 { font-size: 28px }
-.access div { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-block: 24px; padding: 18px; background: var(--color-brand-subtle); color: var(--color-brand-hover); font-size: 16px; border-radius: var(--radius-md) }
+.access h1 { font-size: 24px }
+.access div { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-block: 16px 24px; font-size: 15px }
+.access .icon { color: var(--color-brand-primary) }
 .access p { grid-column: 2; color: var(--color-text-secondary); font-size: 14px }
-.access button { height: 48px; width: 100%; background: var(--color-brand-primary); color: white; font-weight: 600; border-radius: var(--radius-sm); font-size: 16px; outline-color: var(--color-brand-hover) }
+.access button { height: 44px; width: 100%; background: var(--color-brand-primary); color: white; font-weight: 600; border-radius: var(--radius-sm); font-size: 15px; outline-color: var(--color-brand-hover) }
 .access button:hover { background: var(--color-brand-hover) }
-.access > p { text-align: center; margin-top: 16px }
+.access > p { margin-top: 16px }
 @media (max-width: 960px) {
   .bar { gap: 8px }
   #nav-toggle { display: inline-flex; padding: 8px }
@@ -97,13 +96,12 @@ dialog { border-radius: var(--radius-lg) }
   #user { display: none }
 }
 @media (max-width: 900px) {
-  main > :is(aside, section) + section { margin-top: 16px }
-  .top h1 { height: 64px }
+  :root main > .ds-panel + .ds-panel { margin-top: 16px }
+  .top .ds-head { height: 64px }
 }
 @media (max-width: 800px) {
   .entry { grid-template-columns: 100%; grid-template-rows: auto 1fr }
   .poster { padding: 20px; gap: 4px; font-size: 15px }
-  .poster strong { font-size: 26px }
   .poster img { height: 28vh }
 }
 @media (max-width: 360px) {
