@@ -1,0 +1,22 @@
+{
+  "title": "AI 判讀設定",
+  "hint": "只填伺服器環境變數名稱，請勿輸入金鑰。儲存會以啟用中的供應商取代專案設定。",
+  "demo": "示範環境可預覽設定欄位。實際連線請由站點管理者先核准目的端與憑證。",
+  "default": "預設判讀方式",
+  "save": "儲存設定",
+  "saved": "已儲存 AI 設定",
+  "a2aUrl": "A2A HTTP+JSON 基底網址（含版本）",
+  "url": "服務根網址（省略 /v1）",
+  "model": "模型",
+  "modelPlaceholder": "模型名稱",
+  "project": "Project 正式 ID",
+  "alias": "Agent 別名",
+  "aliasPlaceholder": "發布別名",
+  "keyEnv": "金鑰環境變數",
+  "keyEnvHint": "請填環境變數名稱，不可輸入金鑰內容",
+  "timeout": "逾時秒數",
+  "test": "測試連線",
+  "testing": "測試中…",
+  "testFailed": "連線失敗",
+  "testDone": "連線成功"
+}

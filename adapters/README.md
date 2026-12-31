@@ -39,7 +39,7 @@ Go 服務每次以已驗證的使用者身分呼叫一次 `knowledge.py`。需�
 {"project":"demo","user":"reader","environment":"demo","at":"2026-02-01T08:00:00+08:00","versions":{"demo-summary":["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]},"query":"總額"}
 ```
 
-stdout 只有 `operations`、`edges`、`gaps` 組成的 JSON。無法核對讀權或執行失敗時回傳空目錄與通用缺口，不回顯底層錯誤。每條邊的 `upstream` 固定提供端版本，`version` 固定消費端版本。功能保留 v3 ID，協定為 `ui`。Go 端合併另行授權的靜態契約及用途對照。
+stdout 只有 `operations`、`edges`、`gaps` 組成的 JSON，有缺口時另附同序的 `gapCodes`。無法核對讀權或執行失敗時回傳空目錄與通用缺口，不回顯底層錯誤。每條邊的 `upstream` 固定提供端版本，`version` 固定消費端版本。功能保留 v3 ID，協定為 `ui`。Go 端合併另行授權的靜態契約及用途對照。
 
 ## 內部方法查詢
 

@@ -1,6 +1,6 @@
 import { $, button, el, icon, pagedList } from './ui.js';
 import { live, setAttr, setText, t } from './i18n.js';
-import { kinds, verdicts } from './terms.js';
+import { kinds, reasonOf, riskOf, useOf, verdicts } from './terms.js';
 
 const verdictTones = { affected: 'danger', unknown: 'warning', excluded: 'success' };
 
@@ -9,8 +9,8 @@ function hopRow(hop, index, sourceButton) {
     el('div', 'hop-content',
       el('div', 'hop-heading', el('strong', '', hop.service), el('code', '', hop.operation),
         el('span', 'mono hint', hop.version)),
-      el('p', '', hop.field ? el('code', 'field', hop.field) : null, hop.use),
-      hop.evidenceId ? sourceButton(hop.evidenceId, true) : el('span', 'hint', () => t('path.noEvidence'))));
+      el('p', '', hop.field ? el('code', 'field', hop.field) : null, () => useOf(hop)),
+      hop.evidenceId ? sourceButton(hop.evidenceId, true) : el('span', 'hint', () => t('report.path.noEvidence'))));
 }
 
 function pathSummary(path, changes) {
@@ -24,7 +24,7 @@ function pathSummary(path, changes) {
   const arrow = () => {
     const node = icon('arrow');
     node.setAttribute('role', 'img');
-    setAttr(node, 'aria-label', () => t('path.to'));
+    setAttr(node, 'aria-label', () => t('report.path.to'));
     node.removeAttribute('aria-hidden');
     return node;
   };
@@ -33,34 +33,34 @@ function pathSummary(path, changes) {
   const end = hops.at(-1);
   const combined = refs.length > 1;
   if (combined) {
-    route.append(live(() => t('path.shared')), arrow(), end.service);
+    route.append(live(() => t('report.path.shared')), arrow(), end.service);
   } else {
     hops.forEach((hop, i) => {
       if (i) route.append(arrow());
       route.append(el('span', '', hop.service || hop.operation));
     });
   }
-  const count = () => (combined ? t('path.sources', { n: refs.length }) : t('path.hops', { n: hops.length }));
+  const count = () => (combined ? t('report.path.sources', { count: refs.length }) : t('report.path.hops', { count: hops.length }));
   return el('summary', '',
     el('span', 'path-top', badge,
       route, el('span', 'hint', count)),
-    el('span', 'change-refs', ...refs, end && el('span', 'endpoint', combined ? '' : end.use + ' · ', end.operation)),
-    path.risk ? el('span', 'risk', icon('warn'), path.risk) : null,
-    el('span', 'reason', path.reason));
+    el('span', 'change-refs', ...refs, end && el('span', 'endpoint', combined ? '' : () => useOf(end) + ' · ', end.operation)),
+    path.risk ? el('span', 'risk', icon('warn'), () => riskOf(path)) : null,
+    el('span', 'reason', () => reasonOf(path)));
 }
 
 // Combined findings concatenate independent chains in change order.
 // Restart the numbering at each origin rather than implying a call between them.
-// The server marks an origin with this fixed text, whatever the interface language.
+// Reports from before the codes mark each origin with the words of the first hop.
 function timelines(path, changes, sourceButton) {
   const content = document.createDocumentFragment();
   let list;
   let chain = 0;
   for (const hop of path.hops) {
-    if (!list || hop.use === '上游變更') {
+    if (!list || (hop.useCode ? hop.useCode === 'use_origin' : hop.use === path.hops[0].use)) {
       if (path.changes.length > 1) {
         const i = path.changes[chain++];
-        content.append(el('div', 'chain-label', () => t('change.number', { number: i + 1 }), ' · ', changes[i].field));
+        content.append(el('div', 'chain-label', () => t('case.change.number', { number: i + 1 }), ' · ', changes[i].field));
       }
       list = el('ol', 'hops');
       content.append(list);
@@ -96,9 +96,9 @@ function pathCard(path, changes, expanded, sourceButton, onToggle) {
 
 function matches(path, term) {
   const contains = value => value?.toLowerCase().includes(term);
-  return contains(path.reason) || contains(path.risk) || path.hops.some(hop =>
+  return contains(reasonOf(path)) || contains(riskOf(path)) || path.hops.some(hop =>
     contains(hop.service) || contains(hop.operation) || contains(hop.field) ||
-    contains(hop.version) || contains(hop.use));
+    contains(hop.version) || contains(useOf(hop)));
 }
 
 function groupPaths(paths, term) {
@@ -117,11 +117,11 @@ function pathFilters(all, select) {
   const filters = el('div', 'ds-switch');
   filters.id = 'filters';
   filters.setAttribute('role', 'group');
-  setAttr(filters, 'aria-label', () => t('path.filter'));
+  setAttr(filters, 'aria-label', () => t('report.path.filter'));
   const keys = ['all', ...Object.keys(verdicts)];
   for (const key of ['risk', 'combined']) if (all[key].length) keys.push(key);
   const buttons = keys.map(key => {
-    const b = button('filter ds-option', () => verdicts[key] || t('path.' + key), () => select(key));
+    const b = button('filter ds-option', () => verdicts[key] || t('report.path.' + key), () => select(key));
     b.append(el('span'));
     if (key === 'risk') b.prepend(icon('warn'));
     filters.append(b);
@@ -139,12 +139,12 @@ export function renderPaths(report, sourceButton) {
   const search = el('input');
   search.type = 'search';
   search.id = 'path-query';
-  setAttr(search, 'placeholder', () => t('path.placeholder'));
-  setAttr(search, 'aria-label', () => t('path.search'));
+  setAttr(search, 'placeholder', () => t('report.path.placeholder'));
+  setAttr(search, 'aria-label', () => t('report.path.search'));
   const list = el('div');
   list.id = 'paths';
   const nav = el('nav', 'page-nav');
-  setAttr(nav, 'aria-label', () => t('path.pages'));
+  setAttr(nav, 'aria-label', () => t('report.path.pages'));
   const expand = button('quiet', '', () => {
     const open = expand.getAttribute('aria-expanded') !== 'true';
     for (const card of list.querySelectorAll('details')) card.open = open;
@@ -188,7 +188,7 @@ export function renderPaths(report, sourceButton) {
     expand.hidden = !list.querySelector('details');
     const open = !expand.hidden && !list.querySelector('details:not([open])');
     expand.setAttribute('aria-expanded', open);
-    setText(expand, () => t('path.' + (open ? 'collapse' : 'expand') + (nav.hidden ? 'All' : 'Page')));
+    setText(expand, () => t('report.path.' + (open ? 'collapse' : 'expand') + (nav.hidden ? 'All' : 'Page')));
   }
 
   function refresh() {
@@ -202,8 +202,8 @@ export function renderPaths(report, sourceButton) {
       b.setAttribute('aria-pressed', key === active);
       b.lastElementChild.textContent = groups[key].length;
     }
-    setText(result, () => t('path.count', { n: groups[active].length }));
-    const empty = el('div', 'ds-empty', () => t(paths.length ? 'path.noMatch' : 'path.none'));
+    setText(result, () => t('report.path.count', { count: groups[active].length }));
+    const empty = el('div', 'ds-empty', () => t(paths.length ? 'report.path.noMatch' : 'report.path.none'));
     pagedList(list, nav, groups[active],
       path => pathCard(path, report.request.changes, expanded, sourceButton, updateExpand),
       { empty, onPage: showPage });

@@ -1,0 +1,8 @@
+{
+  "source": "zh-TW",
+  "default": "zh-TW",
+  "locales": [
+    { "tag": "zh-TW", "name": "繁體中文" },
+    { "tag": "en", "name": "English" }
+  ]
+}

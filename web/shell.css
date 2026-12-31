@@ -58,7 +58,7 @@
 #admin:hover { background: var(--color-brand-subtle) }
 .account-prefs { margin-top: 6px; border-top: 1px solid var(--color-border); padding-top: 6px }
 #account strong + .account-prefs { margin-top: 0; border-top: 0; padding-top: 0 }
-html:lang(en) .account-prefs .ds-pref { column-gap: 8px }
+html:not(:lang(zh)) .account-prefs .ds-pref { column-gap: 8px }
 .context { height: 44px; color: var(--sub); background: var(--surface, var(--color-surface)); border-bottom: 1px solid var(--line) }
 #demo { margin-left: auto }
 .top .ds-head { height: var(--title-height); margin: 0 }
@@ -80,14 +80,16 @@ dialog { border-radius: var(--radius-md) }
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+/* The account menu may be open, so an offer to retry sits below it. */
+#toast:has(button) { top: auto; bottom: 24px; background: #a13633 }
+#toast .link { padding: 0 4px; color: inherit; text-decoration: underline; pointer-events: auto; outline-color: currentColor }
 .entry { display: grid; grid-template-columns: 55% 45%; min-height: 100dvh; color-scheme: light dark; background: var(--color-surface); color: var(--color-text-primary) }
 /* Sign-in follows the reader's choice, even over the explorer that stays dark. */
 [data-theme="light"] .entry { color-scheme: light }
 [data-theme="dark"] .entry { color-scheme: dark }
 .poster { display: grid; justify-items: center; align-content: center; gap: 12px; font-size: 15px }
-.poster.ds-art { --ds-art-ground: light-dark(#fcf1e6, var(--ds-dark-art)); color: light-dark(#58677a, #11161b) }
-.poster img { width: min(90%, 670px); height: min(48vh, 430px); object-fit: contain }
-.poster strong { color: light-dark(#1c293b, #11161b); font-size: 24px; line-height: 1.35 }
+.poster.ds-art { --ds-art-ground: #fcf1e6; padding: 24px }
+.poster strong { font-size: 24px; line-height: 1.35 }
 .access { width: min(400px, 100% - 40px); margin: auto; padding-block: 24px }
 .access h1 { font-size: 24px }
 .access div { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-block: 16px 24px; font-size: 15px }
@@ -109,8 +111,8 @@ dialog { border-radius: var(--radius-md) }
 }
 @media (max-width: 800px) {
   .entry { grid-template-columns: 100%; grid-template-rows: auto 1fr }
-  .poster { padding: 20px; gap: 4px; font-size: 15px }
-  .poster img { height: 28vh }
+  .poster.ds-art { padding: 20px; gap: 4px }
+  .poster img { max-height: 28vh; object-fit: contain }
 }
 @media (max-width: 360px) {
   .brand { font-size: 18px; margin: 0; gap: 4px }
@@ -121,5 +123,6 @@ dialog { border-radius: var(--radius-md) }
   .poster { display: none }
 }
 
-/* English replaces the Chinese markup once the modules run. Wait for it instead of showing both. */
-html:lang(en):not([data-text]) body { visibility: hidden }
+/* The page appears once its language pack is in place. */
+html:not([data-text]) body { visibility: hidden }
+.reload { display: block; margin: 40vh auto 0; padding: 8px 20px; font-size: 28px }

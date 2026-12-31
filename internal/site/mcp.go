@@ -27,7 +27,7 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	fail(w, 401, "需要獨立的 Agent 憑證")
+	fail(w, 401, agentKeyRequired)
 }
 
 func (s *Server) agentServer(p Project) http.Handler {
@@ -94,7 +94,7 @@ func (s *Server) explore(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	fail(w, 401, "需要獨立的 Agent 查詢憑證")
+	fail(w, 401, explorerKeyNeeded)
 }
 
 // Every call reads the catalog again as the bound reader, so a withdrawn
@@ -108,7 +108,7 @@ func explorerServer(a identity) http.Handler {
 			return callModel{}, scope, nil, err
 		}
 		nodes, links, gaps := callGraph(c)
-		return newCallModel(nodes, links), scope, gaps, nil
+		return newCallModel(nodes, links), scope, gaps.Gaps, nil
 	}
 	server := mcp.NewServer(&mcp.Implementation{Name: "bloodhound-explorer", Version: "1.0.0"}, nil)
 	mcp.AddTool(server, &mcp.Tool{

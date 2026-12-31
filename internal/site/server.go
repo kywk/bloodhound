@@ -18,6 +18,7 @@ import (
 
 	"bloodhound/internal/ai"
 	"bloodhound/internal/impact"
+	"bloodhound/internal/message"
 )
 
 type Server struct {
@@ -90,7 +91,7 @@ func (s *Server) auth(handler func(http.ResponseWriter, *http.Request, identity)
 	return func(w http.ResponseWriter, r *http.Request) {
 		a, ok := s.identify(r)
 		if !ok {
-			fail(w, 401, "請由站點登入並確認專案權限")
+			fail(w, 401, signInRequired)
 			return
 		}
 		handler(w, r, a)
@@ -111,7 +112,7 @@ func queryScope(w http.ResponseWriter, r *http.Request, p Project) (impact.Scope
 	q := r.URL.Query()
 	scope := impact.Scope{Environment: q.Get("environment"), At: q.Get("at")}
 	if v := q.Get("versions"); v != "" && json.Unmarshal([]byte(v), &scope.Versions) != nil {
-		fail(w, 400, "候選版本格式錯誤")
+		fail(w, 400, versionsInvalid)
 		return scope, false
 	}
 	scopeDefaults(p, &scope)
@@ -124,14 +125,14 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request, a identity) {
 	}
 	c, err := loadCatalog(r.Context(), a.p, a.user, scope, r.URL.Query().Get("query"))
 	if err != nil {
-		fail(w, 400, err.Error())
+		fail(w, 400, message.Of(err))
 		return
 	}
 	modes := []string{}
 	settings, err := s.settings(a.p)
 	if err != nil {
 		settings.DefaultMode = "off"
-		c.Gaps = append(c.Gaps, "AI 設定目前無法使用")
+		c.Add(aiSettingsUnreadable)
 	} else {
 		for _, p := range settings.Providers {
 			modes = append(modes, p.Mode)
@@ -139,30 +140,30 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request, a identity) {
 	}
 	respond(w, r, 200, map[string]any{"project": a.p.ID, "user": a.user, "admin": a.admin, "demo": a.p.Demo,
 		"environment": scope.Environment, "at": scope.At, "environments": a.p.Environments,
-		"modes": modes, "defaultMode": settings.DefaultMode, "operations": c.Operations, "gaps": c.Gaps})
+		"modes": modes, "defaultMode": settings.DefaultMode, "operations": c.Operations, "gaps": c.Gaps, "gapCodes": c.GapCodes})
 }
 func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 	if !a.admin {
-		fail(w, 403, "僅專案管理者可設定判讀方式")
+		fail(w, 403, adminRequired)
 		return
 	}
 	switch r.Method {
 	case "POST":
 		var p ai.Provider
 		if !parse(r, &p) {
-			fail(w, 400, "請核對連線設定")
+			fail(w, 400, connectionInvalid)
 			return
 		}
 		v, err := a.p.authorize(p)
 		if err != nil {
-			fail(w, 400, err.Error())
+			fail(w, 400, message.Of(err))
 			return
 		}
 		if err := ai.Test(r.Context(), v); err != nil {
-			reason := "連線或回應驗證失敗，請核對端點及金鑰設定"
+			reason := connectionFailed
 			var problem ai.Problem
 			if errors.As(err, &problem) {
-				reason = problem.Error()
+				reason = problem.Message
 			}
 			fail(w, 502, reason)
 			return
@@ -171,23 +172,23 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 	case "PUT":
 		var st Settings
 		if !parse(r, &st) {
-			fail(w, 400, "設定格式錯誤")
+			fail(w, 400, settingsInvalid)
 			return
 		}
 		st, err := a.p.checked(st)
 		if err != nil {
-			fail(w, 400, err.Error())
+			fail(w, 400, message.Of(err))
 			return
 		}
 		if persist(filepath.Join(s.dir, a.p.ID, "settings.json"), st) != nil {
-			fail(w, 500, "無法儲存設定")
+			fail(w, 500, settingsNotSaved)
 			return
 		}
 		respond(w, r, 200, st)
 	default:
 		set, err := s.settings(a.p)
 		if err != nil {
-			fail(w, 500, "設定無法讀取，請核對站點允許清單")
+			fail(w, 500, settingsUnreadable)
 			return
 		}
 		respond(w, r, 200, set)
@@ -197,7 +198,7 @@ func (s *Server) manage(w http.ResponseWriter, r *http.Request, a identity) {
 func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 	var req impact.Request
 	if !parse(r, &req) {
-		fail(w, 400, "變更案格式錯誤")
+		fail(w, 400, caseInvalid)
 		return
 	}
 	scopeDefaults(a.p, &req.Scope)
@@ -210,17 +211,17 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 	}
 	provider, ok := st.selectProvider(req.Mode)
 	if !ok {
-		fail(w, 400, "所選 AI 管道未啟用")
+		fail(w, 400, aiModeUnavailable)
 		return
 	}
 	cat, err := loadCatalog(r.Context(), a.p, a.user, req.Scope, "")
 	if err != nil {
-		fail(w, 400, err.Error())
+		fail(w, 400, message.Of(err))
 		return
 	}
 	result, err := impact.Analyze(cat, req)
 	if err != nil {
-		fail(w, 400, err.Error())
+		fail(w, 400, message.Of(err))
 		return
 	}
 	visible := versions(cat)
@@ -233,7 +234,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 	job.Visible = visible
 	path := s.path(a.p.ID, job.Report.ID)
 	if persist(path, job) != nil {
-		fail(w, 500, "報告儲存失敗")
+		fail(w, 500, reportNotSaved)
 		return
 	}
 	if job.Report.AI.Status == "queued" {
@@ -242,7 +243,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 		default:
 			job.Report.AI.Status = "failed"
 			if persist(path, job) != nil {
-				fail(w, 500, "無法更新排程狀態")
+				fail(w, 500, queueNotUpdated)
 				return
 			}
 		}
@@ -252,7 +253,7 @@ func (s *Server) create(w http.ResponseWriter, r *http.Request, a identity) {
 func (s *Server) get(w http.ResponseWriter, r *http.Request, a identity) {
 	rec, ok := s.authorized(r.Context(), a, r.PathValue("id"))
 	if !ok {
-		fail(w, 404, "找不到可讀的報告")
+		fail(w, 404, reportNotFound)
 		return
 	}
 	respondReport(w, r, rec.Report)
@@ -316,7 +317,9 @@ func checkEvidence(ctx context.Context, a identity, rec record) bool {
 	}
 	// Deployment gaps describe resolution at submission time. Replaying pinned
 	// versions skips deployment lookup, so those warnings need not recur.
-	stored := rec.Report.Result
+	// Reports from before the message codes must still match.
+	stored := rec.Report.Result.WithoutCodes()
+	current = current.WithoutCodes()
 	stored.Gaps, current.Gaps = nil, nil
 	before, _ := json.Marshal(stored)
 	after, _ := json.Marshal(current)

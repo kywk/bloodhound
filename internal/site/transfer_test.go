@@ -44,9 +44,10 @@ func unzip(t *testing.T, w *httptest.ResponseRecorder) string {
 func TestAssets(t *testing.T) {
 	script := strings.Repeat("export const demo = 1;\n", 100)
 	s, err := New(t.Context(), "", demoPath, t.TempDir(), fstest.MapFS{
-		"index.html":     {Data: []byte(`<!doctype html><a href="/">home</a><script src="/app.js"></script>`)},
-		"app.js":         {Data: []byte(script)},
-		"brand/mark.png": {Data: []byte("\x89PNG" + strings.Repeat("x", 2000))},
+		"index.html":            {Data: []byte(`<!doctype html><a href="/">home</a><script src="/app.js"></script>`)},
+		"app.js":                {Data: []byte(script)},
+		"brand/mark.png":        {Data: []byte("\x89PNG" + strings.Repeat("x", 2000))},
+		"locales/en/shell.json": {Data: []byte(`{"title":"` + strings.Repeat("text ", 400) + `"}`)},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -78,6 +79,10 @@ func TestAssets(t *testing.T) {
 	}
 	if w := fetch(s, "HEAD", "/app.js"); w.Code != 200 || w.Body.Len() != 0 {
 		t.Fatal(w)
+	}
+	if w := fetch(s, "GET", "/locales/en/shell.json", "Accept-Encoding", "gzip"); w.Code != 200 || w.Header().Get("Content-Encoding") != "gzip" ||
+		w.Header().Get("Content-Type") != "application/json" {
+		t.Fatal("language packs are compressed", w.Header())
 	}
 	// Pages point at files that never change below one release path.
 	home := fetch(s, "GET", "/")

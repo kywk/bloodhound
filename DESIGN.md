@@ -1,11 +1,11 @@
 ---
-design-version: 1.6.0
+design-version: 1.7.0
 navigation-pattern: topbar
 ---
 
 # Bloodhound 介面設計
 
-> **共用設計以 [DogStack](https://github.com/kywk/DogStack) 為準。** 任何介面、版型或樣式工作開始前，必須先讀 DogStack 的 [DESIGN.md](https://github.com/kywk/DogStack/blob/main/DESIGN.md)（本機位於 `~/workspace/DogStack`）。嚴格共用層與本檔衝突時，以 DogStack 為準。本專案的 `web/dogstack.css` 與 `web/theme.js` 由 DogStack 同步，禁止直接修改；共用元件的異動先改 DogStack，再同步回來。主色由本專案的 `--color-brand-*` 覆寫。
+> **共用設計以 [DogStack](https://github.com/kywk/DogStack) 為準。** 任何介面、版型或樣式工作開始前，必須先讀 DogStack 的 [DESIGN.md](https://github.com/kywk/DogStack/blob/main/DESIGN.md)（本機位於 `~/workspace/DogStack`）。嚴格共用層與本檔衝突時，以 DogStack 為準。本專案的 `web/dogstack.css`、`web/theme.js`、`web/dogstack-i18n.js` 與 `ci/dogstack-i18n-check.mjs` 由 DogStack 同步，禁止直接修改；共用元件的異動先改 DogStack，再同步回來。主色由本專案的 `--color-brand-*` 覆寫。
 
 Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的影響。影響分析建立可重驗的報告，架構探索提供唯讀呼叫圖與清單。兩頁共用 [shell.css](web/shell.css) 和 [shell.js](web/shell.js)，並在其後載入 [dogstack.css](web/dogstack.css)。
 
@@ -23,7 +23,7 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 ## 品牌與色彩
 
-[品牌目錄](web/brand/) 的尋血獵犬圖像為暫定版。完整識別用 logo.png，頂欄用 mark.svg，分頁用 favicon.svg，驗證入口用 login-art.webp（1536 × 1024）。logo.png 只供文件與對外使用，網頁不載入。工作台保留報告空間，頂欄以圖標搭配文字。
+[品牌目錄](web/brand/) 的尋血獵犬圖像為暫定版。完整識別用 logo.png，頂欄用 mark.svg，分頁用 favicon.svg，驗證入口用 hero.webp（1280 × 640，由 README 的 [hero.png](docs/assets/brand/hero.png) 轉出）。logo.png 只供文件與對外使用，網頁不載入。工作台保留報告空間，頂欄以圖標搭配文字。
 
 | CSS 變數 | 用途與值 |
 |---|---|
@@ -50,16 +50,17 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 - 工作台與驗證入口支援系統、淺色、深色，預設跟隨系統。顏色寫成 `light-dark(淺色, 深色)`，深色底盤引用 `--ds-dark-*`。
 - 登入後在右上「更多功能」切換，驗證入口在右上「顯示設定」切換。兩處由 [shell.js](web/shell.js) 的 `preferences` 產生，主題在上、語言在下。架構探索固定深色，只顯示語言列。
 - 欄位在深色主題使用頁底色與 `--ds-dark-field` 邊框，和面板區分。程式碼節錄維持深底。
-- 驗證入口插畫用 `.ds-art`，深色底用共用的 `--ds-dark-art`，插畫上的文字在深色主題用 #11161B。
+- 驗證入口插畫用 `.ds-art`，兩種主題都是淺底深字，完整顯示不裁切。只有右側登入區隨主題切換。
 - 官網維持淺色，內嵌展示以 `?theme=light` 固定，獨立展示跟隨系統。
 
 ### 語言
 
 - 工作台、架構探索與驗證入口提供繁體中文與英文，預設繁體中文。狀態只用 [theme.js](web/theme.js) 的 `dogstackLocale`。切換後選單保持開啟，輸入、篩選、分頁與展開狀態不變。
-- 文字放在三份對照表：共用的 [text-common.js](web/text-common.js)、工作台的 [text-case.js](web/text-case.js)、探索的 [text-explore.js](web/text-explore.js)。兩種語言鍵相同，由 [i18n.mjs](tests/i18n.mjs) 檢查。HTML 用 `data-i18n` 標鍵並保留中文原文。
-- 整句翻譯，數值用 `{n}` 代入，單複數寫成 `{n|path|paths}`。日期與數字依介面語言格式化，時區不變。
-- 伺服器的判定理由、風險、用途標籤、資料缺口與錯誤訊息沒有代碼，照原文顯示。使用者填寫的內容、AI 產出、證據與合成資料也不翻譯。送往伺服器的值與語言無關。
-- 英文較長，只在 `html:lang(en)` 調整窄欄排列，中文版面不變。
+- 文字放在 [web/locales/](web/locales/manifest.json) 的語言包，由 DogStack 的 `dogstack-i18n.js` 讀取，[i18n.js](web/i18n.js) 只負責接到畫面。HTML 只標 `data-i18n` 鍵，頁面在 `<html data-packs>` 列出需要的檔案。只下載目前語言，就緒後才顯示畫面。載入失敗時保留原語言並提供重試。
+- 整句翻譯，數值用 `{count}` 或 `{count, number}` 代入，單複數寫成 `one`、`other`。日期與數字依介面語言格式化，時區不變。
+- 新增語言時加入語言包、`manifest.json` 一列與兩頁 `theme.js` 的 `data-locales`，不必改程式。選單依 `manifest.json` 產生，超過三種改用下拉選單。
+- 伺服器的判定理由、風險、用途標籤、資料缺口與錯誤訊息附有代碼，譯文在各語言的 `server.json`。中文介面、沒有代碼的舊報告與未知代碼顯示伺服器原文。使用者填寫的內容、契約檔的說明、AI 產出、證據與合成資料不翻譯。送往伺服器的值與語言無關。
+- 中文以外的語言較長，只在 `html:not(:lang(zh))` 調整窄欄排列，中文版面不變。
 
 頂欄導覽 15 px、項目高 40 px、圖示 20 px。內容外距左右隨視窗調整為 16 至 40 px。600 px 以下欄位高 44 px。緊密的圖表工具及行內連結可縮小，保留鍵盤焦點和文字名稱。線條粗 1.8、圓角端點、24 × 24 座標。對話框使用原生 dialog、具名標題與可捲動內容，頁首與頁尾固定。操作與欄位選單寬 580 px、證據 800 px、時間與版本 520 px。多行欄位隨內容增高，上限 40vh。完成提示在右上約 3 秒，錯誤留在操作附近，進度與判定保留文字。
 
@@ -94,7 +95,7 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 ### 固定文案
 
-動作在按鈕、提示與文件中使用同一名稱。判定、種類與方向的代碼集中在 [terms.js](web/terms.js)，兩種語言的文字在對照表。英文譯名見[詞彙表](GLOSSARY.md#英文譯名)。
+動作在按鈕、提示與文件中使用同一名稱。判定、種類與方向的代碼集中在 [terms.js](web/terms.js)，各語言的文字在語言包。英文譯名見[詞彙表](GLOSSARY.md#英文譯名)。
 
 | 位置 | 文案 |
 |---|---|
@@ -155,7 +156,7 @@ Bloodhound 讓維運工程師分析 API 欄位異動對下游服務與畫面的�
 
 ### 雙語與零外部依賴 / Bilingual Scope & Zero-CDN Policy
 
-- **雙語範圍 / Bilingual Scope**：初始 HTML 與 `site.js` 英文文案一致。官網預設以英文載入（`<html lang="en">`），透過頂欄切換器在原頁切換英文（`en`）與繁體中文（`zh-TW`），涵蓋頁面、功能分頁與操作說明。內嵌展示直接載入合成資料 Demo，以 `?lang=` 帶入官網語言，切換時同步且不重新載入，並隱藏重複導覽。獨立展示與產品頁使用自己的[語言選擇](#語言)。Bloodhound 示範模式依既有設計免登入直接進入工作台（正式環境由反向代理驗證身分）。
+- **雙語範圍 / Bilingual Scope**：文字放在 [site/locales/](site/locales/manifest.json)，格式與產品相同，語言按鈕由 `manifest.json` 產生。初始 HTML 與英文語言包一致，由 [i18n.mjs](tests/i18n.mjs) 核對。官網預設以英文載入（`<html lang="en">`），透過頂欄切換器在原頁切換英文（`en`）與繁體中文（`zh-TW`），涵蓋頁面、功能分頁與操作說明。內嵌展示直接載入合成資料 Demo，以 `?lang=` 帶入官網語言，切換時同步且不重新載入，並隱藏重複導覽。獨立展示與產品頁使用自己的[語言選擇](#語言)。Bloodhound 示範模式依既有設計免登入直接進入工作台（正式環境由反向代理驗證身分）。
 - **零外部 CDN / Zero External CDN**：字體僅使用本機 `"Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif` 與等寬字堆疊，不載入任何外部字體或腳本 CDN。
 
 Initial HTML matches the English strings in `site.js`. The language switch updates the homepage including preview tabs and instructions in place. The embedded demo follows the homepage language without reloading. The standalone demo keeps its own language choice. Serve all fonts and scripts locally.
@@ -193,6 +194,7 @@ Bloodhound uses a top bar only. Both pages and the standalone demo display the m
 
 ## 版本紀錄
 
+- **1.7.0**　套用 DogStack 1.8.0。介面文字改為語言包，伺服器句子附代碼並提供英文。驗證入口改用 README 主視覺，插畫固定淺底。
 - **1.6.0**　套用 DogStack 1.7.0，工作台、架構探索與驗證入口新增英文介面與語言選單。官網內嵌展示跟隨官網語言。
 - **1.5.0**　套用 DogStack 1.6.0，工作台與驗證入口新增深色主題與主題選單。架構探索改用共用深色底盤，維持固定深色。
 - **1.4.0**　套用 DogStack 1.1.1。頁首、面板、切換鈕、狀態、屬性清單與下拉選單改用共用元件。報告改為三個分頁。移除卡片套卡片、圖示方塊底、有色陰影與登入頁漸層，字級最小 12 px，字重收斂為 400、600、700。

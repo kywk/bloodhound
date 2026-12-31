@@ -288,5 +288,5 @@ dialog label > :is(input, textarea) { margin-top: 5px }
 
 /* English labels need the full width of the narrow directory. */
 @media (max-width: 360px), (min-width: 901px) and (max-width: 1180px) {
-  html:lang(en) .filters { grid-template-columns: minmax(0, 1fr) }
+  html:not(:lang(zh)) .filters { grid-template-columns: minmax(0, 1fr) }
 }

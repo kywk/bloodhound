@@ -39,7 +39,7 @@ func TestVerdicts(t *testing.T) {
 		"read only":                {change("remove"), Edge{Use: "read", Field: "x"}, "output", "unknown", false},
 	} {
 		got := evaluate(tc.change, tc.edge, tc.direction)
-		if got.status != tc.status || (got.risk != "") != tc.risk || got.reason == "" {
+		if got.status != tc.status || (got.risk.Code != "") != tc.risk || got.reason.Code == "" {
 			t.Errorf("%s: %+v", name, got)
 		}
 	}

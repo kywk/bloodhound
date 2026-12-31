@@ -19,10 +19,12 @@ function updateSummary() {
   error('scope-error');
   try {
     const entries = Object.values(readPins());
-    const counts = { services: entries.length, versions: entries.reduce((n, list) => n + list.length, 0) };
-    setText($('pin-summary'), () => t(entries.length ? 'scope.summary' : 'scope.summaryEmpty', counts));
+    const total = entries.reduce((n, list) => n + list.length, 0);
+    setText($('pin-summary'), () => (entries.length
+      ? t('common.scope.summary', { count: entries.length, versions: t('common.scope.versions', { count: total }) })
+      : t('common.scope.summaryEmpty')));
   } catch {
-    setText($('pin-summary'), () => t('scope.summaryPartial'));
+    setText($('pin-summary'), () => t('common.scope.summaryPartial'));
   }
 }
 
@@ -37,7 +39,7 @@ function collectPins(adding) {
   try {
     pins = readPins();
   } catch {
-    error('scope-error', () => t('scope.badJson'));
+    error('scope-error', () => t('common.scope.badJson'));
     versions.focus();
     return;
   }
@@ -45,7 +47,7 @@ function collectPins(adding) {
   const value = version.value.trim();
   if (!adding && !key && !value) return pins;
   if (!key || !value) {
-    error('scope-error', () => t('scope.needBoth'));
+    error('scope-error', () => t('common.scope.needBoth'));
     (key ? version : service).focus();
     return;
   }

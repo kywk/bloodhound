@@ -119,6 +119,7 @@ async function checkTypography(page) {
       await graph.locator('#inside').click();
       if (width < 1280) await toggle.click();
       await page.locator('[data-locale="zh-TW"]').click();
+      await page.locator('html[lang="zh-TW"]').waitFor();
       if (width < 1280) {
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
         await toggle.click();

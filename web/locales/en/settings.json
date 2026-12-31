@@ -1,0 +1,22 @@
+{
+  "title": "AI review settings",
+  "hint": "Enter server environment variable names only, never the keys. Saving replaces the project settings with the enabled providers.",
+  "demo": "The demo only previews these fields. For real connections, a site administrator must first approve the destination and credentials.",
+  "default": "Default review method",
+  "save": "Save settings",
+  "saved": "AI settings saved",
+  "a2aUrl": "A2A HTTP+JSON base URL (with version)",
+  "url": "Service root URL (without /v1)",
+  "model": "Model",
+  "modelPlaceholder": "Model name",
+  "project": "Canonical project ID",
+  "alias": "Agent alias",
+  "aliasPlaceholder": "Published alias",
+  "keyEnv": "Key environment variable",
+  "keyEnvHint": "Enter the variable name, not the key itself",
+  "timeout": "Timeout in seconds",
+  "test": "Test connection",
+  "testing": "Testing…",
+  "testFailed": "Connection failed",
+  "testDone": "Connection succeeded"
+}

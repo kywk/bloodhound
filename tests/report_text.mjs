@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { start } from '../web/i18n.js';
 import { reportText } from '../web/report-text.js';
+
+const packs = () => start(['common', 'case', 'report'], async name =>
+  JSON.parse(readFileSync(new URL('../web/locales/' + name, import.meta.url), 'utf8')));
+await packs();
 
 const hop = (service, operation) => ({ service, operation, version: 'v1', field: 'amount', use: '顯示' });
 const path = (status, service, reason, risk) => ({ status, reason, risk, changes: [0], hops: [hop('erp', 'Z'), hop(service, 'GET /' + service)] });
@@ -24,11 +30,24 @@ assert.ok(!text.includes('secret source') && !text.includes('GET /status'));
 const clean = reportText({ ...report, gaps: [], paths: [], stats: { ...report.stats, affected: 0, unknown: 0 } });
 assert.ok(!clean.includes('## 有影響') && !clean.includes('不代表沒有影響'));
 
-// The summary follows the interface language. Case values and server reasons stay as written.
-globalThis.dogstackLocale = { value: 'en' };
+// The summary follows the interface language. Case values stay as written, and so do the
+// sentences of reports from before the codes.
+globalThis.window = { dogstackLocale: { value: 'en' }, addEventListener() {} };
+await packs();
 const english = reportText(report);
 assert.match(english, /^# Impact analysis: sap:Z \(1\)\n/);
 assert.match(english, /1\. Meaning change · Output · amount \(未稅 → 含稅\)\n2\. Add field · Output · fee\n/);
 assert.match(english, /1 service, 1 API, 0 UI features\. Paths: 2 affected, 1 need review, 1 excluded\./);
 assert.match(english, /## Affected\n- billing · GET \/billing \(v1\): 計算; 驗證\n {2}- Risk: 重複課稅\n\n## Needs review\n- audit/);
-delete globalThis.dogstackLocale;
+
+const coded = reportText({
+  ...report,
+  gapCodes: [{ code: 'gap_version_without_evidence', params: { service: 'audit', version: 'v1' } }],
+  paths: [
+    { ...report.paths[0], reasonCode: 'value_displayed', riskCode: 'risk_parse_value', riskParams: { after: '含稅' } },
+    { ...report.paths[1], reasonCode: 'from_a_newer_server' }
+  ]
+});
+assert.match(coded, /GET \/billing \(v1\): The screen shows this value directly\. Check its content and format; 驗證\n/);
+assert.match(coded, / {2}- Risk: Parsing fails on “含稅”/);
+assert.match(coded, /## Data gaps\n- Selected version audit@v1 has no usable evidence\n/);

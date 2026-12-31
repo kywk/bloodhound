@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"bloodhound/internal/message"
 )
 
 // Compressing less than one network packet saves nothing.
@@ -47,7 +49,7 @@ func compressible(r *http.Request, size int) bool {
 func respond(w http.ResponseWriter, r *http.Request, status int, v any) {
 	var body bytes.Buffer
 	if err := json.NewEncoder(&body).Encode(v); err != nil {
-		fail(w, 500, "無法產生回應")
+		fail(w, 500, responseFailed)
 		return
 	}
 	writeJSON(w, r, status, body.Bytes())
@@ -71,10 +73,13 @@ func writeJSON(w http.ResponseWriter, r *http.Request, status int, body []byte) 
 	z.Close()
 }
 
-func fail(w http.ResponseWriter, status int, msg string) {
+func fail(w http.ResponseWriter, status int, m message.Message) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+	json.NewEncoder(w).Encode(struct {
+		Error string `json:"error"`
+		message.Note
+	}{m.Error(), m.Note})
 }
 
 // Only issue a validator for the public report, after authorization and
@@ -83,7 +88,7 @@ func fail(w http.ResponseWriter, status int, msg string) {
 func respondReport(w http.ResponseWriter, r *http.Request, data report) {
 	var body bytes.Buffer
 	if err := json.NewEncoder(&body).Encode(data); err != nil {
-		fail(w, 500, "無法產生報告")
+		fail(w, 500, reportFailed)
 		return
 	}
 	w.Header().Set("ETag", weakTag(body.Bytes()))
@@ -122,7 +127,7 @@ func newAsset(name string, body []byte) asset {
 	if a.kind == "" {
 		a.kind = http.DetectContentType(body)
 	}
-	if strings.HasPrefix(a.kind, "text/") || strings.HasPrefix(a.kind, "image/svg") {
+	if strings.HasPrefix(a.kind, "text/") || strings.HasPrefix(a.kind, "image/svg") || a.kind == "application/json" {
 		var zipped bytes.Buffer
 		z, _ := gzip.NewWriterLevel(&zipped, gzip.BestCompression)
 		z.Write(body)

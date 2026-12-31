@@ -42,6 +42,7 @@
 | [0008](adr/0008-architecture-explorer.md) | 架構探索與影響分析共用資料 |
 | [0009](adr/0009-internal-call-visibility.md) | 內部方法只給原始碼讀者 |
 | [0010](adr/0010-cache-without-authorization.md) | 只快取不含授權結果的資料 |
+| [0011](adr/0011-codes-beside-sentences.md) | 伺服器句子旁附代碼供翻譯 |
 
 ## 進度與紀錄
 

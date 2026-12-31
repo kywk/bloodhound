@@ -1,5 +1,5 @@
 /*
- * DogStack 1.7.0 — 跨專案共用元件庫
+ * DogStack 1.8.0 — 跨專案共用元件庫
  * 本檔由 DogStack repo 同步，請勿在各專案手改。改動流程見該 repo 的 AGENTS.md。
  *
  * 嚴格共用：--ds-* 尺寸變數、版面與元件結構。各專案不得覆寫。
@@ -23,7 +23,6 @@
   --ds-dark-field: #6c7c8c;
   --ds-dark-text: #e4eaf0;
   --ds-dark-muted: #a4b1be;
-  --ds-dark-art: color-mix(in oklab, var(--ds-accent) 18%, #78828d);
 }
 
 /* 顏色：各專案可在 :root 覆寫。:where 讓覆寫不受載入順序影響。 */
@@ -122,9 +121,10 @@
 /* 瀏覽器預設的提示文字在深色底上過暗 */
 :where(input, textarea)::placeholder { color: light-dark(#757575, var(--ds-dark-muted)); }
 
-/* ---------- 登入插畫：白底插畫融入底色，深色主題不留白框 ---------- */
-.ds-art { background: var(--ds-art-ground, light-dark(var(--ds-accent-soft), var(--ds-dark-art))); color: light-dark(#1c293b, #11161b); }
-.ds-art img { mix-blend-mode: multiply; }
+/* ---------- 登入插畫：與 README 的 HERO 圖相同，兩種主題都用淺底，只有表單側隨主題換色 ----------
+   底色只收固定色值。部分建置工具會在 :root 就決定 light-dark()，引用主色變數會在深色主題變暗。 */
+.ds-art { color-scheme: light; background: var(--ds-art-ground, #eef1f5); color: #1c293b; }
+.ds-art img { width: min(100%, 680px); height: auto; mix-blend-mode: multiply; }
 
 /* ---------- 工具列：左側範圍，右側搜尋、篩選、主要動作 ---------- */
 .ds-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-gap-tight); min-width: 0; margin: 0 0 var(--ds-gap); padding: 0; border: 0; background: none; font-size: var(--ds-text-small); }

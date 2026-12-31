@@ -142,7 +142,7 @@ func (p Project) authorize(v ai.Provider) (ai.Provider, error) {
 			return v, ai.Validate(v)
 		}
 	}
-	return v, errors.New("端點、模式或金鑰參照不在專案允許清單內")
+	return v, destinationNotAllowed
 }
 func (p Project) checked(set Settings) (Settings, error) {
 	if set.DefaultMode == "" {
@@ -154,7 +154,7 @@ func (p Project) checked(set Settings) (Settings, error) {
 	seen := map[string]bool{"off": true}
 	for i, v := range set.Providers {
 		if seen[v.Mode] {
-			return set, errors.New("管道不可重複")
+			return set, providerDuplicated
 		}
 		seen[v.Mode] = true
 		var err error
@@ -164,7 +164,7 @@ func (p Project) checked(set Settings) (Settings, error) {
 		}
 	}
 	if !seen[set.DefaultMode] {
-		return set, errors.New("預設管道尚未啟用")
+		return set, defaultModeDisabled
 	}
 	return set, nil
 }

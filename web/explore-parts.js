@@ -18,27 +18,27 @@ export function tableRow(body, ...cells) {
 export function identity(item) {
   const image = item.operations ? 'server' : item.protocol === 'ui' ? 'screen' : item.protocol === 'sap' ? 'box' : 'code';
   const kind = methodKinds.includes(item.kind) ? item.kind : 'method';
-  const about = () => (item.internal ? t('detail.inService', { service: item.service, kind: t('method.' + kind) })
-    : item.operations ? t('level.operations', { n: item.operations.length })
+  const about = () => (item.internal ? t('explore.detail.inService', { service: item.service, kind: t('explore.method.' + kind) })
+    : item.operations ? t('explore.level.operations', { count: item.operations.length })
     : item.service + ' · ' + (protocols[item.protocol] || item.protocol) + (item.module ? ' · ' + item.module : ''));
   return el('div', 'identity', el('span', 'badge', icon(image)),
     el('div', '', el('p', 'detail-name' + (item.operations ? '' : ' mono'), item.name), el('p', 'hint', about)));
 }
 
 export function copyField(name, value) {
-  const copy = button('tool', icon('copy'), () => copyText(value, () => t('field.' + name + '.copied')));
-  setAttr(copy, 'aria-label', () => t('field.' + name + '.copy'));
-  return el('div', 'field', el('span', 'hint', () => t('field.' + name)), el('div', 'value', el('code', 'mono', value), copy));
+  const copy = button('tool', icon('copy'), () => copyText(value, () => t('explore.field.' + name + '.copied')));
+  setAttr(copy, 'aria-label', () => t('explore.field.' + name + '.copy'));
+  return el('div', 'field', el('span', 'hint', () => t('explore.field.' + name)), el('div', 'value', el('code', 'mono', value), copy));
 }
 
-export const basisTag = basis => el('span', 'basis ' + basis, () => t('basis.' + basis));
+export const basisTag = basis => el('span', 'basis ' + basis, () => t('explore.basis.' + basis));
 
 export function sites(link) {
-  if (!link.sites.length) return el('span', 'hint', () => t('sites.none'));
+  if (!link.sites.length) return el('span', 'hint', () => t('explore.sites.none'));
   const rest = link.siteCount - link.sites.length;
-  return el('details', 'sites', el('summary', '', () => t('sites.count', { n: link.siteCount })),
+  return el('details', 'sites', el('summary', '', () => t('explore.sites.count', { count: link.siteCount })),
     el('ul', 'mono', ...link.sites.map(site => el('li', '', place(site))),
-      rest > 0 ? el('li', 'hint', () => t('sites.rest', { n: rest })) : null));
+      rest > 0 ? el('li', 'hint', () => t('explore.sites.rest', { count: rest })) : null));
 }
 
 export function facts(entries) {
@@ -47,10 +47,10 @@ export function facts(entries) {
 
 export function listText({ title, scope, summary, links, caveat }) {
   const name = item => (item.operations || item.internal ? item.name : item.service + ' ' + item.name + ' @ ' + item.version);
-  return [t('listing.title', { title, scope }), summary,
-    ...links.map(link => t(link.sites?.length ? 'listing.linkSites' : 'listing.link', {
-      caller: name(link.caller), callee: name(link.callee), basis: t('basis.' + link.basis),
-      places: link.sites?.map(place).join(t('listing.join'))
+  return [t('explore.listing.title', { title, scope }), summary,
+    ...links.map(link => t(link.sites?.length ? 'explore.listing.linkSites' : 'explore.listing.link', {
+      caller: name(link.caller), callee: name(link.callee), basis: t('explore.basis.' + link.basis),
+      places: link.sites?.map(place).join(t('explore.listing.join'))
     })),
     caveat].join('\n');
 }

@@ -96,6 +96,7 @@ strong, b { font-weight: 600; }
   background: rgb(0 0 0 / 0.22);
 }
 
+[data-text="loading"] body { visibility: hidden }
 .locale-btn { background: transparent; color: #fff; }
 .locale-btn:hover { background: rgb(0 0 0 / 0.28); }
 .locale-btn.active,

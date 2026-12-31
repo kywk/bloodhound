@@ -4,8 +4,10 @@ from contextlib import ExitStack
 
 if __package__:
     from .ci_evidence import BAD_FILE, SHA, bundle_for
+    from .gaps import Gap, listed
 else:
     from ci_evidence import BAD_FILE, SHA, bundle_for
+    from gaps import Gap, listed
 
 
 KINDS = {"http": "operation", "ui": "feature"}
@@ -14,11 +16,11 @@ COLUMNS = "id, kind, name, qualified_name, file_path, start_line, end_line"
 
 
 def empty(state, *gaps):
-    return {"state": state, "entry": 0, "truncated": False, "nodes": [], "links": [], "gaps": list(gaps)}
+    return {"state": state, "entry": 0, "truncated": False, "nodes": [], "links": [], **listed(gaps)}
 
 
-def unavailable(reason="無法取得這個版本的內部方法。"):
-    return empty("unavailable", reason)
+def unavailable(code="internals_unavailable"):
+    return empty("unavailable", Gap(code))
 
 
 def safe(file):
@@ -85,7 +87,7 @@ def walk(graph, start):
             if line and line not in link["lines"]:
                 link["lines"].append(line)
     return {"state": "available", "entry": 0, "truncated": truncated, "nodes": nodes, "links": list(links.values()),
-            "gaps": ["部分方法的檔案位置無法核對，未列入。"] if unsafe else []}
+            **listed([Gap("internals_location_unverified")] if unsafe else [])}
 
 
 def read(client, db, reader, site, request):
@@ -102,9 +104,9 @@ def read(client, db, reader, site, request):
     with ExitStack() as stack:
         bundle = bundle_for(stack, site, reader.user_id, result.snapshot, set())
         if not bundle or bundle.graph is None:
-            return unavailable("缺少可核對的同版 CodeGraph 索引。")
+            return unavailable("internals_index_missing")
         try:
             start = entry_for(bundle.graph, result.entities[0]["evidence"])
-            return walk(bundle.graph, start) if start else unavailable("無法由可讀證據確認唯一的入口方法。")
+            return walk(bundle.graph, start) if start else unavailable("internals_entry_unknown")
         except BAD_FILE:
             return unavailable()

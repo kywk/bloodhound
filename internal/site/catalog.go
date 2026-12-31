@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -14,6 +12,7 @@ import (
 	"time"
 
 	"bloodhound/internal/impact"
+	"bloodhound/internal/message"
 )
 
 type operationVersion struct{ id, version string }
@@ -33,18 +32,18 @@ type selection struct {
 
 func loadCatalog(ctx context.Context, p Project, user string, scope impact.Scope, query string) (impact.Catalog, error) {
 	c := selection{
-		catalog: impact.Catalog{Operations: []impact.Operation{}, Gaps: []string{}},
+		catalog: impact.Catalog{Operations: []impact.Operation{}, List: message.NewList()},
 		scope:   scope, selected: map[operationVersion]bool{}, ids: map[string]bool{},
 		requested: map[serviceVersion]bool{},
 	}
 	at, err := time.Parse(time.RFC3339, scope.At)
 	if err != nil || !slices.Contains(p.Environments, scope.Environment) {
-		return c.catalog, errors.New("請選擇有效環境與含時區的查詢時間")
+		return c.catalog, scopeInvalid
 	}
 	c.at = at
 	for service, vs := range scope.Versions {
 		if strings.TrimSpace(service) == "" || len(vs) == 0 || slices.Contains(vs, "") {
-			return c.catalog, errors.New("候選版本必須指定服務與至少一個非空白版本")
+			return c.catalog, versionsIncomplete
 		}
 		for _, v := range vs {
 			c.requested[serviceVersion{service, v}] = false
@@ -53,7 +52,7 @@ func loadCatalog(ctx context.Context, p Project, user string, scope impact.Scope
 	for _, path := range p.Sources {
 		part, err := readSource(path)
 		if err != nil {
-			return c.catalog, errors.New("無法載入專案契約與對照")
+			return c.catalog, contractsUnavailable
 		}
 		if err := c.appendPart(part); err != nil {
 			return c.catalog, err
@@ -91,7 +90,7 @@ func (c *selection) appendPart(part impact.Catalog) error {
 	c.catalog.Operations = slices.Grow(c.catalog.Operations, len(part.Operations))
 	for _, op := range part.Operations {
 		if op.ID == "" || op.Service == "" || op.Version == "" || op.Name == "" {
-			return errors.New("操作缺少識別欄位")
+			return operationIncomplete
 		}
 		key := operationVersion{op.ID, op.Version}
 		if !c.selectVersion(op) {
@@ -101,7 +100,7 @@ func (c *selection) appendPart(part impact.Catalog) error {
 			continue
 		}
 		if c.selected[key] {
-			return errors.New("操作版本重複，請核對提供端及版本")
+			return operationDuplicated
 		}
 		c.selected[key] = true
 		c.ids[op.ID] = true
@@ -111,7 +110,7 @@ func (c *selection) appendPart(part impact.Catalog) error {
 		c.catalog.Operations = append(c.catalog.Operations, op)
 	}
 	c.edges = append(c.edges, part.Edges)
-	c.catalog.Gaps = append(c.catalog.Gaps, part.Gaps...)
+	c.catalog.Join(part.List)
 	return nil
 }
 
@@ -131,7 +130,7 @@ func adapterCatalog(ctx context.Context, p Project, user string, scope impact.Sc
 		Query   string `json:"query"`
 	}{scope, p.ID, user, query}, &part)
 	if err != nil {
-		return impact.Catalog{}, errors.New("知識庫無法查詢或授權已失效")
+		return impact.Catalog{}, knowledgeUnavailable
 	}
 	return part, nil
 }
@@ -172,18 +171,17 @@ func (c *selection) finish(query string) {
 		}
 	}
 	if unpinned {
-		cat.Gaps = append(cat.Gaps, "存在未指定消費端版本的對照")
+		cat.Add(consumerUnpinned)
 	}
 	if unreadable {
-		cat.Gaps = append(cat.Gaps, "部分消費端版本沒有可讀的操作，無法展開")
+		cat.Add(consumerUnreadable)
 	}
 	for key, found := range c.requested {
 		if !found {
-			cat.Gaps = append(cat.Gaps, fmt.Sprintf("選定版本 %s@%s 缺少可用證據", key.service, key.version))
+			cat.Add(versionWithoutProof.With("service", key.service, "version", key.version))
 		}
 	}
-	slices.Sort(cat.Gaps)
-	cat.Gaps = slices.Compact(cat.Gaps)
+	cat.List = cat.Sorted()
 	if query != "" {
 		term := strings.ToLower(query)
 		cat.Operations = slices.DeleteFunc(cat.Operations, func(o impact.Operation) bool {

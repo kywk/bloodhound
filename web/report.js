@@ -14,7 +14,7 @@ const aiTones = {
 };
 // The tab title names the open operation, if any.
 const setTitle = operation => setText(document.querySelector('title'),
-  () => (operation ? operation + ' · ' : '') + t('page.impact.title'));
+  () => (operation ? operation + ' · ' : '') + t('shell.page.impact.title'));
 const selectTab = initTabs($('report-tabs'));
 let currentReport, shownID, reportTag, pollTimer, reportEpoch = 0;
 
@@ -28,7 +28,7 @@ function snapshot(report) {
     return item;
   });
   $('report-case').replaceChildren(
-    el('strong', 'mono', req.operation), el('span', 'ds-status', () => t('report.changeCount', { n: changes.length })),
+    el('strong', 'mono', req.operation), el('span', 'ds-status', () => t('report.changeCount', { count: changes.length })),
     report.ai?.status === 'off' ? el('span', 'ds-status', () => t('report.aiOff')) : '',
     el('span', 'hint', req.environment, ' · ', () => date(report.created)));
   const facts = [
@@ -47,13 +47,13 @@ function renderStats(stats, showVerdict) {
     services: 'server', apis: 'code', features: 'screen', affected: 'affected', unknown: 'unknown', excluded: 'excluded'
   };
   $('stats').replaceChildren(...Object.entries(images).map(([key, image]) => {
-    const title = el('span', '', icon(image), () => verdicts[key] || t('stats.' + key));
+    const title = el('span', '', icon(image), () => verdicts[key] || t('report.stats.' + key));
     const total = stats[key] ?? 0;
     const count = el('strong', '', total);
     if (!Object.hasOwn(verdicts, key) || !total) return el('div', key, title, count);
     const action = button(key, title, () => showVerdict(key));
     action.append(count);
-    setAttr(action, 'aria-label', () => t('stats.show.' + key, { n: total }));
+    setAttr(action, 'aria-label', () => t('report.stats.show.' + key, { count: total }));
     action.setAttribute('aria-controls', 'path-browser');
     return action;
   }));
@@ -65,11 +65,11 @@ function sourceLocation(source) {
 
 function sourceButton(id, full = false) {
   const source = evidenceById.get(id);
-  if (!source) return el('span', 'hint', () => t('evidence.missing', { id }));
+  if (!source) return el('span', 'hint', () => t('report.evidence.missing', { id }));
   const location = sourceLocation(source);
-  const link = button('source-link', full ? location : () => t('evidence.name', { id }), () => showEvidence(id));
+  const link = button('source-link', full ? location : () => t('report.evidence.name', { id }), () => showEvidence(id));
   for (const name of ['title', 'aria-label']) {
-    setAttr(link, name, () => t('evidence.open', { id, place: location }));
+    setAttr(link, name, () => t('report.evidence.open', { id, place: location }));
   }
   link.prepend(icon('code'));
   return link;
@@ -86,7 +86,7 @@ async function showEvidence(id) {
     controller.abort();
     $('source').replaceChildren();
   }, { once: true });
-  setText($('source'), () => t('evidence.checking'));
+  setText($('source'), () => t('report.evidence.checking'));
   dialog.showModal();
   try {
     const { data } = await request('reports/' + encodeURIComponent(reportID),
@@ -95,18 +95,18 @@ async function showEvidence(id) {
     // A 304 is issued only after the server rechecks all pinned evidence.
     const source = data ? data.evidence.find(item => item.id === id) : evidenceById.get(id);
     if (!source) {
-      unavailable(reportID, () => t('evidence.gone'));
+      unavailable(reportID, () => t('report.evidence.gone'));
       return;
     }
     $('source').replaceChildren(
       el('strong', 'mono', sourceLocation(source)),
       el('div', 'hint mono', source.symbol),
-      el('div', 'hint', () => t('evidence.name', { id }), ' · ', source.service, ' · ', source.version),
-      el('pre', '', el('code', '', source.excerpt || (() => t('evidence.noExcerpt')))));
+      el('div', 'hint', () => t('report.evidence.name', { id }), ' · ', source.service, ' · ', source.version),
+      el('pre', '', el('code', '', source.excerpt || (() => t('report.evidence.noExcerpt')))));
   } catch (err) {
     if (epoch !== reportEpoch || controller.signal.aborted) return;
     if (denied(err)) unavailable(reportID, reason(err));
-    else setText($('source'), () => t('evidence.failed'));
+    else setText($('source'), () => t('report.evidence.failed'));
   }
 }
 
@@ -116,29 +116,29 @@ function renderAI(report) {
   const box = $('ai');
   const off = ai.status === 'off';
   const code = aiStates.includes(ai.status) ? ai.status : 'other';
-  const status = () => t('ai.' + code);
+  const status = () => t('report.ai.' + code);
   const badge = el('span', 'ds-status', status);
   badge.dataset.tone = aiTones[ai.status] || '';
   box.replaceChildren(el('div', 'row', badge,
     el('span', 'hint', report.request.mode === 'off' ? '' : () => modes[report.request.mode])));
   // The panel may be hidden, so its status is announced and shown on the tab.
-  const announcement = off ? '' : () => t('ai.announce', { status: status() });
+  const announcement = off ? '' : () => t('report.ai.announce', { status: status() });
   if ($('ai-status').textContent !== say(announcement)) setText($('ai-status'), announcement);
   setText($('ai-state'), status);
   if (off && $('ai-tab').getAttribute('aria-selected') === 'true') selectTab($('paths-tab'));
   $('ai-tab').hidden = off;
   if (off) return;
   if (waiting) {
-    box.append(el('p', 'hint', () => t('ai.waiting')));
+    box.append(el('p', 'hint', () => t('report.ai.waiting')));
     return;
   }
   if (ai.explanation) box.append(el('p', 'preserve', ai.explanation));
   if (ai.status !== 'ready') {
-    box.append(el('p', 'hint', () => t('ai.none')));
+    box.append(el('p', 'hint', () => t('report.ai.none')));
     return;
   }
   if (ai.verification?.length) {
-    box.append(el('strong', '', () => t('ai.verify')), el('ol', '', ...ai.verification.map(s => el('li', '', s))));
+    box.append(el('strong', '', () => t('report.ai.verify')), el('ol', '', ...ai.verification.map(s => el('li', '', s))));
   }
   if (ai.evidenceIds?.length) {
     box.append(el('div', 'citations', ...ai.evidenceIds.map(id => sourceButton(id))));
@@ -172,7 +172,7 @@ function schedulePoll(epoch, delay = 2500) {
         unavailable(id, reason(err));
         return;
       }
-      error('poll-error', () => t('ai.pollFailed', { reason: say(reason(err)) }));
+      error('poll-error', () => t('report.ai.pollFailed', { reason: say(reason(err)) }));
       schedulePoll(epoch, Math.min(30000, delay * 2));
     }
   }, delay);
@@ -220,7 +220,7 @@ function displayReport(data, epoch, etag) {
   setTitle(data.request.operation);
   setState('done');
   snapshot(data);
-  renderGaps($('gaps'), data.gaps);
+  renderGaps($('gaps'), data);
   renderAI(data);
   // A poll that replaces this report keeps the reader on the same tab.
   if (data.id !== shownID) selectTab($('paths-tab'));

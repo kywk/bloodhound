@@ -12,6 +12,7 @@ import (
 
 	"bloodhound/internal/ai"
 	"bloodhound/internal/impact"
+	"bloodhound/internal/message"
 )
 
 type graphView struct {
@@ -141,7 +142,7 @@ func TestGraphVersionsAndGaps(t *testing.T) {
 			{From: "api", To: "web", Version: "v1", Source: impact.Source{File: "a.js", Line: 1}},
 			{From: "api", To: "web", Version: "v2", Upstream: "v2", Source: impact.Source{File: "a.js", Line: 1}},
 		},
-		Gaps: []string{"synthetic gap"},
+		List: message.NewList(message.Text("synthetic gap")),
 	}
 	g := graphOf(t, cat, "")
 	want := []string{"web@v1 > api@v1 call", "web@v1 > api@v2 call", "web@v2 > api@v2 call"}

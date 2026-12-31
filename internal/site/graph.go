@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"bloodhound/internal/impact"
+	"bloodhound/internal/message"
 )
 
 const siteLimit = 20
@@ -33,7 +34,7 @@ type graphLink struct {
 
 // Catalog edges run from provider to consumer. This is the only place that
 // turns them around, so every link reads caller to callee.
-func callGraph(c impact.Catalog) ([]graphNode, []graphLink, []string) {
+func callGraph(c impact.Catalog) ([]graphNode, []graphLink, message.List) {
 	nodes := make([]graphNode, 0, len(c.Operations))
 	for _, o := range c.Operations {
 		nodes = append(nodes, graphNode{o.ID, o.Service, o.Protocol, o.Module, o.Name, o.Version})
@@ -51,7 +52,8 @@ func callGraph(c impact.Catalog) ([]graphNode, []graphLink, []string) {
 
 	type pair struct{ caller, callee int }
 	grouped := map[pair]*graphLink{}
-	gaps := slices.Clone(c.Gaps)
+	gaps := message.NewList()
+	gaps.Join(c.List)
 	for _, e := range c.Edges {
 		// Supplying a parameter does not mean either side calls the other.
 		if e.Relation == "supply" {
@@ -69,7 +71,7 @@ func callGraph(c impact.Catalog) ([]graphNode, []graphLink, []string) {
 			}
 		}
 		if len(callees) == 0 {
-			gaps = append(gaps, "部分呼叫的提供端不在目前範圍內")
+			gaps.Add(providerOutOfScope)
 		}
 		for _, callee := range callees {
 			key := pair{caller, callee}
@@ -101,8 +103,7 @@ func callGraph(c impact.Catalog) ([]graphNode, []graphLink, []string) {
 	slices.SortFunc(links, func(a, b graphLink) int {
 		return cmp.Or(cmp.Compare(a.Caller, b.Caller), cmp.Compare(a.Callee, b.Callee))
 	})
-	slices.Sort(gaps)
-	return nodes, links, slices.Compact(gaps)
+	return nodes, links, gaps.Sorted()
 }
 
 func (s *Server) graph(w http.ResponseWriter, r *http.Request, a identity) {
@@ -112,13 +113,13 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request, a identity) {
 	}
 	c, err := loadCatalog(r.Context(), a.p, a.user, scope, "")
 	if err != nil {
-		fail(w, 400, err.Error())
+		fail(w, 400, message.Of(err))
 		return
 	}
 	nodes, links, gaps := callGraph(c)
 	respond(w, r, 200, map[string]any{"project": a.p.ID, "user": a.user, "demo": a.p.Demo,
 		"environment": scope.Environment, "at": scope.At, "environments": a.p.Environments,
-		"nodes": nodes, "links": links, "gaps": gaps})
+		"nodes": nodes, "links": links, "gaps": gaps.Gaps, "gapCodes": gaps.GapCodes})
 }
 
 // An operation expands into at most this many methods and calls.
@@ -145,7 +146,7 @@ type internalGraph struct {
 	Truncated bool           `json:"truncated"`
 	Nodes     []internalNode `json:"nodes"`
 	Links     []internalLink `json:"links"`
-	Gaps      []string       `json:"gaps"`
+	message.List
 }
 
 type internalQuery struct {
@@ -158,8 +159,8 @@ type internalQuery struct {
 	Protocol  string `json:"protocol"`
 }
 
-func noInternals(state string, gaps ...string) internalGraph {
-	return internalGraph{State: state, Nodes: []internalNode{}, Links: []internalLink{}, Gaps: append([]string{}, gaps...)}
+func noInternals(state string, gaps message.List) internalGraph {
+	return internalGraph{State: state, Nodes: []internalNode{}, Links: []internalLink{}, List: gaps}
 }
 
 func (g internalGraph) valid() bool {
@@ -182,32 +183,32 @@ func (g internalGraph) valid() bool {
 // The adapter checks the reader before it opens an index. Its answer is still
 // untrusted output, so only a well-formed graph passes.
 func (s *Server) loadInternals(ctx context.Context, a identity, q internalQuery) internalGraph {
-	const reason = "無法取得這個版本的內部方法。"
+	missing := noInternals("unavailable", message.NewList(internalsUnavailable))
 	var g internalGraph
 	switch {
 	case a.p.Demo:
 		var known map[string]internalGraph
 		if readFile(filepath.Join(filepath.Dir(s.demo), "internals.json"), &known) != nil {
-			return noInternals("unavailable", reason)
+			return missing
 		}
 		g = known[q.Operation+"@"+q.Version]
 	case len(a.p.Adapter) == 0 || runAdapter(ctx, a.p, q, &g) != nil:
-		return noInternals("unavailable", reason)
+		return missing
 	}
+	gaps := message.NewList()
+	gaps.Join(g.List)
 	switch {
 	case g.State == "restricted":
-		return noInternals("restricted")
+		return noInternals("restricted", message.NewList())
 	case g.State == "unavailable" && len(g.Gaps) > 0:
-		return noInternals("unavailable", g.Gaps...)
+		return noInternals("unavailable", gaps)
 	case g.State != "available" || !g.valid():
-		return noInternals("unavailable", reason)
+		return missing
 	}
 	if g.Links == nil {
 		g.Links = []internalLink{}
 	}
-	if g.Gaps == nil {
-		g.Gaps = []string{}
-	}
+	g.List = gaps
 	for i := range g.Links {
 		if g.Links[i].Lines == nil {
 			g.Links[i].Lines = []int{}
@@ -221,7 +222,7 @@ func (s *Server) internals(w http.ResponseWriter, r *http.Request, a identity) {
 	q := internalQuery{View: "internals", Project: a.p.ID, User: a.user, Service: v.Get("service"),
 		Operation: v.Get("operation"), Version: v.Get("version"), Protocol: v.Get("protocol")}
 	if q.Service == "" || q.Operation == "" || q.Version == "" || q.Protocol != "http" && q.Protocol != "ui" {
-		fail(w, 400, "請指定服務、操作、版本，以及 http 或 ui 協定")
+		fail(w, 400, internalsIncomplete)
 		return
 	}
 	respond(w, r, 200, s.loadInternals(r.Context(), a, q))

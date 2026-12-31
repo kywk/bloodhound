@@ -2,9 +2,11 @@
 package impact
 
 import (
-	"errors"
+	"slices"
 	"strings"
 	"time"
+
+	"bloodhound/internal/message"
 )
 
 type Field struct {
@@ -57,7 +59,7 @@ type Edge struct {
 type Catalog struct {
 	Operations []Operation `json:"operations"`
 	Edges      []Edge      `json:"edges"`
-	Gaps       []string    `json:"gaps"`
+	message.List
 }
 
 type Scope struct {
@@ -92,16 +94,21 @@ type Hop struct {
 	Version    string `json:"version"`
 	Field      string `json:"field"`
 	Use        string `json:"use"`
+	UseCode    string `json:"useCode,omitempty"`
 	EvidenceID string `json:"evidenceId,omitempty"`
 	id         string
 	protocol   string
 }
 type Path struct {
-	Status  string `json:"status"`
-	Reason  string `json:"reason"`
-	Risk    string `json:"risk,omitempty"`
-	Changes []int  `json:"changes"`
-	Hops    []Hop  `json:"hops"`
+	Status       string            `json:"status"`
+	Reason       string            `json:"reason"`
+	ReasonCode   string            `json:"reasonCode,omitempty"`
+	ReasonParams map[string]string `json:"reasonParams,omitempty"`
+	Risk         string            `json:"risk,omitempty"`
+	RiskCode     string            `json:"riskCode,omitempty"`
+	RiskParams   map[string]string `json:"riskParams,omitempty"`
+	Changes      []int             `json:"changes"`
+	Hops         []Hop             `json:"hops"`
 }
 type Stats struct {
 	Services int `json:"services"`
@@ -114,17 +121,33 @@ type Stats struct {
 type Result struct {
 	Paths    []Path     `json:"paths"`
 	Evidence []Evidence `json:"evidence"`
-	Gaps     []string   `json:"gaps"`
-	Stats    Stats      `json:"stats"`
+	message.List
+	Stats Stats `json:"stats"`
+}
+
+// WithoutCodes returns the result as written for people, in a copy. Reports
+// stored before the codes existed and agents outside the pages know only that.
+func (r Result) WithoutCodes() Result {
+	r.GapCodes = nil
+	r.Paths = slices.Clone(r.Paths)
+	for i := range r.Paths {
+		p := &r.Paths[i]
+		p.ReasonCode, p.ReasonParams, p.RiskCode, p.RiskParams = "", nil, "", nil
+		p.Hops = slices.Clone(p.Hops)
+		for j := range p.Hops {
+			p.Hops[j].UseCode = ""
+		}
+	}
+	return r
 }
 
 func (r Request) validate() error {
 	if r.Operation == "" || r.Version == "" || len(r.Changes) == 0 || len(r.Changes) > 64 {
-		return errors.New("請選擇一個有版本的操作並提供 1 至 64 項異動")
+		return caseIncomplete
 	}
 	for _, c := range r.Changes {
 		if len(c.Field) > 1024 || len(c.Before) > 8192 || len(c.After) > 8192 || len(c.Example) > 8192 {
-			return errors.New("欄位路徑上限為 1024 位元組，新舊規則與範例各為 8192 位元組")
+			return changeTooLong
 		}
 		if c.Kind == "retire" && len(r.Changes) == 1 {
 			continue
@@ -132,19 +155,19 @@ func (r Request) validate() error {
 		switch c.Direction {
 		case "input", "output", "changing", "tables":
 		default:
-			return errors.New("請選擇欄位方向")
+			return directionRequired
 		}
 		if strings.TrimSpace(c.Field) == "" || c.Field == "*" {
-			return errors.New("請指定欄位路徑")
+			return fieldRequired
 		}
 		switch c.Kind {
 		case "add", "remove", "semantic_change":
 		case "type_change", "add_enum_value":
 			if strings.TrimSpace(c.After) == "" {
-				return errors.New("請填寫變更後的型別或新增列舉值")
+				return newValueRequired
 			}
 		default:
-			return errors.New("不支援的變更種類，整支操作下架應單獨送出")
+			return changeKindInvalid
 		}
 	}
 	return nil

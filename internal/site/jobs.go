@@ -67,10 +67,11 @@ func newRecord(a identity, req impact.Request, result impact.Result, p ai.Provid
 	return r
 }
 
+// Agents read sentences and have a published input contract, so no codes go out.
 func (r record) packet() json.RawMessage {
 	data := map[string]any{"reportId": r.Report.ID, "operation": r.Report.Request.Operation,
 		"version": r.Report.Request.Version, "changes": r.Report.Request.Changes,
-		"paths": r.Report.Paths, "evidence": r.Report.Evidence, "gaps": r.Report.Gaps}
+		"paths": r.Report.WithoutCodes().Paths, "evidence": r.Report.Evidence, "gaps": r.Report.Gaps}
 	if r.Grant != "" {
 		data["mcpGrant"] = r.Grant
 	}

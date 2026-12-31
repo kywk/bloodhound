@@ -86,7 +86,7 @@ export async function openSettings(activeCatalog) {
     error('settings-error');
     $('save').disabled = true;
     $('default-mode').replaceChildren();
-    setText($('providers'), () => t('state.loading'));
+    setText($('providers'), () => t('report.state.loading'));
     try {
       const data = await api('settings');
       if (epoch !== settingsEpoch) return;

@@ -7,6 +7,9 @@ OUT=${1:-"$ROOT/.local/pages-dist"}
 
 rm -rf "$OUT"
 mkdir -p "$OUT/brand" "$OUT/demo/fixtures"
+cp -R "$ROOT/site/locales" "$OUT/locales"
+cp "$ROOT/web/dogstack-i18n.js" "$OUT/dogstack-i18n.js"
+cp "$ROOT/site/brand/login-art.webp" "$OUT/brand/login-art.webp"
 
 cp "$ROOT/site/index.html" "$OUT/index.html"
 cp "$ROOT/site/site.css" "$OUT/site.css"
@@ -14,7 +17,7 @@ cp "$ROOT/site/frame.css" "$OUT/frame.css"
 cp "$ROOT/site/site.js" "$OUT/site.js"
 cp "$ROOT/site/preview.js" "$OUT/demo/preview.js"
 
-for asset in mark.svg favicon.svg login-art.webp; do
+for asset in mark.svg favicon.svg; do
   cp "$ROOT/web/brand/$asset" "$OUT/brand/$asset"
 done
 

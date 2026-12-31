@@ -34,6 +34,7 @@
 - `direction` 支援 `input`、`output`、`changing`、`tables`。使用 `ITEMS[].PRICE` 這類能辨識結構的欄位路徑。`upstream` 指提供端版本，未指定代表經核對可適用於全部提供端版本。每一條映射都要明列消費端版本。
 - `forward` 傳遞到 `target`，整包透傳以 `field` 和 `target` 均為 `*` 表示。`derive` 表示衍生值，`request` 表示後續輸入參數。`display`、`branch`、`validate` 表示顯示、條件或驗證。只有 `read` 或 `unknown` 時不確定實際效果。
 - `strict` 搭配 `accepts` 表示可接受的值或型別。`field:"*"` 與 `strict` 表示拒絕未知欄位。`ignore`、`tolerant` 只有在已核對解析相容、未使用且未傳遞時才可宣告 `complete:true`。`group` 標記同一版操作內共同使用的欄位。`risk` 可記錄有證據的語意變更風險。
+- `gaps` 為字串陣列，畫面照原文顯示。可另附同序的 `gapCodes`，提供[句子代碼](api.md#句子代碼)。
 - 證據需具備 `file`，另有正整數 `line` 或非空 `symbol`。`excerpt` 為選用。缺少可核對位置時仍可傳遞已知映射，結果列為待確認。
 
 架構探索也使用同一份對照，每筆關聯都視為消費端直接呼叫提供端。缺少 `file`，或 `line`、`symbol` 皆無時，畫面列為推論。

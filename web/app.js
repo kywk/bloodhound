@@ -1,5 +1,4 @@
-import { live, setText, startText, t } from './i18n.js';
-import text from './text-case.js';
+import { live, setText, t } from './i18n.js';
 import { showIdentity, showSignIn } from './shell.js';
 import { $, button, date, el, error, getState, icon, modeOptions, onShortcut, options, reason, renderGaps, request, setState, toast } from './ui.js';
 import { initChanges, lockChanges, readChanges, resetChanges } from './changes.js';
@@ -7,8 +6,6 @@ import { openPicker, operationLabel } from './picker.js';
 import { openScope } from './scope.js';
 import { openSettings } from './settings.js';
 import { currentRequest, restoreLocation, submitReport } from './report.js';
-
-startText(text);
 
 let catalog, selected, scope = {}, submitting = false, catalogEpoch = 0;
 
@@ -84,12 +81,12 @@ function renderExamples(ops) {
     [orders, 'code', 'discount', [{ kind: 'add', direction: 'output', field: 'discountReason' }]]
   ];
   const buttons = cases.filter(([op]) => op).map(([op, image, name, changes]) => {
-    const label = () => t('example.' + name);
-    const content = el('span', '', el('strong', '', label), el('span', 'hint', () => t('example.' + name + '.note')));
+    const label = () => t('case.example.' + name);
+    const content = el('span', '', el('strong', '', label), el('span', 'hint', () => t('case.example.' + name + '.note')));
     const apply = button('example', content, () => {
       selectOperation(op, true, changes);
       $('run').focus();
-      toast(() => t('example.applied', { name: label() }));
+      toast(() => t('case.example.applied', { name: label() }));
     });
     apply.prepend(icon(image));
     apply.append(icon('down'));
@@ -118,10 +115,10 @@ async function loadCatalog(next = {}, reset = false, wanted) {
     options($('environment'), Object.fromEntries([...environments].map(e => [e, e])), data.environment);
     const { at, versions } = scope;
     setText($('scope-summary'), () => [
-      at && date(at), versions && t('common.pinned', { n: Object.keys(versions).length })
+      at && date(at), versions && t('common.pinned', { count: Object.keys(versions).length })
     ].filter(Boolean).join(' · '));
     modeOptions($('mode'), data.modes, mode);
-    renderGaps($('catalog-gaps'), data.gaps);
+    renderGaps($('catalog-gaps'), data);
     const ops = upstream(data);
     renderExamples(ops);
     $('explore').href = '/explore.html?' + scopeParams(scope);

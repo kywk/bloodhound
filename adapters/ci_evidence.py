@@ -8,6 +8,11 @@ from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
+if __package__:
+    from .gaps import Gap
+else:
+    from gaps import Gap
+
 
 USES = {"forward", "derive", "display", "branch", "request", "unknown",
         "strict", "tolerant", "ignore", "validate"}
@@ -64,7 +69,7 @@ def directory(site, ref):
 
 
 def bundle_for(stack, site, user, ref, gaps):
-    label = f"{ref.service}@{ref.commit}"
+    label = {"service": ref.service, "version": ref.commit}
     try:
         root = directory(site, ref)
         manifest = json.loads(checked(root, "manifest.json").read_bytes())
@@ -80,7 +85,7 @@ def bundle_for(stack, site, user, ref, gaps):
                 or any(snapshot[k] != manifest[k] for k in ("schema_version", "service", "commit", "repo", "extractor"))):
             raise ValueError
     except BAD_FILE:
-        gaps.add(f"{label} 缺少唯一且相符的 CI 清單與快照，僅使用知識庫。")
+        gaps.add(Gap("gap_ci_snapshot_unmatched", **label))
         return None
 
     allowed = site.get("source_users", [])
@@ -111,7 +116,7 @@ def bundle_for(stack, site, user, ref, gaps):
         graph.execute("SELECT name, kind, file_path, start_line, end_line FROM nodes LIMIT 0")
         bundle.graph = graph
     except BAD_FILE:
-        gaps.add(f"{label} 缺少可用的同版 CodeGraph。")
+        gaps.add(Gap("gap_ci_codegraph_missing", **label))
 
     try:
         if "evidence.json" in hashes or (root / "evidence.json").exists():
@@ -124,7 +129,7 @@ def bundle_for(stack, site, user, ref, gaps):
             bundle.mappings = extra.get("mappings", [])
             bundle.sources = extra.get("sources", {})
     except BAD_FILE:
-        gaps.add(f"{label} 的 CI 補充對照無法核對。")
+        gaps.add(Gap("gap_ci_mapping_unverified", **label))
     return bundle
 
 
@@ -148,7 +153,7 @@ def reviewed(bundle, proof, upstream, consumer, edge, gaps):
                 or use in ("forward", "derive", "request") and not target and name != "*"
                 or target and target != "*" and target not in paths(
                     consumer, "input" if use == "request" else "output")):
-            gaps.add("部分 CI 對照與可讀契約不符，無法確認用途。")
+            gaps.add(Gap("gap_ci_mapping_mismatch"))
             continue
         result = dict(edge, direction=direction, field=name, use=use)
         if target:
@@ -261,7 +266,7 @@ def enrich(bundle, proof, upstream, consumer, edge, gaps, *, indirect=False, sym
             if not method and symbol_range:
                 method = symbol_range(consumer, proof)
             if not method or method[2] > len(lines) or not proof["symbol"].endswith("#" + method[0]):
-                gaps.add("部分 Java 呼叫無法確認同版方法範圍，保留候選。")
+                gaps.add(Gap("gap_java_scope_unknown"))
                 return
             uses = java_uses(lines, start, method[2], outputs, paths(consumer, "output"))
         else:
@@ -272,4 +277,4 @@ def enrich(bundle, proof, upstream, consumer, edge, gaps, *, indirect=False, sym
                 result["excerpt"] = lines[index].strip()[:240]
             yield result
     except BAD_FILE:
-        gaps.add("部分同版來源或符號範圍無法核對，保留可讀呼叫證據。")
+        gaps.add(Gap("gap_source_unverified"))

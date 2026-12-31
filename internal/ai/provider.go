@@ -15,6 +15,8 @@ import (
 	"github.com/kywk/rudy"
 	"github.com/kywk/rudy/corgi"
 	"github.com/kywk/rudy/runner"
+
+	"bloodhound/internal/message"
 )
 
 type Provider struct {
@@ -29,9 +31,7 @@ type Provider struct {
 }
 
 // Problem is a connection test failure with fixed text that is safe to show.
-type Problem string
-
-func (p Problem) Error() string { return string(p) }
+type Problem struct{ message.Message }
 
 var (
 	envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z_0-9]*$`)
@@ -63,10 +63,10 @@ func Test(ctx context.Context, p Provider) error {
 	missing := errors.Is(err, rudy.UnsupportedCapability)
 	switch {
 	case p.Mode == "llm" && missing:
-		return Problem("端點未提供模型清單，無法在不推論的情況下確認連線")
+		return Problem{modelListMissing}
 	case p.Mode == "a2a" && (missing || errors.Is(err, rudy.EndpointDenied)):
 		// Submissions never read the card, so the agent may still be usable.
-		return Problem("找不到與設定網址相符的 A2A 1.0 HTTP+JSON Agent 名片，無法在不派工的情況下確認連線")
+		return Problem{agentCardMissing}
 	}
 	return err
 }
@@ -81,11 +81,11 @@ func testCorgi(ctx context.Context, source rudy.Source) error {
 	resolved, err := client.Resolve(ctx)
 	switch {
 	case errors.Is(err, rudy.UnsupportedCapability):
-		return Problem("發布目標不支援 A2A 1.0 或執行回條")
+		return Problem{targetUnsupported}
 	case err != nil:
-		return Problem("無法確認發布目標，請核對 Project 是否為正式 ID（不可用 slug）、發布別名與狀態、端點及金鑰設定")
+		return Problem{targetUnresolved}
 	case resolved.Agent.InputSchema == nil:
-		return Problem("發布目標沒有輸入契約，請先在 Corgi 設定")
+		return Problem{contractMissing}
 	}
 	return nil
 }
@@ -99,10 +99,9 @@ func (p Provider) limit() time.Duration {
 
 // source converts the stored settings. It grants no more than the site approved.
 func (p Provider) source() (rudy.Source, error) {
-	invalid := errors.New("無效的服務基底網址")
 	u, err := url.Parse(p.URL)
 	if err != nil || len(p.URL) > 2048 || u.String() != p.URL {
-		return rudy.Source{}, invalid
+		return rudy.Source{}, urlInvalid
 	}
 	// Existing settings may hold a fully qualified host, which Rudy rejects.
 	if name := u.Hostname(); strings.HasSuffix(name, ".") {
@@ -112,15 +111,15 @@ func (p Provider) source() (rudy.Source, error) {
 	if path := strings.TrimSuffix(u.EscapedPath(), "/"); path != "" {
 		for _, part := range strings.Split(path[1:], "/") {
 			if !segment.MatchString(part) {
-				return rudy.Source{}, invalid
+				return rudy.Source{}, urlInvalid
 			}
 		}
 	}
 	if p.Timeout < 0 || p.Timeout > 3600 {
-		return rudy.Source{}, errors.New("逾時須為 0 至 3600 秒")
+		return rudy.Source{}, timeoutInvalid
 	}
 	if p.KeyEnv != "" && !envName.MatchString(p.KeyEnv) {
-		return rudy.Source{}, errors.New("金鑰環境變數名稱無效")
+		return rudy.Source{}, keyNameInvalid
 	}
 	limit := p.limit()
 	s := rudy.Source{
@@ -133,7 +132,7 @@ func (p Provider) source() (rudy.Source, error) {
 	switch p.Mode {
 	case "llm":
 		if strings.TrimSpace(p.Model) == "" {
-			return rudy.Source{}, errors.New("模型名稱無效")
+			return rudy.Source{}, modelInvalid
 		}
 		s.Kind, s.Protocol, s.Model = rudy.SourceModel, rudy.ChatCompletions, strings.TrimSpace(p.Model)
 		s.Capabilities = []rudy.Capability{rudy.CapabilityJSONObject}
@@ -142,11 +141,11 @@ func (p Provider) source() (rudy.Source, error) {
 		s.Kind, s.Protocol = rudy.SourceAgent, rudy.A2AHTTPJSON
 	case "corgi":
 		if !segment.MatchString(p.Project) || !segment.MatchString(p.Alias) || p.KeyEnv == "" {
-			return rudy.Source{}, errors.New("Corgi 需要有效的 Project、發布別名與金鑰環境變數")
+			return rudy.Source{}, corgiIncomplete
 		}
 		s.Kind, s.Corgi = rudy.SourceCorgi, &rudy.CorgiConfig{ProjectID: p.Project, Alias: p.Alias}
 	default:
-		return rudy.Source{}, errors.New("未知的判讀管道")
+		return rudy.Source{}, modeUnknown
 	}
 	ip, _ := netip.ParseAddr(u.Hostname())
 	switch local := strings.EqualFold(u.Hostname(), "localhost") || ip.IsLoopback(); {
@@ -162,7 +161,7 @@ func (p Provider) source() (rudy.Source, error) {
 		s.Network.Allowlist = private
 	}
 	if s.Validate() != nil {
-		return rudy.Source{}, invalid
+		return rudy.Source{}, urlInvalid
 	}
 	return s, nil
 }

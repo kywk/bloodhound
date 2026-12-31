@@ -111,10 +111,14 @@ Go 後端先保存原報告及每條路徑的證據，再準備包含新舊規�
 |---|---|
 | `shell.js`、`ui.js`、`terms.js` | 共用頂欄與驗證提示、DOM 與請求工具、判定與變更種類的名稱 |
 | `theme.js`、`dogstack.css` | DogStack 同步的主題與語言狀態、共用元件，不在本專案修改 |
-| `i18n.js`、`text-common.js`、`text-case.js`、`text-explore.js` | 查詢對照表、語言切換時就地更新文字，以及共用、工作台、探索三份中英文對照 |
+| `dogstack-i18n.js`、`i18n.js`、`locales/` | DogStack 同步的語言包核心、語言切換時就地更新畫面，以及各語言的文字與伺服器句子譯文 |
 | `changes.js`、`picker.js`、`scope.js`、`settings.js` | 變更卡、操作與欄位選取、時間與版本、AI 設定 |
 | `report.js`、`report-result.js`、`paths.js`、`report-text.js` | 送出與輪詢、比對內容是否變動、路徑瀏覽、可貼上的文字摘要 |
 | `explore-parts.js`、`graph-model.js`、`graph-view.js` | 探索的顯示元件、走訪純函式、畫布 |
+
+### 伺服器句子
+
+[message.go](../../internal/message/message.go) 定義代碼與中文原句，各套件在自己的 `messages.go` 列出所用句子，流程以代碼判斷。轉接器的句子在 [gaps.py](../../adapters/gaps.py)。報告同時保存原文、代碼與參數，重驗時只比對原文，沒有代碼的舊報告仍可開啟。理由見 [ADR 0011](../adr/0011-codes-beside-sentences.md)。
 
 ### 保存與授權
 

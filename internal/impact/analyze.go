@@ -1,10 +1,11 @@
 package impact
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
+
+	"bloodhound/internal/message"
 )
 
 // A branch tracks its own ancestors so a diamond retains both incoming paths.
@@ -40,9 +41,10 @@ func Analyze(cat Catalog, req Request) (Result, error) {
 	t := traversal{
 		operations: make(map[string][]*Operation, len(cat.Operations)), edges: map[string][]*Edge{},
 		index: map[groupKey]*group{}, refs: map[Evidence]string{}, changes: req.Changes,
-		result:    Result{Gaps: append([]string{}, cat.Gaps...), Paths: []Path{}, Evidence: []Evidence{}},
+		result:    Result{Paths: []Path{}, Evidence: []Evidence{}, List: message.NewList()},
 		remaining: 100000,
 	}
+	t.result.Join(cat.List)
 	var root Operation
 	// Keep the authorized catalog read-only. Only the per-branch match lists
 	// may be compacted by applicable.
@@ -54,7 +56,7 @@ func Analyze(cat Catalog, req Request) (Result, error) {
 		}
 	}
 	if root.ID == "" {
-		return Result{}, errors.New("所選版本中沒有可用的上游操作")
+		return Result{}, operationUnavailable
 	}
 	for i := range cat.Edges {
 		e := &cat.Edges[i]
@@ -62,13 +64,13 @@ func Analyze(cat Catalog, req Request) (Result, error) {
 	}
 	for i, ch := range req.Changes {
 		s := branch{key: key{root.ID, root.Version, ch.Direction, ch.Field}, change: i,
-			hops: []Hop{hop(root, ch.Field, "上游變更", "")}}
+			hops: []Hop{hop(root, ch.Field, useOrigin, "")}}
 		// A proposed addition cannot occur in the old schema. Start at the parent operation.
 		if ch.Kind != "add" && ch.Kind != "retire" && !slices.ContainsFunc(root.Fields, func(f Field) bool {
 			return f.Direction == ch.Direction && f.Path == ch.Field
 		}) {
 			s.uncertain = true
-			t.add(Path{Status: "unknown", Reason: "此版本契約未收錄指定方向與欄位，仍列出可追查的候選", Hops: s.hops, Changes: []int{i}})
+			t.add(newPath(decision{"unknown", fieldNotInContract, none}, []int{i}, s.hops))
 		}
 		t.walk(s)
 	}
@@ -77,8 +79,14 @@ func Analyze(cat Catalog, req Request) (Result, error) {
 	return t.result, nil
 }
 
-func hop(op Operation, field, use, ref string) Hop {
-	return Hop{Service: op.Service, Operation: op.Name, Version: op.Version, Field: field, Use: use, EvidenceID: ref, id: op.ID, protocol: op.Protocol}
+func hop(op Operation, field string, use message.Message, ref string) Hop {
+	return Hop{Service: op.Service, Operation: op.Name, Version: op.Version, Field: field, Use: use.Error(), UseCode: use.Code,
+		EvidenceID: ref, id: op.ID, protocol: op.Protocol}
+}
+
+func newPath(d decision, changes []int, hops []Hop) Path {
+	return Path{Status: d.status, Reason: d.reason.Error(), ReasonCode: d.reason.Code, ReasonParams: d.reason.Params,
+		Risk: d.risk.Error(), RiskCode: d.risk.Code, RiskParams: d.risk.Params, Changes: changes, Hops: hops}
 }
 
 func (t *traversal) reference(o Operation, e Edge) string {
@@ -98,7 +106,7 @@ func (t *traversal) reference(o Operation, e Edge) string {
 
 func (t *traversal) limit() {
 	if !t.stopped {
-		t.result.Gaps = append(t.result.Gaps, "到達查詢上限，其餘路徑待確認")
+		t.result.Add(queryLimit)
 	}
 	t.stopped = true
 }
@@ -113,15 +121,15 @@ func (t *traversal) walk(s branch) {
 	if t.stopped {
 		return
 	}
-	reason := ""
+	var reason message.Message
 	if slices.Contains(s.ancestors, s.key) {
-		reason = "遇到回呼迴圈，停止重複展開"
+		reason = callCycle
 	}
 	if len(s.ancestors) >= 16 {
-		reason = "達到 16 跳上限"
+		reason = hopLimit
 	}
-	if reason != "" {
-		t.add(Path{Status: "unknown", Reason: reason, Hops: s.hops, Changes: []int{s.change}})
+	if reason.Code != "" {
+		t.add(newPath(decision{"unknown", reason, none}, []int{s.change}, s.hops))
 		return
 	}
 	s.ancestors = append(s.ancestors, s.key)
@@ -165,7 +173,7 @@ func (t *traversal) consumers(s branch) []consumer {
 		}
 	}
 	if len(ordered) == 0 && len(s.hops) == 1 {
-		t.add(Path{Status: "unknown", Reason: "沒有可查證的消費端，請核對索引涵蓋範圍", Hops: s.hops, Changes: []int{s.change}})
+		t.add(newPath(decision{"unknown", noConsumer, none}, []int{s.change}, s.hops))
 	}
 	return ordered
 }
@@ -197,7 +205,7 @@ func (t *traversal) visit(s branch, c consumer) {
 		}
 	}
 	if !found {
-		t.add(Path{Status: "unknown", Reason: "缺少對應的消費端版本", Hops: s.hops, Changes: []int{s.change}})
+		t.add(newPath(decision{"unknown", consumerVersionMissing, none}, []int{s.change}, s.hops))
 	}
 }
 
@@ -237,12 +245,13 @@ func (s branch) targetField(e Edge) string {
 }
 
 func (s branch) consumerHop(o Operation, e Edge, id string, ch Change) Hop {
-	target, label := s.targetField(e), uses[e.Use]
-	if label == "" {
-		label = "用途待查"
+	target, use := s.targetField(e), e.Use
+	if _, known := uses[use]; !known {
+		use = "unknown"
 	}
+	label := uses[use]
 	if ch.Kind == "retire" {
-		target, label = "", "呼叫已下架操作"
+		target, label = "", useRetired
 	}
 	return hop(o, target, label, id)
 }
@@ -280,7 +289,7 @@ func (t *traversal) follow(s branch, o Operation, e Edge) {
 	copy(hops, s.hops)
 	hops[len(s.hops)] = consumer
 	verdict := s.decide(ch, e, id)
-	t.add(Path{Status: verdict.status, Reason: verdict.reason, Risk: verdict.risk, Changes: []int{s.change}, Hops: hops})
+	t.add(newPath(verdict, []int{s.change}, hops))
 	if e.Group != "" && verdict.status != "excluded" && id != "" {
 		t.recordUse(groupKey{o.ID, o.Version, e.Group}, s.change, hops)
 	}
@@ -297,7 +306,7 @@ func (t *traversal) combine() {
 		if len(g.uses) < 2 || t.stopped {
 			continue
 		}
-		p := Path{Status: "unknown", Reason: "多欄位共同用於「" + g.key.group + "」，請比對新舊規則的組合效果"}
+		p := newPath(decision{"unknown", sharedUse.With("group", g.key.group), none}, nil, nil)
 		for i := range t.changes {
 			if h, ok := g.uses[i]; ok {
 				p.Changes = append(p.Changes, i)

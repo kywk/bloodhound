@@ -7,6 +7,7 @@ on:
     paths:
       - "site/**"
       - "web/brand/**"
+      - "web/dogstack-i18n.js"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

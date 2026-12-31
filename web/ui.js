@@ -1,4 +1,4 @@
-import { bind, date as format, live, say, setText, t } from './i18n.js';
+import { bind, date as format, live, say, server, setText, t } from './i18n.js';
 import { modes } from './terms.js';
 
 const $ = id => document.getElementById(id);
@@ -46,14 +46,18 @@ function error(id, message, retry) {
   if (retry) box.append(button('link', () => t('common.retry'), retry));
 }
 
-// Server messages have no code, so they stay as sent. Our own follow the language.
+// Follows the language, from the server's code when it sent one.
 export const reason = err => err.label || err.message;
 
-function toast(message) {
+// With a retry the message stays until it is used or replaced.
+function toast(message, retry) {
+  const box = $('toast');
+  const hide = () => { box.hidden = true; };
   clearTimeout(toastTimer);
-  setText($('toast'), message);
-  $('toast').hidden = false;
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
+  box.replaceChildren(el('span', '', message));
+  if (retry) box.append(' ', button('link', () => t('common.retry'), () => { hide(); retry(); }));
+  else toastTimer = setTimeout(hide, 3200);
+  box.hidden = false;
 }
 
 const stateTones = {
@@ -61,7 +65,7 @@ const stateTones = {
 };
 export const getState = () => $('state').dataset.state;
 export function setState(state) {
-  setText($('state'), () => t('state.' + state));
+  setText($('state'), () => t('report.state.' + state));
   $('state').dataset.state = state;
   $('state').dataset.tone = stateTones[state];
 }
@@ -112,20 +116,24 @@ export async function request(path, { body, method = body ? 'POST' : 'GET', sign
   if (response.status === 304 && etag) return { etag };
   const data = response.status === 204 ? {} : await response.json().catch(() => null);
   if (!response.ok || !data || data.error) {
-    const label = () => t('common.http', { status: String(response.status) });
-    const failure = new Error(data?.error || label());
-    if (!data?.error) failure.label = label;
+    const label = () => (data?.error ? server(data, data.error) : t('common.http', { status: response.status }));
+    const failure = new Error(label());
+    failure.label = label;
     failure.status = response.status;
     throw failure;
   }
   return { data, etag: response.headers.get('ETag') };
 }
 
-function renderGaps(container, gaps) {
+// Any answer with gaps lists their codes in the same order.
+export const gapTexts = ({ gaps, gapCodes }) => (gaps || []).map((gap, i) => () => server(gapCodes?.[i], say(gap)));
+
+function renderGaps(container, data) {
+  const gaps = gapTexts(data);
   container.replaceChildren();
-  if (!gaps?.length) return;
+  if (!gaps.length) return;
   const details = el('details', 'gaps',
-    el('summary', '', icon('warn'), () => t('common.gaps', { n: gaps.length })),
+    el('summary', '', icon('warn'), () => t('common.gaps', { count: gaps.length })),
     el('ul', '', ...gaps.map(g => el('li', '', g))));
   container.append(details);
 }

@@ -144,7 +144,7 @@ class Internals(unittest.TestCase):
                          [proof(line=99)], [proof("../OrderController.java")],
                          [proof(), proof("OrderClient.java", 5)]):
             with self.subTest(evidence=evidence):
-                self.assertEqual(self.read(*evidence) | {"gaps": []}, empty | {"gaps": []})
+                self.assertEqual(self.read(*evidence) | {"gaps": [], "gapCodes": []}, empty | {"gaps": [], "gapCodes": []})
         self.assertEqual(self.read(proof(), proof(line=13))["state"], "available")
         (self.root / "codegraph.db").write_bytes(b"mismatch")
         self.assertEqual(self.read()["state"], "unavailable")

@@ -1,15 +1,12 @@
-import { live, say, setAttr, setText, startText, t } from './i18n.js';
-import text from './text-explore.js';
+import { live, say, setAttr, setText, t } from './i18n.js';
 import { showIdentity, showSignIn } from './shell.js';
-import { $, arrowKeys, button, clearFilters, copyText, date, el, error, icon, onShortcut, options, pagedList, reason, renderGaps, request } from './ui.js';
+import { $, arrowKeys, button, clearFilters, copyText, date, el, error, gapTexts, icon, onShortcut, options, pagedList, reason, renderGaps, request } from './ui.js';
 import { basisTag, copyField, facts, identity, listText, protocolTag, sites, tableRow, versionTag } from './explore-parts.js';
 import { openScope } from './scope.js';
 import {
   LIMITS, buildInside, buildModel, expand, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
 } from './graph-model.js';
 import { createGraph } from './graph-view.js';
-
-startText(text);
 
 // Checked for color vision against the dark canvas. Yellow is kept for the start.
 const palette = ['#338ced', '#e76624', '#00a888', '#eb6263', '#1899c4', '#e24d8b', '#0aac23', '#9887ef'];
@@ -126,7 +123,7 @@ async function toggleInside(op) {
     answer = { state: 'unavailable', gaps: [reason(err)] };
   }
   if (inside !== asked) return;
-  inside = { key: op.key, state: answer.state, gaps: answer.gaps };
+  inside = { key: op.key, state: answer.state, gaps: gapTexts(answer) };
   if (answer.state === 'available') Object.assign(inside, buildInside(op, answer));
   showInside();
 }
@@ -144,10 +141,10 @@ function insideNote() {
   if (!inside) return null;
   const { state: result, truncated } = inside;
   const gaps = () => (inside?.gaps || []).map(say);
-  const known = { loading: 'inside.loading', restricted: 'inside.restricted' }[result];
+  const known = { loading: 'explore.inside.loading', restricted: 'explore.inside.restricted' }[result];
   const text = known ? () => t(known) : {
-    unavailable: () => (gaps().length ? t('inside.because', { reason: gaps().join(' ') }) : t('inside.unavailable')),
-    available: () => [truncated && t('inside.truncated'), ...gaps()].filter(Boolean).join(' ')
+    unavailable: () => (gaps().length ? t('explore.inside.because', { reason: gaps().join(' ') }) : t('explore.inside.unavailable')),
+    available: () => [truncated && t('explore.inside.truncated'), ...gaps()].filter(Boolean).join(' ')
   }[result];
   const note = el('p', 'hint', text);
   note.id = 'inside-note';
@@ -165,10 +162,10 @@ function renderScope() {
   const pinned = state.versions ? Object.keys(JSON.parse(state.versions)).length : 0;
   const { at } = data;
   setText($('scope-summary'), () => [
-    t('explore.at', { at: date(at) }), pinned && t('common.pinned', { n: pinned })
+    t('explore.at', { at: date(at) }), pinned && t('common.pinned', { count: pinned })
   ].filter(Boolean).join(' · '));
-  options($('service'), Object.fromEntries([['', () => t('directory.services')], ...[...model.services.keys()].map(s => [s, s])]), $('service').value);
-  renderGaps($('gaps'), data.gaps);
+  options($('service'), Object.fromEntries([['', () => t('explore.directory.services')], ...[...model.services.keys()].map(s => [s, s])]), $('service').value);
+  renderGaps($('gaps'), data);
 }
 
 $('environment').onchange = () => load({ ...state, environment: $('environment').value });
@@ -185,16 +182,16 @@ function renderDirectory() {
   const found = searchOperations(model, {
     query: $('query').value, service: $('service').value, protocol: $('protocol').value, sort: $('sort').value
   });
-  const counts = { n: found.length, total: model.operations.length };
-  setText($('matches'), () => t(counts.n < counts.total ? 'directory.countOf' : 'directory.count', counts));
-  const empty = el('li', 'empty', () => t('directory.none'));
+  const counts = { count: found.length, total: model.operations.length };
+  setText($('matches'), () => t(counts.count < counts.total ? 'explore.directory.countOf' : 'explore.directory.count', counts));
+  const empty = el('li', 'empty', () => t('explore.directory.none'));
   if (!found.length && model.operations.length) {
     empty.append(clearFilters([$('query'), $('service'), $('protocol')], renderDirectory));
   }
   pagedList($('results'), $('results-pages'), found, op => {
     const counts = el('span', 'counts',
-      el('span', '', () => t('directory.callers') + ' ', el('b', '', op.callers)),
-      el('span', '', () => t('directory.callees') + ' ', el('b', '', op.callees)));
+      el('span', '', () => t('explore.directory.callers') + ' ', el('b', '', op.callers)),
+      el('span', '', () => t('explore.directory.callees') + ' ', el('b', '', op.callees)));
     const row = button('result', el('span', 'op',
       el('span', 'meta', protocolTag(op), op.service, versionTag(op)), el('strong', 'mono', op.name), counts),
     () => {
@@ -255,18 +252,20 @@ function show({ replace = false } = {}) {
   $('direction').hidden = $('depth-group').hidden = !start;
   document.querySelector(`[name="direction"][value="${state.direction}"]`).checked = true;
   const { depth } = state;
-  setText($('depth'), () => t('explore.depth', { n: depth }));
+  setText($('depth'), () => t('explore.depth', { count: depth }));
   $('depth-down').disabled = state.depth <= 1;
   $('depth-up').disabled = state.depth >= LIMITS.depth;
   // Small screens only get the list. The address keeps the choice for wider ones.
   const shape = narrow.matches ? 'list' : state.view || 'graph';
   $('views').hidden = narrow.matches;
   document.querySelector(`[name="view"][value="${shape}"]`).checked = true;
-  const unit = start || service ? 'explore.state' : 'explore.stateServices';
+  const unit = start || service ? 'explore.count.nodes' : 'explore.count.services';
   const limit = current.sizeLimited ? 'explore.sizeLimit' : current.depthLimited && 'explore.depthLimit';
   const { nodes, links, methods } = current;
-  $('state').replaceChildren(live(() => t(unit, { n: nodes.length, links: links.length })),
-    ...(methods ? [' · ', live(() => t('explore.stateMethods', { n: methods }))] : []),
+  $('state').replaceChildren(live(() => t('explore.state', {
+    nodes: t(unit, { count: nodes.length }), links: t('explore.count.links', { count: links.length })
+  })),
+    ...(methods ? [' · ', live(() => t('explore.stateMethods', { count: methods }))] : []),
     ...(limit ? [' · ', el('span', 'limit', () => t(limit))] : []));
   markDirectory();
   $('canvas-area').hidden = shape !== 'graph';
@@ -295,10 +294,10 @@ function assignColors(start) {
   if (start) {
     const swatch = el('span', 'swatch');
     swatch.classList.add('start');
-    entries.unshift(el('li', '', swatch, () => t('legend.start')));
+    entries.unshift(el('li', '', swatch, () => t('explore.legend.start')));
   }
   const rest = busy.size - entries.length + (start ? 1 : 0);
-  if (rest) entries.push(el('li', '', el('span', 'swatch'), () => t('legend.rest', { n: rest })));
+  if (rest) entries.push(el('li', '', el('span', 'swatch'), () => t('explore.legend.rest', { count: rest })));
   $('legend-services').replaceChildren(...entries);
   $('legend-method').hidden = !current.methods;
 }
@@ -310,17 +309,17 @@ function renderGraph(start) {
 }
 
 function level(node) {
-  if (!focused()) return node.item.operations ? t('level.operations', { n: node.item.operations.length })
-    : t(node.item.service === state.service ? 'level.inService' : 'level.peer');
-  if (node.item.internal) return node.level === 1 ? t('level.entry') : t('level.inside', { n: node.level });
-  if (!node.level) return t('level.start');
-  return t(node.level < 0 ? 'level.caller' : 'level.callee', { n: Math.abs(node.level) });
+  if (!focused()) return node.item.operations ? t('explore.level.operations', { count: node.item.operations.length })
+    : t(node.item.service === state.service ? 'explore.level.inService' : 'explore.level.peer');
+  if (node.item.internal) return node.level === 1 ? t('explore.level.entry') : t('explore.level.inside', { level: node.level });
+  if (!node.level) return t('explore.level.start');
+  return t(node.level < 0 ? 'explore.level.caller' : 'explore.level.callee', { level: Math.abs(node.level) });
 }
 
 function renderList() {
   const { nodes, links } = current;
-  setText($('nodes-title'), () => t('table.nodesCount', { n: nodes.length }));
-  setText($('links-title'), () => t('table.linksCount', { n: links.length }));
+  setText($('nodes-title'), () => t('explore.table.nodesCount', { count: nodes.length }));
+  setText($('links-title'), () => t('explore.table.linksCount', { count: links.length }));
   const empty = text => {
     const cell = el('td', 'empty', text);
     cell.colSpan = 4;
@@ -334,15 +333,15 @@ function renderList() {
     row.dataset.key = item.key;
     row.classList.toggle('method', !!item.internal);
     return row;
-  }, { empty: empty(() => t('table.noNodes')), onPage: markSelected });
+  }, { empty: empty(() => t('explore.table.noNodes')), onPage: markSelected });
   pagedList($('links'), $('links-pages'), current.links, link => tableRow($('links'),
     el('td', '', name(link.caller)), el('td', '', name(link.callee)),
-    el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : () => t('table.relations', { n: link.count }))),
-  { empty: empty(() => t('table.noLinks')) });
+    el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : () => t('explore.table.relations', { count: link.count }))),
+  { empty: empty(() => t('explore.table.noLinks')) });
 }
 
 const cameraButton = item => {
-  const b = button('outline camera-focus', () => t('camera.focus'), () => graph.center(item.key));
+  const b = button('outline camera-focus', () => t('explore.camera.focus'), () => graph.center(item.key));
   b.prepend(icon('focus'));
   return b;
 };
@@ -360,7 +359,7 @@ function select(item, move = false) {
   $('center').disabled = !item;
   if (item) $('detail-title').className = 'hidden-label';
   else $('detail-title').className = '';
-  setText($('detail-title'), () => t(item ? 'detail.title' : 'detail.guide'));
+  setText($('detail-title'), () => t(item ? 'explore.detail.title' : 'explore.detail.guide'));
   $('detail').replaceChildren(...(!item ? guide() : item.internal ? methodDetail(item)
     : item.operations ? serviceDetail(item) : operationDetail(item)));
   if (move && narrow.matches) $('detail-title').focus();
@@ -368,29 +367,29 @@ function select(item, move = false) {
 
 function guide() {
   return [
-    el('p', '', () => t('detail.guideNodes')),
-    el('p', '', () => t('detail.guideSelect'))
+    el('p', '', () => t('explore.detail.guideNodes')),
+    el('p', '', () => t('explore.detail.guideSelect'))
   ];
 }
 
 function peers(name, links, side, describe) {
   const list = el('ul', 'peers');
   const nav = el('nav', 'page-nav');
-  setAttr(nav, 'aria-label', () => t(`peers.${name}.pages`));
+  setAttr(nav, 'aria-label', () => t(`explore.peers.${name}.pages`));
   pagedList(list, nav, links, link => {
     const peer = link[side];
     return el('li', '', el('div', 'peer', button('link mono', peer.name, () => openItem(peer)), basisTag(link.basis)),
       describe(link, peer));
-  }, { empty: el('li', 'hint', () => t(`peers.${name}.none`)) });
-  return el('section', 'relations', el('h3', '', () => t('peers.' + name) + ' ', el('span', 'count', links.length)), list, nav);
+  }, { empty: el('li', 'hint', () => t(`explore.peers.${name}.none`)) });
+  return el('section', 'relations', el('h3', '', () => t('explore.peers.' + name) + ' ', el('span', 'count', links.length)), list, nav);
 }
 
 function operationDetail(op) {
   const start = focused() === op;
   const blocked = op.protocol === 'ui';
-  const reason = el('p', 'hint', () => t('detail.noStart'));
+  const reason = el('p', 'hint', () => t('explore.detail.noStart'));
   reason.id = 'case-reason';
-  const analyze = button('primary', () => t('detail.analyze'), () => {
+  const analyze = button('primary', () => t('explore.detail.analyze'), () => {
     const versions = { ...JSON.parse(state.versions || '{}'), [op.service]: [op.version] };
     location.assign('/?' + new URLSearchParams({
       environment: data.environment, at: data.at, versions: JSON.stringify(versions), operation: op.id, version: op.version
@@ -401,8 +400,8 @@ function operationDetail(op) {
   const describe = (link, peer) => el('div', 'meta', peer.service, versionTag(peer), sites(link));
   return [
     identity(op),
-    op.parallel ? el('p', 'hint', () => t('detail.parallel')) : null,
-    el('div', 'actions', analyze, start ? null : button('outline', () => t('detail.setStart'), () => openOperation(op)),
+    op.parallel ? el('p', 'hint', () => t('explore.detail.parallel')) : null,
+    el('div', 'actions', analyze, start ? null : button('outline', () => t('explore.detail.setStart'), () => openOperation(op)),
       start && op.protocol !== 'sap' ? insideButton(op) : null, cameraButton(op)),
     start ? insideNote() : null,
     blocked ? reason : null,
@@ -414,7 +413,7 @@ function operationDetail(op) {
 }
 
 function insideButton(op) {
-  const b = button('outline', () => t(inside ? 'detail.collapseInside' : 'detail.expandInside'), () => toggleInside(op));
+  const b = button('outline', () => t(inside ? 'explore.detail.collapseInside' : 'explore.detail.expandInside'), () => toggleInside(op));
   b.id = 'inside';
   b.prepend(icon('code'));
   return b;
@@ -422,7 +421,7 @@ function insideButton(op) {
 
 function methodDetail(item) {
   const describe = (link, peer) => el('div', 'meta', peer.service,
-    link.basis === 'entry' ? el('span', 'hint', () => t('detail.entered')) : sites(link));
+    link.basis === 'entry' ? el('span', 'hint', () => t('explore.detail.entered')) : sites(link));
   return [
     identity(item),
     el('div', 'actions', cameraButton(item)),
@@ -434,12 +433,12 @@ function methodDetail(item) {
 }
 
 function serviceDetail(item) {
-  const describe = link => el('div', 'meta', () => t('table.relations', { n: link.count }));
+  const describe = link => el('div', 'meta', () => t('explore.table.relations', { count: link.count }));
   return [
     identity(item),
-    facts([[() => t('detail.internalCalls'), () => t('detail.internalCount', { n: item.internal })]]),
+    facts([[() => t('explore.detail.internalCalls'), () => t('explore.detail.internalCount', { count: item.internal })]]),
     state.service === item.name && !state.focus ? null
-      : el('div', 'actions', button('primary', () => t('detail.openService'), () => openService(item.name)), cameraButton(item)),
+      : el('div', 'actions', button('primary', () => t('explore.detail.openService'), () => openService(item.name)), cameraButton(item)),
     peers('callerServices', item.in, 'caller', describe),
     peers('calleeServices', item.out, 'callee', describe)
   ].filter(Boolean);
@@ -471,7 +470,7 @@ narrow.addEventListener('change', () => model && show({ replace: true }));
 // The server's timestamp pins the shared view, so later deployments do not shift it.
 $('copy').onclick = () => copyText(location.origin + address({ ...state, at: data.at }), () => t('common.linkCopied'));
 $('copy-list').onclick = () => copyText(listText({
-  title: $('stage-title').textContent, scope: t('listing.scope', { environment: data.environment, at: date(data.at) }),
+  title: $('stage-title').textContent, scope: t('explore.listing.scope', { environment: data.environment, at: date(data.at) }),
   summary: $('state').textContent, links: current.links, caveat: $('caveat').textContent
 }), () => t('explore.listCopied'));
 

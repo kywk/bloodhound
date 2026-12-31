@@ -11,9 +11,11 @@ from pathlib import Path
 if __package__:
     from . import internals
     from .ci_evidence import SHA, bundle_for, enrich
+    from .gaps import Gap, listed
 else:
     import internals
     from ci_evidence import SHA, bundle_for, enrich
+    from gaps import Gap, listed
 
 
 KINDS = ("operation", "feature", "schema_field")
@@ -56,9 +58,9 @@ def select_versions(client, db, reader, site, request, gaps):
             result = client.resolve_deployment(db, reader, service=service, environment=environment, at=at)
             commits = [item.commit for item in result.candidates if item.snapshot is not None]
             if not result.candidates:
-                gaps.add("部分服務查無可讀的生效版本。")
+                gaps.add(Gap("gap_deployment_missing"))
             if len(commits) != len(result.candidates):
-                gaps.add("部分已部署版本尚無可讀的正式快照。")
+                gaps.add(Gap("gap_snapshot_missing"))
         for commit in sorted(set(commits)):
             if not SHA.fullmatch(commit):
                 raise ValueError
@@ -75,16 +77,16 @@ def discover(client, db, reader, versions, query, mode, gaps):
         for kind in KINDS:
             hits = client.find(db, reader, **scope, kind=kind, filters={}, limit=LIMIT + 1).hits
             if len(hits) > LIMIT:
-                gaps.add("部分實體超過查詢上限，關聯可能不完整。")
+                gaps.add(Gap("gap_entity_limit"))
             for hit in hits[:LIMIT]:
                 snapshots[service, commit] = hit.snapshot
                 roots.setdefault((service, kind, hit.id), set()).add(hit.snapshot)
         if (service, commit) not in snapshots:
-            gaps.add("部分版本查無可讀的操作或欄位。")
+            gaps.add(Gap("gap_version_empty"))
         elif query:
             result = client.search(db, reader, **scope, text=query, mode=mode, limit=100)
             if result.degraded:
-                gaps.add("部分版本無向量結果，已使用文字檢索。")
+                gaps.add(Gap("gap_text_search_only"))
             for rank, hit in enumerate(result.hits):
                 ranks[hit.snapshot, hit.kind, hit.id] = rank
 
@@ -115,7 +117,7 @@ def collect(client, db, reader, snapshots, roots, ranks, bundles, gaps):
                 nodes[node.ref] = node.entity
         for gap in result.coverage_gaps:
             ref = gap.snapshot
-            gaps.add(f"{ref.service}@{ref.commit} 的擷取結果有未解析項目（{gap.kind}）。")
+            gaps.add(Gap("gap_extraction_unresolved", service=ref.service, version=ref.commit, kind=gap.kind))
         for path in result.paths:
             for edge in path.relations:
                 relations[edge.snapshot, edge.ordinal, edge.source, edge.target] = edge
@@ -178,14 +180,14 @@ def convert(relation, nodes, operations, bundles, gaps, symbol_range=None):
     upstream = operations.get((source.snapshot, src.get("operation_id", source.id)))
     consumer = operations.get((target.snapshot, dst.get("operation_id", target.id)))
     if not upstream or not consumer:
-        gaps.add("部分關聯無可讀的操作，未展開。")
+        gaps.add(Gap("gap_relation_unreadable"))
         return
     if relation.snapshot != target.snapshot:
         # Go resolves evidence against the consumer's service and version.
-        gaps.add("部分關聯的證據屬於其他快照，無法標為消費端來源。")
+        gaps.add(Gap("gap_relation_foreign"))
         return
     if not relation.evidence or len(relation.evidence) != len(relation.evidence_ids):
-        gaps.add("部分關聯缺少可讀證據，未展開。")
+        gaps.add(Gap("gap_relation_unproven"))
         return
     # Spring records the path through local helpers before the actual call.
     sites = relation.evidence[-1:] if relation.kind == "call" else relation.evidence
@@ -269,7 +271,7 @@ def read(client, db, reader, site, request):
         operations = operations_for(nodes, ranks)
         edges = merge(edge for relation in relations
                       for edge in convert(relation, nodes, operations, bundles, gaps, symbol_range))
-    return {"operations": list(operations.values()), "edges": edges, "gaps": sorted(gaps)}
+    return {"operations": list(operations.values()), "edges": edges, **listed(sorted(gaps))}
 
 
 def run(site_file, request):
@@ -304,5 +306,5 @@ if __name__ == "__main__":
         if isinstance(request, dict) and request.get("view") == "internals":
             result = internals.unavailable()
         else:
-            result = {"operations": [], "edges": [], "gaps": ["無法確認知識庫讀權、查詢條件或站點設定。"]}
+            result = {"operations": [], "edges": [], **listed([Gap("gap_adapter_failed")])}
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))

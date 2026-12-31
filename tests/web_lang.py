@@ -46,14 +46,19 @@ CLIPPED = """() => {
 
 def strings(value):
     if isinstance(value, dict):
-        value = list(value.values())
+        # A sentence with a code must appear in the page's language. Its parameters are data.
+        coded = {name for name in ("reason", "risk", "use") if value.get(name + "Code")}
+        coded |= {"error"} if value.get("code") else set()
+        codes = value.get("gapCodes") or []
+        gaps = [text for text, note in zip(value.get("gaps") or [], codes) if not note.get("code")] if codes else value.get("gaps")
+        value = [gaps, *(item for name, item in value.items() if name != "gaps" and name not in coded)]
     if isinstance(value, list):
         return {text for item in value for text in strings(item)}
     return {value} if isinstance(value, str) and HAN.search(value) else set()
 
 
 class Sent:
-    """Text the server sent has no code. It is shown as sent, so it may stay Chinese."""
+    """Names, case values and other data are shown as sent, so they may stay Chinese."""
 
     def __init__(self, page):
         self.texts = {"繁體中文"}
@@ -221,6 +226,145 @@ def check_sign_in(browser, base, path):
     page.close()
 
 
+def report_with(page, base, edit):
+    """Open a saved report after edit() changed the server's answer."""
+    page.goto(base, wait_until="networkidle")
+    with page.expect_response("**/api/reports") as saved:
+        page.click("#run")
+    report = saved.value.json()
+    edit(report)
+    page.route("**/api/reports/*", lambda route: route.fulfill(json=report))
+    page.goto(base + "/?report=" + report["id"], wait_until="networkidle")
+    page.wait_for_selector("#report .path")
+    page.click("#expand")
+    expect(page.locator(".path[open]:not(:has(.hops))")).to_have_count(0)
+    return report
+
+
+def check_sentences(browser, base):
+    """Codes give the English sentence. Reports from before the codes keep their own words."""
+    context = browser.new_context(viewport=dict(width=1440, height=900))
+    context.add_init_script("localStorage.setItem('dogstack.locale', 'en')")
+
+    def without_codes(value):
+        if isinstance(value, dict):
+            for name in [name for name in value if name.endswith(("Code", "Codes")) or name in ("reasonParams", "riskParams")]:
+                del value[name]
+        for item in value.values() if isinstance(value, dict) else value if isinstance(value, list) else []:
+            without_codes(item)
+
+    page = context.new_page()
+    report = report_with(page, base, lambda _: None)
+    assert all(path["reasonCode"] for path in report["paths"])
+    english_text = page.locator("#paths").inner_text()
+    assert not any(path["reason"] in english_text for path in report["paths"])
+    origins = page.locator("#paths .hops").count()
+    page.close()
+    page = context.new_page()
+    report = report_with(page, base, without_codes)
+    text = page.locator("#paths").inner_text()
+    assert any(path["reason"] in text for path in report["paths"])
+    assert page.locator("#paths .hops").count() == origins
+    # A code this page does not know falls back to the server's words.
+    page.close()
+    page = context.new_page()
+    page.route("**/api/catalog*", lambda route: route.fulfill(status=502, json=dict(error="新的錯誤", code="from_a_newer_server")))
+    page.goto(base)
+    expect(page.locator("#catalog-error")).to_contain_text("新的錯誤")
+    context.close()
+
+
+def add_language(page, *extra):
+    """Serve made-up languages. Their text is the English pack in brackets."""
+    def manifest(route):
+        body = route.fetch().json()
+        body["locales"] += [dict(tag=tag, name=name) for tag, name in extra]
+        route.fulfill(json=body)
+
+    def html(route):
+        answer = route.fetch()
+        tags = " ".join(tag for tag, _ in extra)
+        route.fulfill(response=answer, body=re.sub(r'data-locales="([^"]*)"', rf'data-locales="\1 {tags}"', answer.text()))
+
+    def pack(route):
+        answer = route.fetch(url=re.sub(r"/locales/[^/]+/", "/locales/en/", route.request.url))
+        wrap = lambda text: "[" + text + "]"
+        route.fulfill(json={key: {form: wrap(text) for form, text in value.items()} if isinstance(value, dict) else
+                            value if key == "dateMonth" else wrap(value) for key, value in answer.json().items()})
+
+    page.route("**/locales/manifest.json", manifest)
+    page.route(lambda url: url.split("?")[0].endswith(("/", "/explore.html")), html)
+    for tag, _ in extra:
+        page.route(f"**/locales/{tag}/*.json", pack)
+
+
+def check_new_language(browser, base):
+    """A new language needs packs, a manifest entry and the page's list of tags. No code."""
+    page = browser.new_page(viewport=dict(width=1440, height=900))
+    add_language(page, ("fr", "Test"))
+    for path, title in (("/", "[Impact analysis workbench]"), ("/explore.html", "[Architecture explorer]")):
+        page.goto(base + path, wait_until="networkidle")
+        page.click("#more")
+        page.locator("#account").get_by_role("button", name="Test", exact=True).click()
+        expect(page.locator("html")).to_have_attribute("lang", "fr")
+        expect(page.locator("h1")).to_have_text(title)
+        page.reload(wait_until="networkidle")
+        expect(page.locator("h1")).to_have_text(title)
+        page.evaluate("dogstackLocale.set('zh-TW')")
+    page.goto(base + "/?lang=fr", wait_until="networkidle")
+    page.click("#run")
+    page.wait_for_selector("#report .path")
+    expect(page.locator("#paths .reason").first).to_have_text(re.compile(r"^\[.*\]$"))
+    page.close()
+    # A long list becomes a native select.
+    page = browser.new_page()
+    add_language(page, ("fr", "Test"), ("de", "Probe"))
+    page.goto(base, wait_until="networkidle")
+    page.click("#more")
+    expect(page.locator("#account select option")).to_have_text(["繁體中文", "English", "Test", "Probe"])
+    page.locator("#account select").select_option("de")
+    expect(page.locator("html")).to_have_attribute("lang", "de")
+    expect(page.locator("h1")).to_have_text("[Impact analysis workbench]")
+    expect(page.locator("#account select")).to_have_value("de")
+    page.close()
+
+
+def check_load_failure(browser, base):
+    """A pack that cannot be loaded leaves the page as it is and offers a retry."""
+    page = browser.new_page()
+    broken = lambda route: route.fulfill(status=503)
+    asked = []
+    page.on("request", lambda request: "/locales/" in request.url and asked.append(request.url.split("/locales/")[1]))
+    page.goto(base, wait_until="networkidle")
+    assert asked and not any(name.startswith("en/") for name in asked), asked
+    page.route("**/locales/en/case.json", broken)
+    page.click("#more")
+    page.locator("#account").get_by_role("button", name="English").click()
+    expect(page.locator("#toast")).to_have_text("無法載入所選語言 重試")
+    expect(page.locator("html")).to_have_attribute("lang", "zh-TW")
+    expect(page.locator("#account").get_by_role("button", name="繁體中文")).to_have_attribute("aria-pressed", "true")
+    page.unroute("**/locales/en/case.json")
+    page.locator("#toast button").click()
+    expect(page.locator("h1")).to_have_text("Impact analysis workbench")
+    expect(page.locator("#toast")).to_be_hidden()
+    # The saved language fails at the start: the page opens in the default one.
+    page.route("**/locales/en/case.json", broken)
+    page.reload(wait_until="networkidle")
+    expect(page.locator("h1")).to_have_text("影響分析工作台")
+    expect(page.locator("html")).to_have_attribute("lang", "zh-TW")
+    page.unroute("**/locales/en/case.json")
+    page.locator("#toast button").click()
+    expect(page.locator("h1")).to_have_text("Impact analysis workbench")
+    # Without any pack there is only a reload button.
+    page.route("**/locales/**", broken)
+    page.reload()
+    expect(page.get_by_role("button", name="Reload")).to_be_visible()
+    page.unroute("**/locales/**")
+    page.get_by_role("button", name="Reload").click()
+    expect(page.locator("h1")).to_have_text("Impact analysis workbench")
+    page.close()
+
+
 def check_english(browser, base, width, height, scheme):
     """Walk every page in English and look for leftover Chinese and cut-off text."""
     context = browser.new_context(viewport=dict(width=width, height=height), color_scheme=scheme, reduced_motion="reduce")
@@ -330,6 +474,9 @@ if __name__ == "__main__":
         for path in ("/", "/explore.html"):
             check_sign_in(browser, base, path)
         check_in_place(browser, base)
+        check_sentences(browser, base)
+        check_new_language(browser, base)
+        check_load_failure(browser, base)
         for size in [(1440, 900), (1024, 768), (390, 844), (320, 680)]:
             for scheme in ("light", "dark"):
                 check_english(browser, base, *size, scheme)

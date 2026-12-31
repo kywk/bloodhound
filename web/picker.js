@@ -25,7 +25,7 @@ function showMatches() {
   const module = mod.disabled ? '' : mod.value;
   const list = matches.filter(op => (!protocol || op.protocol === protocol) &&
     (!module || (op.protocol === 'sap' && op.module === module)));
-  setText($('matches'), () => (list.length ? t('picker.count', { n: list.length }) : t('picker.none')));
+  setText($('matches'), () => (list.length ? t('case.picker.count', { count: list.length }) : t('case.picker.none')));
   const filtered = $('query').value.trim() || protocol || module;
   const empty = !list.length && filtered
     ? clearFilters([$('query'), $('protocol'), mod], search) : null;
@@ -55,7 +55,7 @@ function search() {
   matches = [];
   $('results').replaceChildren();
   $('results-pages').hidden = true;
-  setText($('matches'), () => t('picker.searching'));
+  setText($('matches'), () => t('case.picker.searching'));
   pending = new AbortController();
   const { signal } = pending;
   timer = setTimeout(async () => {
@@ -77,7 +77,7 @@ export function openPicker(next) {
   cancelSearch();
   matches = choice.operations;
   const modules = new Set(matches.filter(op => op.protocol === 'sap' && op.module).map(op => op.module));
-  options($('module'), Object.fromEntries([['', () => t('picker.modules')], ...[...modules].map(m => [m, m])]), '');
+  options($('module'), Object.fromEntries([['', () => t('case.picker.modules')], ...[...modules].map(m => [m, m])]), '');
   showMatches();
   $('picker').showModal();
 }
@@ -101,7 +101,7 @@ export function openFieldPicker({ fields, describe, isCurrent, onPick }) {
       });
       b.setAttribute('aria-pressed', isCurrent(f));
       return b;
-    }, { empty: () => t('fields.none') });
+    }, { empty: () => t('case.fields.none') });
   };
   query.oninput();
   $('field-picker').showModal();
