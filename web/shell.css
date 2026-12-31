@@ -57,6 +57,8 @@
 #admin { width: 100%; justify-content: flex-start; color: var(--color-brand-primary); outline-color: currentColor }
 #admin:hover { background: var(--color-brand-subtle) }
 .account-prefs { margin-top: 6px; border-top: 1px solid var(--color-border); padding-top: 6px }
+#account strong + .account-prefs { margin-top: 0; border-top: 0; padding-top: 0 }
+html:lang(en) .account-prefs .ds-pref { column-gap: 8px }
 .context { height: 44px; color: var(--sub); background: var(--surface, var(--color-surface)); border-bottom: 1px solid var(--line) }
 #demo { margin-left: auto }
 .top .ds-head { height: var(--title-height); margin: 0 }
@@ -118,3 +120,6 @@ dialog { border-radius: var(--radius-md) }
   .entry { display: flex }
   .poster { display: none }
 }
+
+/* English replaces the Chinese markup once the modules run. Wait for it instead of showing both. */
+html:lang(en):not([data-text]) body { visibility: hidden }

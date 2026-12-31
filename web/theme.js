@@ -1,7 +1,8 @@
 /*
- * DogStack 1.6.0 — 主題切換。由 DogStack repo 同步，請勿在各專案手改。
+ * DogStack 1.7.0 — 主題與語言。由 DogStack repo 同步，請勿在各專案手改。
  * 在 <head> 以 <script src="theme.js"></script> 載入，不加 defer 或 type="module"，畫面出現前就套用。
  * 沒有儲存選擇時跟隨系統。網址帶 ?theme=light 或 ?theme=dark 時固定主題且不儲存，供官網內嵌展示使用。
+ * 語言預設繁體中文，記住選擇並同步 <html lang>。?lang=zh-TW 或 ?lang=en 固定語言且不儲存。翻譯內容由各產品提供。
  */
 (() => {
   const key = 'dogstack.theme'
@@ -31,6 +32,31 @@
   system.addEventListener('change', apply)
   addEventListener('storage', event => {
     if (pinned === 'system' && (event.key === key || event.key === null)) { choice = read(); apply() }
+  })
+  apply()
+})()
+
+;(() => {
+  const key = 'dogstack.locale'
+  const valid = value => value === 'en' || value === 'zh-TW' ? value : null
+  const pinned = valid(new URLSearchParams(location.search).get('lang'))
+  const read = () => { try { return valid(localStorage.getItem(key)) } catch { return null } }
+  let value = pinned ?? read() ?? 'zh-TW'
+
+  function apply() {
+    document.documentElement.lang = value
+    dispatchEvent(new CustomEvent('dogstack:locale', { detail: { value } }))
+  }
+  window.dogstackLocale = {
+    get value() { return value },
+    set(next) {
+      value = valid(next) ?? 'zh-TW'
+      if (!pinned) try { localStorage.setItem(key, value) } catch { /* 無法儲存時仍套用於本頁 */ }
+      apply()
+    },
+  }
+  addEventListener('storage', event => {
+    if (!pinned && (event.key === key || event.key === null)) { value = read() ?? 'zh-TW'; apply() }
   })
   apply()
 })()

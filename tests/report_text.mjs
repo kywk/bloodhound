@@ -23,3 +23,12 @@ assert.ok(!text.includes('secret source') && !text.includes('GET /status'));
 
 const clean = reportText({ ...report, gaps: [], paths: [], stats: { ...report.stats, affected: 0, unknown: 0 } });
 assert.ok(!clean.includes('## 有影響') && !clean.includes('不代表沒有影響'));
+
+// The summary follows the interface language. Case values and server reasons stay as written.
+globalThis.dogstackLocale = { value: 'en' };
+const english = reportText(report);
+assert.match(english, /^# Impact analysis: sap:Z \(1\)\n/);
+assert.match(english, /1\. Meaning change · Output · amount \(未稅 → 含稅\)\n2\. Add field · Output · fee\n/);
+assert.match(english, /1 service, 1 API, 0 UI features\. Paths: 2 affected, 1 need review, 1 excluded\./);
+assert.match(english, /## Affected\n- billing · GET \/billing \(v1\): 計算; 驗證\n {2}- Risk: 重複課稅\n\n## Needs review\n- audit/);
+delete globalThis.dogstackLocale;

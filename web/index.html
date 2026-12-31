@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <script src="/theme.js"></script>
-  <title>Bloodhound · 影響分析工作台</title>
+  <title data-i18n="page.impact.title">Bloodhound · 影響分析工作台</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="/brand/favicon.svg">
   <link rel="stylesheet" href="/shell.css">
   <link rel="stylesheet" href="/dogstack.css">
+  <link rel="modulepreload" href="/i18n.js">
+  <link rel="modulepreload" href="/text-common.js">
+  <link rel="modulepreload" href="/text-case.js">
   <link rel="modulepreload" href="/shell.js">
   <link rel="modulepreload" href="/ui.js">
   <link rel="modulepreload" href="/terms.js">
@@ -55,38 +58,38 @@
     <form id="case">
       <div class="editor">
         <div class="row heading">
-          <h2 id="case-title" tabindex="-1">變更案</h2>
-          <button type="button" id="reset" class="quiet"><svg class="icon"><use href="#i-reload"/></svg>重設</button>
+          <h2 id="case-title" tabindex="-1" data-i18n="case.title">變更案</h2>
+          <button type="button" id="reset" class="quiet" data-i18n="case.reset"><svg class="icon"><use href="#i-reload"/></svg>重設</button>
         </div>
         <div class="row">
-          <label for="environment">部署環境</label>
-          <button type="button" id="scope-open" class="link"><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
+          <label for="environment" data-i18n="common.environment">部署環境</label>
+          <button type="button" id="scope-open" class="link" data-i18n="common.scope"><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
         </div>
         <select id="environment" disabled></select>
         <div id="scope-summary" class="hint"></div>
         <div id="catalog-error" role="alert" hidden></div>
         <div id="catalog-gaps"></div>
         <div class="row operation-label">
-          <label for="operation">上游操作</label>
-          <button type="button" class="link" id="find" aria-keyshortcuts="Control+K Meta+K"><svg class="icon"><use href="#i-search"/></svg>搜尋目錄<kbd id="shortcut" aria-hidden="true"></kbd></button>
+          <label for="operation" data-i18n="case.operation">上游操作</label>
+          <button type="button" class="link" id="find" aria-keyshortcuts="Control+K Meta+K" data-i18n="case.find"><svg class="icon"><use href="#i-search"/></svg>搜尋目錄<kbd id="shortcut" aria-hidden="true"></kbd></button>
         </div>
         <button type="button" id="operation" aria-haspopup="dialog">
-          <span id="selected">讀取操作目錄中…</span>
+          <span id="selected" data-i18n="case.loading">讀取操作目錄中…</span>
           <svg class="icon"><use href="#i-down"/></svg>
         </button>
         <div class="row change-title">
-          <h2>欄位變更 <span class="ds-status" id="change-count" aria-live="polite">0</span></h2>
-          <button type="button" class="link" id="add" disabled><svg class="icon"><use href="#i-plus"/></svg>新增變更</button>
+          <h2 data-i18n="case.changes">欄位變更 <span class="ds-status" id="change-count" aria-live="polite">0</span></h2>
+          <button type="button" class="link" id="add" disabled data-i18n="case.add"><svg class="icon"><use href="#i-plus"/></svg>新增變更</button>
         </div>
         <div id="changes"></div>
         <p class="hint" id="change-limit" hidden></p>
       </div>
       <div class="actions">
         <div id="case-error" role="alert" hidden></div>
-        <label for="mode"><svg class="icon"><use href="#i-ai"/></svg>AI 判讀</label>
-        <select id="mode"><option value="off">停用</option></select>
+        <label for="mode" data-i18n="case.mode"><svg class="icon"><use href="#i-ai"/></svg>AI 判讀</label>
+        <select id="mode"><option value="off" data-i18n="mode.off">停用</option></select>
         <button id="run" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter" disabled>
-          <svg class="icon"><use href="#i-route"/></svg><span>開始分析</span>
+          <svg class="icon"><use href="#i-route"/></svg><span data-i18n="case.run">開始分析</span>
         </button>
       </div>
     </form>
@@ -94,19 +97,19 @@
   <section class="workspace ds-panel" aria-labelledby="report-title">
     <div class="content">
       <div class="ds-panel-head report-head">
-        <h2 id="report-title" tabindex="-1">分析報告</h2>
-        <span class="ds-status" id="state" role="status">尚未分析</span>
+        <h2 id="report-title" tabindex="-1" data-i18n="report.title">分析報告</h2>
+        <span class="ds-status" id="state" role="status" data-i18n="state.idle">尚未分析</span>
         <div id="report-actions" class="ds-actions" hidden>
-          <button type="button" class="outline" id="reuse" title="以這份報告的範圍與變更重新編輯"><svg class="icon"><use href="#i-edit"/></svg>帶入變更案</button>
-          <button type="button" class="outline" id="copy-text" title="複製文字摘要，可貼到通知或工單"><svg class="icon"><use href="#i-copy"/></svg>複製摘要</button>
-          <button type="button" class="outline" id="copy" title="連結限建案者本人開啟"><svg class="icon"><use href="#i-link"/></svg>複製連結</button>
+          <button type="button" class="outline" id="reuse" title="以這份報告的範圍與變更重新編輯" data-i18n-title="report.reuseHint" data-i18n="report.reuse"><svg class="icon"><use href="#i-edit"/></svg>帶入變更案</button>
+          <button type="button" class="outline" id="copy-text" title="複製文字摘要，可貼到通知或工單" data-i18n-title="report.copyTextHint" data-i18n="report.copyText"><svg class="icon"><use href="#i-copy"/></svg>複製摘要</button>
+          <button type="button" class="outline" id="copy" title="連結限建案者本人開啟" data-i18n-title="report.copyLinkHint" data-i18n="report.copyLink"><svg class="icon"><use href="#i-link"/></svg>複製連結</button>
         </div>
       </div>
       <div id="report-error" role="alert" hidden></div>
       <section id="intro">
         <div class="welcome">
           <div class="diagram">
-            <span class="diagram-title"><svg class="icon"><use href="#i-route"/></svg>路徑示意</span>
+            <span class="diagram-title" data-i18n="intro.diagram"><svg class="icon"><use href="#i-route"/></svg>路徑示意</span>
             <svg class="graph" viewBox="0 0 680 238" aria-hidden="true">
               <g class="wires">
                 <path id="branches" d="M122 119H181C223 119 208 57 249 57H303M181 119C223 119 208 181 249 181H303M377 57H429C470 57 454 119 498 119H558M377 181H429C470 181 454 119 498 119"/>
@@ -117,12 +120,12 @@
                 <g transform="translate(85 119)" class="origin">
                   <rect x="-36" y="-36" width="72" height="72" rx="17"/>
                   <use class="icon" href="#i-box" x="-19" y="-19" width="38" height="38"/>
-                  <text y="68">上游操作</text>
+                  <text y="68" data-i18n="case.operation">上游操作</text>
                 </g>
                 <g transform="translate(340 57)">
                   <rect x="-37" y="-31" width="74" height="62" rx="15"/>
                   <use class="icon" href="#i-server" x="-16" y="-16" width="32" height="32"/>
-                  <text y="55">下游服務</text>
+                  <text y="55" data-i18n="intro.service">下游服務</text>
                 </g>
                 <g transform="translate(340 181)">
                   <rect x="-37" y="-31" width="74" height="62" rx="15"/>
@@ -132,41 +135,41 @@
                 <g transform="translate(595 119)">
                   <rect x="-37" y="-35" width="74" height="70" rx="17"/>
                   <use class="icon" href="#i-screen" x="-17" y="-17" width="34" height="34"/>
-                  <text y="67">前端功能</text>
+                  <text y="67" data-i18n="intro.feature">前端功能</text>
                 </g>
               </g>
             </svg>
           </div>
           <div class="intro-copy">
-            <h2>欄位變更會影響哪些服務與畫面？</h2>
-            <p>填寫變更案並按「開始分析」，即可逐跳核對欄位用途、版本和原始碼證據。</p>
+            <h2 data-i18n="intro.title">欄位變更會影響哪些服務與畫面？</h2>
+            <p data-i18n="intro.text">填寫變更案並按「開始分析」，即可逐跳核對欄位用途、版本和原始碼證據。</p>
           </div>
         </div>
         <section id="examples" hidden aria-labelledby="examples-title">
           <div class="row">
-            <h2 id="examples-title">試跑合成案例</h2>
-            <span class="hint">套用會取代目前的變更內容</span>
+            <h2 id="examples-title" data-i18n="example.title">試跑合成案例</h2>
+            <span class="hint" data-i18n="example.hint">套用會取代目前的變更內容</span>
           </div>
           <div class="examples-list"></div>
         </section>
-        <h2 class="legend-title">如何閱讀判定結果</h2>
+        <h2 class="legend-title" data-i18n="intro.legend">如何閱讀判定結果</h2>
         <div class="legend">
-          <div><span class="ds-status" data-tone="danger"><svg class="icon"><use href="#i-affected"/></svg>有影響</span><p>證據顯示變更會影響下游行為。</p></div>
-          <div><span class="ds-status" data-tone="warning"><svg class="icon"><use href="#i-unknown"/></svg>待確認</span><p>缺少來源或映射，仍需人工查證。</p></div>
-          <div><span class="ds-status" data-tone="success"><svg class="icon"><use href="#i-excluded"/></svg>已排除</span><p>有足夠證據可排除此路徑的影響。</p></div>
+          <div><span class="ds-status" data-tone="danger" data-i18n="verdict.affected"><svg class="icon"><use href="#i-affected"/></svg>有影響</span><p data-i18n="intro.affected">證據顯示變更會影響下游行為。</p></div>
+          <div><span class="ds-status" data-tone="warning" data-i18n="verdict.unknown"><svg class="icon"><use href="#i-unknown"/></svg>待確認</span><p data-i18n="intro.unknown">缺少來源或映射，仍需人工查證。</p></div>
+          <div><span class="ds-status" data-tone="success" data-i18n="verdict.excluded"><svg class="icon"><use href="#i-excluded"/></svg>已排除</span><p data-i18n="intro.excluded">有足夠證據可排除此路徑的影響。</p></div>
         </div>
       </section>
       <div id="report" hidden>
         <div id="report-case"></div>
-        <button type="button" class="link" id="back-to-case"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>返回變更案</button>
+        <button type="button" class="link" id="back-to-case" data-i18n="report.back"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>返回變更案</button>
         <div id="stats"></div>
         <div id="gaps"></div>
         <div id="poll-error" role="alert" hidden></div>
         <span id="ai-status" class="hidden-label" role="status"></span>
-        <div class="ds-tabs" id="report-tabs" role="tablist" aria-label="報告內容">
-          <button type="button" class="ds-tab" role="tab" id="paths-tab" aria-controls="path-browser" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>影響路徑<span class="ds-tab-count" id="path-count"></span></button>
-          <button type="button" class="ds-tab" role="tab" id="ai-tab" aria-controls="ai" aria-selected="false" tabindex="-1" hidden><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>AI 判讀<span class="ds-tab-count" id="ai-state"></span></button>
-          <button type="button" class="ds-tab" role="tab" id="snapshot-tab" aria-controls="snapshot" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>變更內容</button>
+        <div class="ds-tabs" id="report-tabs" role="tablist" aria-label="報告內容" data-i18n-label="report.tabs">
+          <button type="button" class="ds-tab" role="tab" id="paths-tab" aria-controls="path-browser" aria-selected="true" data-i18n="report.paths"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>影響路徑<span class="ds-tab-count" id="path-count"></span></button>
+          <button type="button" class="ds-tab" role="tab" id="ai-tab" aria-controls="ai" aria-selected="false" tabindex="-1" hidden data-i18n="case.mode"><svg class="icon" aria-hidden="true"><use href="#i-ai"/></svg>AI 判讀<span class="ds-tab-count" id="ai-state"></span></button>
+          <button type="button" class="ds-tab" role="tab" id="snapshot-tab" aria-controls="snapshot" aria-selected="false" tabindex="-1" data-i18n="report.changes"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>變更內容</button>
         </div>
         <div id="path-browser" role="tabpanel" aria-labelledby="paths-tab"></div>
         <div id="ai" role="tabpanel" aria-labelledby="ai-tab" tabindex="0" hidden></div>
@@ -179,85 +182,85 @@
   <fieldset class="change">
     <div class="row">
       <strong class="number"></strong>
-      <button type="button" class="quiet remove" aria-label="移除變更"><svg class="icon"><use href="#i-close"/></svg></button>
+      <button type="button" class="quiet remove" aria-label="移除變更" data-i18n-label="change.remove"><svg class="icon"><use href="#i-close"/></svg></button>
     </div>
     <div class="pair">
-      <label>變更種類<select name="kind"></select></label>
-      <label>方向<select name="direction"></select></label>
+      <label data-i18n="change.kind">變更種類<select name="kind"></select></label>
+      <label data-i18n="change.direction">方向<select name="direction"></select></label>
     </div>
     <div class="field-input">
       <div class="row">
-        <label>欄位路徑 <span class="type"></span></label>
-        <button class="link choose-field" type="button" aria-haspopup="dialog">從契約選取</button>
+        <label data-i18n="change.field">欄位路徑 <span class="type"></span></label>
+        <button class="link choose-field" type="button" aria-haspopup="dialog" data-i18n="change.pick">從契約選取</button>
       </div>
-      <input name="field" placeholder="輸入欄位路徑" autocomplete="off" spellcheck="false">
+      <input name="field" placeholder="輸入欄位路徑" data-i18n-placeholder="change.fieldPlaceholder" autocomplete="off" spellcheck="false">
     </div>
     <div class="pair">
-      <label>變更前<textarea name="before" rows="1" placeholder="原規則"></textarea></label>
-      <label>變更後 <span class="required" hidden>必填</span><textarea name="after" rows="1" placeholder="新規則"></textarea></label>
+      <label data-i18n="change.before">變更前<textarea name="before" rows="1" placeholder="原規則" data-i18n-placeholder="change.beforePlaceholder"></textarea></label>
+      <label data-i18n="change.after">變更後 <span class="required" hidden data-i18n="change.required">必填</span><textarea name="after" rows="1" placeholder="新規則" data-i18n-placeholder="change.afterPlaceholder"></textarea></label>
     </div>
-    <details><summary>範例 <small>選填</small></summary><textarea name="example" rows="2" aria-label="變更範例" placeholder="輸入範例值或情境"></textarea></details>
+    <details><summary data-i18n="change.example">範例 <small data-i18n="change.optional">選填</small></summary><textarea name="example" rows="2" aria-label="變更範例" data-i18n-label="change.exampleLabel" placeholder="輸入範例值或情境" data-i18n-placeholder="change.examplePlaceholder"></textarea></details>
   </fieldset>
 </template>
 
 <dialog id="scope" aria-labelledby="scope-title">
   <form id="scope-form">
-    <div class="modal-head"><h2 id="scope-title">時間與版本</h2><button type="button" class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-head"><h2 id="scope-title" data-i18n="common.scope">時間與版本</h2><button type="button" class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="modal-body stack">
-      <label>部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
-      <p class="hint">留空會使用目前部署的版本。</p>
+      <label data-i18n="scope.at">部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
+      <p class="hint" data-i18n="scope.atHint">留空會使用目前部署的版本。</p>
       <div class="pair">
-        <label>服務名稱<input id="pin-service" list="pin-services" autocomplete="off" spellcheck="false" placeholder="輸入或選取服務"></label>
-        <label>候選版本<input id="pin-version" autocomplete="off" spellcheck="false" placeholder="版本號或完整 Git SHA"></label>
+        <label data-i18n="scope.service">服務名稱<input id="pin-service" list="pin-services" autocomplete="off" spellcheck="false" placeholder="輸入或選取服務" data-i18n-placeholder="scope.servicePlaceholder"></label>
+        <label data-i18n="scope.version">候選版本<input id="pin-version" autocomplete="off" spellcheck="false" placeholder="版本號或完整 Git SHA" data-i18n-placeholder="scope.versionPlaceholder"></label>
       </div>
       <datalist id="pin-services"></datalist>
       <div class="row">
-        <p class="hint">同一服務可加入多個版本。</p>
-        <button type="button" class="outline" id="pin-add"><svg class="icon"><use href="#i-plus"/></svg>加入版本</button>
+        <p class="hint" data-i18n="scope.many">同一服務可加入多個版本。</p>
+        <button type="button" class="outline" id="pin-add" data-i18n="scope.add"><svg class="icon"><use href="#i-plus"/></svg>加入版本</button>
       </div>
-      <label>版本清單（可直接編輯 JSON）<textarea id="versions" rows="4" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
+      <label data-i18n="scope.list">版本清單（可直接編輯 JSON）<textarea id="versions" rows="4" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
       <p class="hint" id="pin-summary" role="status"></p>
       <div id="scope-error" role="alert" hidden></div>
     </div>
-    <div class="modal-foot"><button type="button" class="quiet" id="latest">清空條件</button><button class="primary">套用並更新目錄</button></div>
+    <div class="modal-foot"><button type="button" class="quiet" id="latest" data-i18n="scope.clear">清空條件</button><button class="primary" data-i18n="scope.apply">套用並更新目錄</button></div>
   </form>
 </dialog>
 <dialog id="picker" aria-labelledby="picker-title">
-  <div class="modal-head"><h2 id="picker-title">選擇上游操作</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-head"><h2 id="picker-title" data-i18n="picker.title">選擇上游操作</h2><button class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="modal-body stack">
-    <input id="query" type="search" placeholder="搜尋服務、操作或欄位" aria-label="搜尋操作" autofocus>
+    <input id="query" type="search" placeholder="搜尋服務、操作或欄位" data-i18n-placeholder="picker.placeholder" aria-label="搜尋操作" data-i18n-label="picker.search" autofocus>
     <div class="pair">
-      <select id="protocol" aria-label="協定"><option value="">所有協定</option><option value="sap">SAP RFC</option><option value="http">HTTP</option></select>
-      <select id="module" aria-label="SAP 模組"></select>
+      <select id="protocol" aria-label="協定" data-i18n-label="common.protocol"><option value="" data-i18n="common.protocols">所有協定</option><option value="sap">SAP RFC</option><option value="http">HTTP</option></select>
+      <select id="module" aria-label="SAP 模組" data-i18n-label="picker.module"></select>
     </div>
     <div id="matches" role="status" class="hint"></div>
-    <nav id="results-pages" class="page-nav" aria-label="搜尋結果分頁" hidden></nav>
+    <nav id="results-pages" class="page-nav" aria-label="搜尋結果分頁" data-i18n-label="picker.pages" hidden></nav>
     <div id="results"></div>
   </div>
 </dialog>
 <dialog id="field-picker" aria-labelledby="field-title">
-  <div class="modal-head"><h2 id="field-title">選取契約欄位</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-head"><h2 id="field-title" data-i18n="fields.title">選取契約欄位</h2><button class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="modal-body stack">
-    <input id="field-query" type="search" placeholder="搜尋欄位路徑或型別" aria-label="搜尋欄位" autofocus>
-    <nav id="field-results-pages" class="page-nav" aria-label="搜尋結果分頁" hidden></nav>
+    <input id="field-query" type="search" placeholder="搜尋欄位路徑或型別" data-i18n-placeholder="fields.placeholder" aria-label="搜尋欄位" data-i18n-label="fields.search" autofocus>
+    <nav id="field-results-pages" class="page-nav" aria-label="搜尋結果分頁" data-i18n-label="picker.pages" hidden></nav>
     <div id="field-results"></div>
   </div>
 </dialog>
 <dialog id="evidence" aria-labelledby="evidence-title">
-  <div class="modal-head"><h2 id="evidence-title">來源證據</h2><button class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="modal-head"><h2 id="evidence-title" data-i18n="evidence.title">來源證據</h2><button class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
   <div class="modal-body" id="source"></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settings-title">
   <form id="settings-form">
-    <div class="modal-head"><h2 id="settings-title">AI 判讀設定</h2><button type="button" class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-head"><h2 id="settings-title" data-i18n="settings.title">AI 判讀設定</h2><button type="button" class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="modal-body stack">
-      <p class="hint">只填伺服器環境變數名稱，請勿輸入金鑰。儲存會以啟用中的供應商取代專案設定。</p>
-      <p class="hint" id="demo-settings" hidden>示範環境可預覽設定欄位。實際連線請由站點管理者先核准目的端與憑證。</p>
-      <label>預設判讀方式<select id="default-mode"></select></label>
+      <p class="hint" data-i18n="settings.hint">只填伺服器環境變數名稱，請勿輸入金鑰。儲存會以啟用中的供應商取代專案設定。</p>
+      <p class="hint" id="demo-settings" hidden data-i18n="settings.demo">示範環境可預覽設定欄位。實際連線請由站點管理者先核准目的端與憑證。</p>
+      <label data-i18n="settings.default">預設判讀方式<select id="default-mode"></select></label>
       <div id="providers"></div>
       <div id="settings-error" role="alert" hidden></div>
     </div>
-    <div class="modal-foot"><button type="button" class="quiet close">取消</button><button class="primary" id="save">儲存設定</button></div>
+    <div class="modal-foot"><button type="button" class="quiet close" data-i18n="common.cancel">取消</button><button class="primary" id="save" data-i18n="settings.save">儲存設定</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" hidden></div>

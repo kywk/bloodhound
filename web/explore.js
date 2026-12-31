@@ -1,11 +1,15 @@
+import { live, say, setAttr, setText, startText, t } from './i18n.js';
+import text from './text-explore.js';
 import { showIdentity, showSignIn } from './shell.js';
-import { $, arrowKeys, button, clearFilters, copyText, date, el, error, icon, onShortcut, options, pagedList, renderGaps, request } from './ui.js';
+import { $, arrowKeys, button, clearFilters, copyText, date, el, error, icon, onShortcut, options, pagedList, reason, renderGaps, request } from './ui.js';
 import { basisTag, copyField, facts, identity, listText, protocolTag, sites, tableRow, versionTag } from './explore-parts.js';
 import { openScope } from './scope.js';
 import {
   LIMITS, buildInside, buildModel, expand, findOperation, overviewView, readState, searchOperations, serviceView, walk, writeState
 } from './graph-model.js';
 import { createGraph } from './graph-view.js';
+
+startText(text);
 
 // Checked for color vision against the dark canvas. Yellow is kept for the start.
 const palette = ['#338ced', '#e76624', '#00a888', '#eb6263', '#1899c4', '#e24d8b', '#0aac23', '#9887ef'];
@@ -29,7 +33,7 @@ async function load(next) {
   loading = new AbortController();
   document.body.setAttribute('aria-busy', 'true');
   error('load-error');
-  if (!data) $('state').textContent = '讀取呼叫關係中…';
+  if (!data) setText($('state'), () => t('explore.loading'));
   const params = new URLSearchParams();
   for (const key of ['environment', 'at', 'versions']) if (next[key]) params.set(key, next[key]);
   try {
@@ -49,8 +53,8 @@ async function load(next) {
       clear();
     }
     if (data) $('environment').value = data.environment;
-    else $('state').textContent = '無法取得呼叫關係';
-    error('load-error', err.message, () => load(next));
+    else setText($('state'), () => t('explore.failed'));
+    error('load-error', reason(err), () => load(next));
   } finally {
     if (turn === epoch) document.body.removeAttribute('aria-busy');
   }
@@ -116,10 +120,10 @@ async function toggleInside(op) {
     if (inside !== asked) return;
     if (err.status === 401) {
       clear();
-      error('load-error', err.message, () => load(state));
+      error('load-error', reason(err), () => load(state));
       return;
     }
-    answer = { state: 'unavailable', gaps: [err.message] };
+    answer = { state: 'unavailable', gaps: [reason(err)] };
   }
   if (inside !== asked) return;
   inside = { key: op.key, state: answer.state, gaps: answer.gaps };
@@ -138,16 +142,17 @@ function showInside() {
 
 function insideNote() {
   if (!inside) return null;
-  const text = {
-    loading: '讀取內部方法中…',
-    restricted: '內部方法只提供給原始碼讀者。請向站點管理者申請，跨服務關係仍可使用。',
-    unavailable: inside.gaps?.length ? inside.gaps.join(' ') + ' 跨服務關係仍可使用。' : '無法取得這個版本的內部方法。',
-    available: [inside.truncated && '內部方法已到顯示上限，仍有未展開的呼叫。', ...(inside.gaps || [])].filter(Boolean).join(' ')
-  }[inside.state];
+  const { state: result, truncated } = inside;
+  const gaps = () => (inside?.gaps || []).map(say);
+  const known = { loading: 'inside.loading', restricted: 'inside.restricted' }[result];
+  const text = known ? () => t(known) : {
+    unavailable: () => (gaps().length ? t('inside.because', { reason: gaps().join(' ') }) : t('inside.unavailable')),
+    available: () => [truncated && t('inside.truncated'), ...gaps()].filter(Boolean).join(' ')
+  }[result];
   const note = el('p', 'hint', text);
   note.id = 'inside-note';
   note.setAttribute('role', 'status');
-  return text ? note : null;
+  return note.textContent ? note : null;
 }
 
 /* Scope and directory */
@@ -158,10 +163,11 @@ function renderScope() {
   options($('environment'), Object.fromEntries([...environments].map(e => [e, e])), data.environment);
   $('environment').disabled = $('scope-open').disabled = $('copy').disabled = false;
   const pinned = state.versions ? Object.keys(JSON.parse(state.versions)).length : 0;
-  $('scope-summary').textContent = [
-    '資料時間 ' + date(data.at), pinned && pinned + ' 個服務指定版本'
-  ].filter(Boolean).join(' · ');
-  options($('service'), Object.fromEntries([['', '所有服務'], ...[...model.services.keys()].map(s => [s, s])]), $('service').value);
+  const { at } = data;
+  setText($('scope-summary'), () => [
+    t('explore.at', { at: date(at) }), pinned && t('common.pinned', { n: pinned })
+  ].filter(Boolean).join(' · '));
+  options($('service'), Object.fromEntries([['', () => t('directory.services')], ...[...model.services.keys()].map(s => [s, s])]), $('service').value);
   renderGaps($('gaps'), data.gaps);
 }
 
@@ -179,15 +185,16 @@ function renderDirectory() {
   const found = searchOperations(model, {
     query: $('query').value, service: $('service').value, protocol: $('protocol').value, sort: $('sort').value
   });
-  $('matches').textContent = found.length + ' 項操作' +
-    (found.length < model.operations.length ? '，共 ' + model.operations.length + ' 項' : '');
-  const empty = el('li', 'empty', '沒有符合的操作。');
+  const counts = { n: found.length, total: model.operations.length };
+  setText($('matches'), () => t(counts.n < counts.total ? 'directory.countOf' : 'directory.count', counts));
+  const empty = el('li', 'empty', () => t('directory.none'));
   if (!found.length && model.operations.length) {
     empty.append(clearFilters([$('query'), $('service'), $('protocol')], renderDirectory));
   }
   pagedList($('results'), $('results-pages'), found, op => {
     const counts = el('span', 'counts',
-      el('span', '', '呼叫端 ', el('b', '', op.callers)), el('span', '', '被呼叫端 ', el('b', '', op.callees)));
+      el('span', '', () => t('directory.callers') + ' ', el('b', '', op.callers)),
+      el('span', '', () => t('directory.callees') + ' ', el('b', '', op.callees)));
     const row = button('result', el('span', 'op',
       el('span', 'meta', protocolTag(op), op.service, versionTag(op)), el('strong', 'mono', op.name), counts),
     () => {
@@ -221,8 +228,8 @@ arrowKeys($('query'), $('results'));
 function show({ replace = false } = {}) {
   let missing = '';
   const start = focused();
-  if (state.focus && !start) missing = '連結指定的起點不在目前範圍。可能是版本已更換或沒有讀權，請重新搜尋。';
-  else if (state.service && !model.services.has(state.service)) missing = '連結指定的服務不在目前範圍，請重新選擇。';
+  if (state.focus && !start) missing = () => t('explore.missingStart');
+  else if (state.service && !model.services.has(state.service)) missing = () => t('explore.missingService');
   if (missing) state = { ...state, focus: '', version: '', service: '' };
   else if (start) state.version = start.version;
   error('notice', missing);
@@ -238,28 +245,29 @@ function show({ replace = false } = {}) {
   if (url !== location.pathname + location.search) {
     history[replace ? 'replaceState' : 'pushState'](null, '', url);
   }
-  $('stage-title').textContent = start ? start.name : service || '服務總覽';
+  setText($('stage-title'), start?.name || service || (() => t('explore.overview')));
   $('stage-title').classList.toggle('mono', !!start);
-  document.title = (start?.name || service || '架構探索') + ' · Bloodhound';
+  setText(document.querySelector('title'), () => (start?.name || service || t('explore.name')) + ' · Bloodhound');
   $('trail').replaceChildren(...[
-    start || service ? button('link', '總覽', () => go({ focus: '', version: '', service: '' })) : el('span', '', '總覽'),
+    start || service ? button('link', () => t('explore.overviewLink'), () => go({ focus: '', version: '', service: '' })) : el('span', '', () => t('explore.overviewLink')),
     start && button('link', start.service, () => openService(start.service))
   ].filter(Boolean));
   $('direction').hidden = $('depth-group').hidden = !start;
   document.querySelector(`[name="direction"][value="${state.direction}"]`).checked = true;
-  $('depth').value = state.depth + ' 層';
+  const { depth } = state;
+  setText($('depth'), () => t('explore.depth', { n: depth }));
   $('depth-down').disabled = state.depth <= 1;
   $('depth-up').disabled = state.depth >= LIMITS.depth;
   // Small screens only get the list. The address keeps the choice for wider ones.
   const shape = narrow.matches ? 'list' : state.view || 'graph';
   $('views').hidden = narrow.matches;
   document.querySelector(`[name="view"][value="${shape}"]`).checked = true;
-  const unit = start || service ? '個節點' : '個服務';
-  const limit = current.sizeLimited ? '已到顯示上限，仍有未顯示的關係'
-    : current.depthLimited && '已到深度上限，仍有未展開的關係';
-  $('state').replaceChildren(current.nodes.length + ' ' + unit + ' · ' + current.links.length + ' 條關係',
-    ...(current.methods ? [' · 含 ' + current.methods + ' 個內部方法'] : []),
-    ...(limit ? [' · ', el('span', 'limit', limit)] : []));
+  const unit = start || service ? 'explore.state' : 'explore.stateServices';
+  const limit = current.sizeLimited ? 'explore.sizeLimit' : current.depthLimited && 'explore.depthLimit';
+  const { nodes, links, methods } = current;
+  $('state').replaceChildren(live(() => t(unit, { n: nodes.length, links: links.length })),
+    ...(methods ? [' · ', live(() => t('explore.stateMethods', { n: methods }))] : []),
+    ...(limit ? [' · ', el('span', 'limit', () => t(limit))] : []));
   markDirectory();
   $('canvas-area').hidden = shape !== 'graph';
   document.body.classList.toggle('immersive', shape === 'graph');
@@ -287,30 +295,32 @@ function assignColors(start) {
   if (start) {
     const swatch = el('span', 'swatch');
     swatch.classList.add('start');
-    entries.unshift(el('li', '', swatch, '起點'));
+    entries.unshift(el('li', '', swatch, () => t('legend.start')));
   }
   const rest = busy.size - entries.length + (start ? 1 : 0);
-  if (rest) entries.push(el('li', '', el('span', 'swatch'), '其他 ' + rest + ' 個服務'));
+  if (rest) entries.push(el('li', '', el('span', 'swatch'), () => t('legend.rest', { n: rest })));
   $('legend-services').replaceChildren(...entries);
   $('legend-method').hidden = !current.methods;
 }
 
 function renderGraph(start) {
   assignColors(start);
-  $('graph').setAttribute('aria-label', '呼叫關係圖，' + $('state').textContent + '。相同內容可切換為清單。');
+  setAttr($('graph'), 'aria-label', () => t('explore.graphLabel', { state: $('state').textContent }));
   graph.show(current, { focus: start?.key, colors });
 }
 
 function level(node) {
-  if (!focused()) return node.item.operations ? node.item.operations.length + ' 項操作' : node.item.service === state.service ? '服務內' : '直接對端';
-  if (node.item.internal) return node.level === 1 ? '內部入口' : '內部第 ' + node.level + ' 層';
-  if (!node.level) return '起點';
-  return (node.level < 0 ? '呼叫端' : '被呼叫端') + '第 ' + Math.abs(node.level) + ' 層';
+  if (!focused()) return node.item.operations ? t('level.operations', { n: node.item.operations.length })
+    : t(node.item.service === state.service ? 'level.inService' : 'level.peer');
+  if (node.item.internal) return node.level === 1 ? t('level.entry') : t('level.inside', { n: node.level });
+  if (!node.level) return t('level.start');
+  return t(node.level < 0 ? 'level.caller' : 'level.callee', { n: Math.abs(node.level) });
 }
 
 function renderList() {
-  $('nodes-title').textContent = '節點 ' + current.nodes.length;
-  $('links-title').textContent = '關係 ' + current.links.length;
+  const { nodes, links } = current;
+  setText($('nodes-title'), () => t('table.nodesCount', { n: nodes.length }));
+  setText($('links-title'), () => t('table.linksCount', { n: links.length }));
   const empty = text => {
     const cell = el('td', 'empty', text);
     cell.colSpan = 4;
@@ -320,19 +330,19 @@ function renderList() {
   pagedList($('nodes'), $('nodes-pages'), current.nodes, node => {
     const { item } = node;
     const row = tableRow($('nodes'), el('td', '', name(item)), el('td', '', item.service),
-      el('td', 'mono', item.version || '—'), el('td', '', level(node)));
+      el('td', 'mono', item.version || '—'), el('td', '', () => level(node)));
     row.dataset.key = item.key;
     row.classList.toggle('method', !!item.internal);
     return row;
-  }, { empty: empty('目前範圍沒有操作'), onPage: markSelected });
+  }, { empty: empty(() => t('table.noNodes')), onPage: markSelected });
   pagedList($('links'), $('links-pages'), current.links, link => tableRow($('links'),
     el('td', '', name(link.caller)), el('td', '', name(link.callee)),
-    el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : link.count + ' 條操作關係')),
-  { empty: empty('索引中找不到關係') });
+    el('td', '', basisTag(link.basis)), el('td', '', link.basis === 'entry' ? el('span', 'hint', '—') : link.sites ? sites(link) : () => t('table.relations', { n: link.count }))),
+  { empty: empty(() => t('table.noLinks')) });
 }
 
 const cameraButton = item => {
-  const b = button('outline camera-focus', '聚焦鏡頭', () => graph.center(item.key));
+  const b = button('outline camera-focus', () => t('camera.focus'), () => graph.center(item.key));
   b.prepend(icon('focus'));
   return b;
 };
@@ -350,7 +360,7 @@ function select(item, move = false) {
   $('center').disabled = !item;
   if (item) $('detail-title').className = 'hidden-label';
   else $('detail-title').className = '';
-  $('detail-title').textContent = item ? '明細' : '如何閱讀';
+  setText($('detail-title'), () => t(item ? 'detail.title' : 'detail.guide'));
   $('detail').replaceChildren(...(!item ? guide() : item.internal ? methodDetail(item)
     : item.operations ? serviceDetail(item) : operationDetail(item)));
   if (move && narrow.matches) $('detail-title').focus();
@@ -358,29 +368,29 @@ function select(item, move = false) {
 
 function guide() {
   return [
-    el('p', '', '每個節點是一個服務，線由呼叫端指向被呼叫端。'),
-    el('p', '', '選取節點可查看關係與來源。展開服務可看到其中的 API，也可以從目錄直接選一項操作作為起點。')
+    el('p', '', () => t('detail.guideNodes')),
+    el('p', '', () => t('detail.guideSelect'))
   ];
 }
 
-function peers(title, links, side, describe) {
+function peers(name, links, side, describe) {
   const list = el('ul', 'peers');
   const nav = el('nav', 'page-nav');
-  nav.setAttribute('aria-label', title + '分頁');
+  setAttr(nav, 'aria-label', () => t(`peers.${name}.pages`));
   pagedList(list, nav, links, link => {
     const peer = link[side];
     return el('li', '', el('div', 'peer', button('link mono', peer.name, () => openItem(peer)), basisTag(link.basis)),
       describe(link, peer));
-  }, { empty: el('li', 'hint', '索引中找不到' + title) });
-  return el('section', 'relations', el('h3', '', title + ' ', el('span', 'count', links.length)), list, nav);
+  }, { empty: el('li', 'hint', () => t(`peers.${name}.none`)) });
+  return el('section', 'relations', el('h3', '', () => t('peers.' + name) + ' ', el('span', 'count', links.length)), list, nav);
 }
 
 function operationDetail(op) {
   const start = focused() === op;
   const blocked = op.protocol === 'ui';
-  const reason = el('p', 'hint', '前端功能不能作為變更起點。請改選它呼叫的 API 或 RFC。');
+  const reason = el('p', 'hint', () => t('detail.noStart'));
   reason.id = 'case-reason';
-  const analyze = button('primary', '建立變更案', () => {
+  const analyze = button('primary', () => t('detail.analyze'), () => {
     const versions = { ...JSON.parse(state.versions || '{}'), [op.service]: [op.version] };
     location.assign('/?' + new URLSearchParams({
       environment: data.environment, at: data.at, versions: JSON.stringify(versions), operation: op.id, version: op.version
@@ -391,20 +401,20 @@ function operationDetail(op) {
   const describe = (link, peer) => el('div', 'meta', peer.service, versionTag(peer), sites(link));
   return [
     identity(op),
-    op.parallel ? el('p', 'hint', '目前範圍有這項操作的其他版本，各自列為一個節點。') : null,
-    el('div', 'actions', analyze, start ? null : button('outline', '設為起點', () => openOperation(op)),
+    op.parallel ? el('p', 'hint', () => t('detail.parallel')) : null,
+    el('div', 'actions', analyze, start ? null : button('outline', () => t('detail.setStart'), () => openOperation(op)),
       start && op.protocol !== 'sap' ? insideButton(op) : null, cameraButton(op)),
     start ? insideNote() : null,
     blocked ? reason : null,
-    peers('呼叫端', op.in, 'caller', describe),
-    peers('被呼叫端', op.out, 'callee', describe),
-    start && inside?.unlocated?.length ? peers('未能定位的對外呼叫', inside.unlocated, 'callee', describe) : null,
-    el('section', 'relations', copyField('識別碼', op.id), copyField('版本', op.version))
+    peers('callers', op.in, 'caller', describe),
+    peers('callees', op.out, 'callee', describe),
+    start && inside?.unlocated?.length ? peers('unlocated', inside.unlocated, 'callee', describe) : null,
+    el('section', 'relations', copyField('id', op.id), copyField('version', op.version))
   ].filter(Boolean);
 }
 
 function insideButton(op) {
-  const b = button('outline', inside ? '收合內部方法' : '展開內部方法', () => toggleInside(op));
+  const b = button('outline', () => t(inside ? 'detail.collapseInside' : 'detail.expandInside'), () => toggleInside(op));
   b.id = 'inside';
   b.prepend(icon('code'));
   return b;
@@ -412,26 +422,26 @@ function insideButton(op) {
 
 function methodDetail(item) {
   const describe = (link, peer) => el('div', 'meta', peer.service,
-    link.basis === 'entry' ? el('span', 'hint', '由此進入') : sites(link));
+    link.basis === 'entry' ? el('span', 'hint', () => t('detail.entered')) : sites(link));
   return [
     identity(item),
     el('div', 'actions', cameraButton(item)),
-    peers('呼叫端', item.in, 'caller', describe),
-    peers('被呼叫端', item.out, 'callee', describe),
-    el('section', 'relations', copyField('完整名稱', item.full),
-      copyField('位置', item.file + ':' + item.line + (item.endLine > item.line ? '-' + item.endLine : '')))
+    peers('callers', item.in, 'caller', describe),
+    peers('callees', item.out, 'callee', describe),
+    el('section', 'relations', copyField('fullName', item.full),
+      copyField('location', item.file + ':' + item.line + (item.endLine > item.line ? '-' + item.endLine : '')))
   ];
 }
 
 function serviceDetail(item) {
-  const describe = link => el('div', 'meta', link.count + ' 條操作關係');
+  const describe = link => el('div', 'meta', () => t('table.relations', { n: link.count }));
   return [
     identity(item),
-    facts([['服務內互相呼叫', item.internal + ' 條']]),
+    facts([[() => t('detail.internalCalls'), () => t('detail.internalCount', { n: item.internal })]]),
     state.service === item.name && !state.focus ? null
-      : el('div', 'actions', button('primary', '展開服務', () => openService(item.name)), cameraButton(item)),
-    peers('呼叫端服務', item.in, 'caller', describe),
-    peers('被呼叫端服務', item.out, 'callee', describe)
+      : el('div', 'actions', button('primary', () => t('detail.openService'), () => openService(item.name)), cameraButton(item)),
+    peers('callerServices', item.in, 'caller', describe),
+    peers('calleeServices', item.out, 'callee', describe)
   ].filter(Boolean);
 }
 
@@ -459,10 +469,10 @@ $('center').onclick = () => selected && graph.center(selected.key);
 narrow.addEventListener('change', () => model && show({ replace: true }));
 
 // The server's timestamp pins the shared view, so later deployments do not shift it.
-$('copy').onclick = () => copyText(location.origin + address({ ...state, at: data.at }), '已複製連結');
+$('copy').onclick = () => copyText(location.origin + address({ ...state, at: data.at }), () => t('common.linkCopied'));
 $('copy-list').onclick = () => copyText(listText({
-  title: $('stage-title').textContent, scope: data.environment + '，' + date(data.at),
+  title: $('stage-title').textContent, scope: t('listing.scope', { environment: data.environment, at: date(data.at) }),
   summary: $('state').textContent, links: current.links, caveat: $('caveat').textContent
-}), '已複製清單');
+}), () => t('explore.listCopied'));
 
 load(state);

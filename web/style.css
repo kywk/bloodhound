@@ -365,3 +365,19 @@ body:has(dialog[open]) { overflow: hidden }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
+
+/* English labels are longer. Give them the room, and leave the Chinese layout as it is. */
+html:lang(en) .modal-foot .close { width: auto; margin-right: 0 }
+html:lang(en) #pin-add { flex: none }
+@media (max-width: 1110px) {
+  html:lang(en) .legend > div { grid-template-columns: 112px minmax(0, 1fr) }
+}
+@media (max-width: 480px), (min-width: 901px) and (max-width: 1200px) {
+  html:lang(en) .change .pair:has(select) { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 480px) {
+  html:lang(en) #report-actions .outline { flex: auto }
+}
+@media (max-width: 360px) {
+  html:lang(en) #picker .pair { grid-template-columns: minmax(0, 1fr) }
+}

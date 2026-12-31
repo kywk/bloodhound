@@ -6,7 +6,7 @@
 
 | 變更 | 重播 |
 |---|---|
-| 網站 | 啟動 `-demo`，執行 `python3 -B tests/web_smoke.py 8765`。導覽與驗證入口執行 `python3 -B tests/web_shell.py 8765`，可指定 `BH_SCREENSHOTS` 保存合成截圖。主題、記住選擇與深色對比執行 `python3 -B tests/web_theme.py 8765`。各腳本彼此獨立，各用自己的服務與埠即可同時執行。大量資料與繪圖另跑 `python3 -B tests/web_scale.py 8765 --verify`。 |
+| 網站 | 啟動 `-demo`，執行 `python3 -B tests/web_smoke.py 8765`。導覽與驗證入口執行 `python3 -B tests/web_shell.py 8765`，可指定 `BH_SCREENSHOTS` 保存合成截圖。主題、記住選擇與深色對比執行 `python3 -B tests/web_theme.py 8765`。語言切換、英文逐頁殘留中文與文字截斷執行 `python3 -B tests/web_lang.py 8765`。各腳本彼此獨立，各用自己的服務與埠即可同時執行。大量資料與繪圖另跑 `python3 -B tests/web_scale.py 8765 --verify`。 |
 | 版本與效能 | `go test ./internal/site -run TestVersions -bench BenchmarkVersions -benchmem`。比對條件見[目錄與報告量測](../docs/tracking/devlog/catalog-review.md#量測)。 |
 | 資源、壓縮與來源快取 | `go test ./internal/site -run 'TestAssets|TestDataCompression|TestSourceReuse'`。大型來源量測加 `-bench BenchmarkLargeSource -benchmem`。 |
 | 報告摘要文字 | `node tests/report_text.mjs`。 |

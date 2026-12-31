@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -57,6 +58,10 @@ def check(page, base):
             if repeated:
                 assert selected.evaluate("(el, text) => el.firstChild === text", old_text)
             old_text.dispose()
+            # Loaded previews follow the homepage in place.
+            for frame in (app, graph):
+                if page.locator("iframe[src]").count() == 2 or frame is app:
+                    expect(frame.locator("html")).to_have_attribute("lang", locale)
             verify()
 
     after = app.locator('[name="after"]').first
@@ -81,7 +86,7 @@ def check(page, base):
         states = [opened] * len(states)
         switch("report", "Impact Report", "影響報告", report)
 
-    affected = app.locator("#filters .filter").filter(has_text="有影響")
+    affected = app.locator("#filters .filter").filter(has_text=re.compile("有影響|Affected"))
     affected.click()
     search = app.locator("#path-query")
     search.fill("結帳確認")
@@ -97,7 +102,7 @@ def check(page, base):
     inside.click()
     expect(graph.locator(".top")).to_have_css("display", "none")
     switch("graph", "Architecture Explorer", "架構探索",
-           lambda: expect(inside).to_contain_text("收合內部方法"))
+           lambda: expect(inside).to_contain_text(re.compile("收合內部方法|Collapse internal methods")))
     page.locator("#report-tab").click()
     filtered()
     page.locator("#edit-tab").click()

@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <script src="/theme.js"></script>
-  <title>Bloodhound · 架構探索</title>
+  <title data-i18n="page.explore.title">Bloodhound · 架構探索</title>
   <link rel="stylesheet" href="/explore.css">
   <link rel="icon" href="/brand/favicon.svg">
   <link rel="stylesheet" href="/shell.css">
   <link rel="stylesheet" href="/dogstack.css">
+  <link rel="modulepreload" href="/i18n.js">
+  <link rel="modulepreload" href="/text-common.js">
+  <link rel="modulepreload" href="/text-explore.js">
   <link rel="modulepreload" href="/shell.js">
   <link rel="modulepreload" href="/ui.js">
   <link rel="modulepreload" href="/terms.js">
@@ -48,136 +51,136 @@
 <main>
   <section class="directory ds-panel" id="directory" aria-labelledby="directory-title">
     <div class="row">
-      <h2 id="directory-title">API 目錄</h2>
-      <button type="button" class="link" id="scope-open" disabled><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
+      <h2 id="directory-title" data-i18n="directory.title">API 目錄</h2>
+      <button type="button" class="link" id="scope-open" disabled data-i18n="common.scope"><svg class="icon"><use href="#i-clock"/></svg>時間與版本</button>
     </div>
-    <label class="environment">部署環境<select id="environment" disabled></select></label>
+    <label class="environment" data-i18n="common.environment">部署環境<select id="environment" disabled></select></label>
     <div id="scope-summary" class="hint"></div>
     <div id="load-error" role="alert" hidden></div>
     <div class="search">
       <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="query" type="search" placeholder="名稱、路由、服務或 SAP 模組" aria-label="搜尋 API" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false">
+      <input id="query" type="search" placeholder="名稱、路由、服務或 SAP 模組" data-i18n-placeholder="directory.placeholder" aria-label="搜尋 API" data-i18n-label="directory.search" aria-keyshortcuts="Control+K Meta+K" autocomplete="off" spellcheck="false">
       <kbd id="shortcut" aria-hidden="true"></kbd>
     </div>
     <div class="filters">
-      <select id="service" aria-label="服務"></select>
-      <select id="protocol" aria-label="協定"><option value="">所有協定</option><option value="http">HTTP</option><option value="sap">SAP RFC</option><option value="ui">前端功能</option></select>
-      <select id="sort" aria-label="排序"><option value="name">依服務與名稱</option><option value="callers">呼叫端多到少</option><option value="callees">被呼叫端多到少</option></select>
+      <select id="service" aria-label="服務" data-i18n-label="table.service"></select>
+      <select id="protocol" aria-label="協定" data-i18n-label="common.protocol"><option value="" data-i18n="common.protocols">所有協定</option><option value="http">HTTP</option><option value="sap">SAP RFC</option><option value="ui" data-i18n="common.feature">前端功能</option></select>
+      <select id="sort" aria-label="排序" data-i18n-label="directory.sort"><option value="name" data-i18n="directory.sortName">依服務與名稱</option><option value="callers" data-i18n="directory.sortCallers">呼叫端多到少</option><option value="callees" data-i18n="directory.sortCallees">被呼叫端多到少</option></select>
     </div>
-    <div id="matches" role="status" class="hint">讀取中…</div>
+    <div id="matches" role="status" class="hint" data-i18n="directory.loading">讀取中…</div>
     <ul id="results"></ul>
-    <nav id="results-pages" class="page-nav" aria-label="目錄分頁" hidden></nav>
+    <nav id="results-pages" class="page-nav" aria-label="目錄分頁" data-i18n-label="directory.pages" hidden></nav>
   </section>
 
   <section class="stage ds-panel" aria-labelledby="stage-title">
     <div class="toolbar">
-      <button type="button" class="tool" id="toggle-directory" aria-controls="directory" aria-expanded="true" aria-label="API 目錄" title="收合或展開目錄"><svg class="icon"><use href="#i-panel"/></svg></button>
-      <nav id="trail" aria-label="目前範圍"></nav>
+      <button type="button" class="tool" id="toggle-directory" aria-controls="directory" aria-expanded="true" aria-label="API 目錄" data-i18n-label="directory.title" title="收合或展開目錄" data-i18n-title="directory.toggle"><svg class="icon"><use href="#i-panel"/></svg></button>
+      <nav id="trail" aria-label="目前範圍" data-i18n-label="explore.trail"></nav>
       <div class="controls">
         <fieldset id="direction" class="segments ds-switch" hidden>
-          <legend class="hidden-label">呼叫方向</legend>
-          <label><input type="radio" name="direction" value="callers"><span class="ds-option">呼叫端</span></label>
-          <label><input type="radio" name="direction" value="both"><span class="ds-option">雙向</span></label>
-          <label><input type="radio" name="direction" value="callees"><span class="ds-option">被呼叫端</span></label>
+          <legend class="hidden-label" data-i18n="explore.direction">呼叫方向</legend>
+          <label><input type="radio" name="direction" value="callers"><span class="ds-option" data-i18n="explore.callers">呼叫端</span></label>
+          <label><input type="radio" name="direction" value="both"><span class="ds-option" data-i18n="explore.both">雙向</span></label>
+          <label><input type="radio" name="direction" value="callees"><span class="ds-option" data-i18n="explore.callees">被呼叫端</span></label>
         </fieldset>
-        <div id="depth-group" class="stepper" role="group" aria-label="展開深度" hidden>
-          <span>深度</span>
-          <button type="button" id="depth-down" aria-label="減少一層"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <div id="depth-group" class="stepper" role="group" aria-label="展開深度" data-i18n-label="explore.depthGroup" hidden>
+          <span data-i18n="explore.depthLabel">深度</span>
+          <button type="button" id="depth-down" aria-label="減少一層" data-i18n-label="explore.depthDown"><svg class="icon"><use href="#i-minus"/></svg></button>
           <output id="depth"></output>
-          <button type="button" id="depth-up" aria-label="增加一層"><svg class="icon"><use href="#i-plus"/></svg></button>
+          <button type="button" id="depth-up" aria-label="增加一層" data-i18n-label="explore.depthUp"><svg class="icon"><use href="#i-plus"/></svg></button>
         </div>
         <fieldset class="segments ds-switch" id="views">
-          <legend class="hidden-label">檢視方式</legend>
-          <label><input type="radio" name="view" value="graph"><span class="ds-option"><svg class="icon"><use href="#i-box"/></svg>3D 圖</span></label>
-          <label><input type="radio" name="view" value="list"><span class="ds-option"><svg class="icon"><use href="#i-list"/></svg>清單</span></label>
+          <legend class="hidden-label" data-i18n="explore.views">檢視方式</legend>
+          <label><input type="radio" name="view" value="graph"><span class="ds-option" data-i18n="explore.graph"><svg class="icon"><use href="#i-box"/></svg>3D 圖</span></label>
+          <label><input type="radio" name="view" value="list"><span class="ds-option" data-i18n="explore.list"><svg class="icon"><use href="#i-list"/></svg>清單</span></label>
         </fieldset>
-        <button type="button" class="tool" id="copy" aria-label="複製連結" title="複製連結" disabled><svg class="icon"><use href="#i-link"/></svg></button>
-        <button type="button" class="tool" id="toggle-detail" aria-controls="detail-panel" aria-expanded="true" aria-label="明細" title="收合或展開明細"><svg class="icon flip"><use href="#i-panel"/></svg></button>
+        <button type="button" class="tool" id="copy" aria-label="複製連結" data-i18n-label="explore.copyLink" title="複製連結" data-i18n-title="explore.copyLink" disabled><svg class="icon"><use href="#i-link"/></svg></button>
+        <button type="button" class="tool" id="toggle-detail" aria-controls="detail-panel" aria-expanded="true" aria-label="明細" data-i18n-label="detail.title" title="收合或展開明細" data-i18n-title="detail.toggle"><svg class="icon flip"><use href="#i-panel"/></svg></button>
       </div>
     </div>
     <div class="scene">
     <div class="heading">
-      <h2 id="stage-title" tabindex="-1">服務總覽</h2>
-      <div id="state" role="status">讀取呼叫關係中…</div>
+      <h2 id="stage-title" tabindex="-1" data-i18n="explore.overview">服務總覽</h2>
+      <div id="state" role="status" data-i18n="explore.loading">讀取呼叫關係中…</div>
       <div id="notice" role="alert" hidden></div>
     </div>
     <div id="canvas-area" hidden>
       <canvas id="graph" role="img" aria-describedby="graph-help"></canvas>
-      <div class="camera" role="group" aria-label="視角">
-        <button type="button" id="orbit" aria-pressed="false" aria-label="自動旋轉" title="自動旋轉"><svg class="icon"><use href="#i-orbit"/></svg></button>
-        <button type="button" id="flow" aria-pressed="true" aria-label="呼叫流向動態" title="播放或暫停呼叫流向"><svg class="icon playing"><use href="#i-pause"/></svg><svg class="icon paused"><use href="#i-play"/></svg></button>
-        <button type="button" id="zoom-in" aria-label="放大" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button>
+      <div class="camera" role="group" aria-label="視角" data-i18n-label="camera.group">
+        <button type="button" id="orbit" aria-pressed="false" aria-label="自動旋轉" data-i18n-label="camera.orbit" title="自動旋轉" data-i18n-title="camera.orbit"><svg class="icon"><use href="#i-orbit"/></svg></button>
+        <button type="button" id="flow" aria-pressed="true" aria-label="呼叫流向動態" data-i18n-label="camera.flow" title="播放或暫停呼叫流向" data-i18n-title="camera.flowHint"><svg class="icon playing"><use href="#i-pause"/></svg><svg class="icon paused"><use href="#i-play"/></svg></button>
+        <button type="button" id="zoom-in" aria-label="放大" data-i18n-label="camera.in" title="放大" data-i18n-title="camera.in"><svg class="icon"><use href="#i-plus"/></svg></button>
         <span id="zoom" aria-hidden="true">100%</span>
-        <button type="button" id="zoom-out" aria-label="縮小" title="縮小"><svg class="icon"><use href="#i-minus"/></svg></button>
-        <button type="button" id="center" aria-label="聚焦選取的節點" title="聚焦選取的節點"><svg class="icon"><use href="#i-focus"/></svg></button>
-        <button type="button" id="reset" aria-label="重設視角" title="重設視角"><svg class="icon"><use href="#i-fit"/></svg></button>
+        <button type="button" id="zoom-out" aria-label="縮小" data-i18n-label="camera.out" title="縮小" data-i18n-title="camera.out"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <button type="button" id="center" aria-label="聚焦選取的節點" data-i18n-label="camera.center" title="聚焦選取的節點" data-i18n-title="camera.center"><svg class="icon"><use href="#i-focus"/></svg></button>
+        <button type="button" id="reset" aria-label="重設視角" data-i18n-label="camera.reset" title="重設視角" data-i18n-title="camera.reset"><svg class="icon"><use href="#i-fit"/></svg></button>
       </div>
       <div id="legend">
-        <ul id="legend-services" aria-label="服務顏色"></ul>
-        <ul aria-label="形狀與線條">
+        <ul id="legend-services" aria-label="服務顏色" data-i18n-label="legend.services"></ul>
+        <ul aria-label="形狀與線條" data-i18n-label="legend.shapes">
           <li><svg viewBox="0 0 14 14" class="mark"><circle cx="7" cy="7" r="5"/></svg>HTTP</li>
           <li><svg viewBox="0 0 14 14" class="mark"><path d="m7 1 6 6-6 6-6-6Z"/></svg>SAP RFC</li>
-          <li><svg viewBox="0 0 14 14" class="mark"><rect x="2" y="2" width="10" height="10" rx="2.5"/></svg>前端功能</li>
-          <li id="legend-method" hidden><svg viewBox="0 0 14 14" class="mark"><circle cx="7" cy="7" r="2.6"/></svg>內部方法</li>
-          <li><svg viewBox="0 0 30 14" class="line"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>直接呼叫</li>
-          <li><svg viewBox="0 0 30 14" class="line inferred"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>推論</li>
+          <li data-i18n="common.feature"><svg viewBox="0 0 14 14" class="mark"><rect x="2" y="2" width="10" height="10" rx="2.5"/></svg>前端功能</li>
+          <li id="legend-method" hidden data-i18n="legend.method"><svg viewBox="0 0 14 14" class="mark"><circle cx="7" cy="7" r="2.6"/></svg>內部方法</li>
+          <li data-i18n="basis.call"><svg viewBox="0 0 30 14" class="line"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>直接呼叫</li>
+          <li data-i18n="basis.inferred"><svg viewBox="0 0 30 14" class="line inferred"><path d="M1 7h22"/><path d="m22 3 7 4-7 4Z"/></svg>推論</li>
         </ul>
       </div>
     </div>
     </div>
     <div id="list-area" hidden>
       <div class="row">
-        <h3 id="nodes-title">節點</h3>
-        <button type="button" class="link" id="copy-list"><svg class="icon"><use href="#i-copy"/></svg>複製清單文字</button>
+        <h3 id="nodes-title" data-i18n="table.nodes">節點</h3>
+        <button type="button" class="link" id="copy-list" data-i18n="explore.copyList"><svg class="icon"><use href="#i-copy"/></svg>複製清單文字</button>
       </div>
       <div class="table" role="region" aria-labelledby="nodes-title" tabindex="0">
         <table aria-labelledby="nodes-title">
-          <thead><tr><th scope="col">名稱</th><th scope="col">服務</th><th scope="col">版本</th><th scope="col">位置</th></tr></thead>
+          <thead><tr><th scope="col" data-i18n="table.name">名稱</th><th scope="col" data-i18n="table.service">服務</th><th scope="col" data-i18n="table.version">版本</th><th scope="col" data-i18n="table.position">位置</th></tr></thead>
           <tbody id="nodes"></tbody>
         </table>
       </div>
-      <nav id="nodes-pages" class="page-nav" aria-label="節點分頁" hidden></nav>
-      <h3 id="links-title">關係</h3>
+      <nav id="nodes-pages" class="page-nav" aria-label="節點分頁" data-i18n-label="table.nodesPages" hidden></nav>
+      <h3 id="links-title" data-i18n="table.links">關係</h3>
       <div class="table" role="region" aria-labelledby="links-title" tabindex="0">
         <table aria-labelledby="links-title">
-          <thead><tr><th scope="col">呼叫端</th><th scope="col">被呼叫端</th><th scope="col">依據</th><th scope="col">來源</th></tr></thead>
+          <thead><tr><th scope="col" data-i18n="table.caller">呼叫端</th><th scope="col" data-i18n="table.callee">被呼叫端</th><th scope="col" data-i18n="table.basis">依據</th><th scope="col" data-i18n="table.source">來源</th></tr></thead>
           <tbody id="links"></tbody>
         </table>
       </div>
-      <nav id="links-pages" class="page-nav" aria-label="關係分頁" hidden></nav>
+      <nav id="links-pages" class="page-nav" aria-label="關係分頁" data-i18n-label="table.linksPages" hidden></nav>
     </div>
     <footer>
-      <p id="caveat">沒有線不代表沒有呼叫。動態呼叫與未索引的服務可能缺漏。</p>
+      <p id="caveat" data-i18n="explore.caveat">沒有線不代表沒有呼叫。動態呼叫與未索引的服務可能缺漏。</p>
       <div id="gaps"></div>
-      <p id="graph-help">點選看明細　雙擊設為起點　拖曳旋轉　右鍵平移　滾輪縮放</p>
+      <p id="graph-help" data-i18n="explore.graphHelp">點選看明細　雙擊設為起點　拖曳旋轉　右鍵平移　滾輪縮放</p>
     </footer>
   </section>
 
   <section class="detail ds-panel" id="detail-panel" aria-labelledby="detail-title">
-    <h2 id="detail-title" tabindex="-1">明細</h2>
+    <h2 id="detail-title" tabindex="-1" data-i18n="detail.title">明細</h2>
     <div id="detail"></div>
   </section>
 </main>
 <dialog id="scope" aria-labelledby="scope-title">
   <form id="scope-form">
-    <div class="modal-head"><h2 id="scope-title">時間與版本</h2><button type="button" class="close quiet" aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <div class="modal-head"><h2 id="scope-title" data-i18n="common.scope">時間與版本</h2><button type="button" class="close quiet" aria-label="關閉" data-i18n-label="common.close"><svg class="icon"><use href="#i-close"/></svg></button></div>
     <div class="modal-body stack">
-      <label>部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
-      <p class="hint">留空會使用目前部署的版本。</p>
+      <label data-i18n="scope.at">部署時間（本機時區）<input id="at" type="datetime-local" step="1"></label>
+      <p class="hint" data-i18n="scope.atHint">留空會使用目前部署的版本。</p>
       <div class="pair">
-        <label>服務名稱<input id="pin-service" list="pin-services" autocomplete="off" spellcheck="false" placeholder="輸入或選取服務"></label>
-        <label>候選版本<input id="pin-version" autocomplete="off" spellcheck="false" placeholder="版本號或完整 Git SHA"></label>
+        <label data-i18n="scope.service">服務名稱<input id="pin-service" list="pin-services" autocomplete="off" spellcheck="false" placeholder="輸入或選取服務" data-i18n-placeholder="scope.servicePlaceholder"></label>
+        <label data-i18n="scope.version">候選版本<input id="pin-version" autocomplete="off" spellcheck="false" placeholder="版本號或完整 Git SHA" data-i18n-placeholder="scope.versionPlaceholder"></label>
       </div>
       <datalist id="pin-services"></datalist>
       <div class="row">
-        <p class="hint">同一服務可加入多個版本。</p>
-        <button type="button" class="outline" id="pin-add"><svg class="icon"><use href="#i-plus"/></svg>加入版本</button>
+        <p class="hint" data-i18n="scope.many">同一服務可加入多個版本。</p>
+        <button type="button" class="outline" id="pin-add" data-i18n="scope.add"><svg class="icon"><use href="#i-plus"/></svg>加入版本</button>
       </div>
-      <label>版本清單（可直接編輯 JSON）<textarea id="versions" rows="4" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
+      <label data-i18n="scope.list">版本清單（可直接編輯 JSON）<textarea id="versions" rows="4" spellcheck="false" placeholder='{"service":["sha1","sha2"]}'></textarea></label>
       <p class="hint" id="pin-summary" role="status"></p>
       <div id="scope-error" role="alert" hidden></div>
     </div>
-    <div class="modal-foot"><button type="button" class="quiet" id="latest">清空條件</button><button class="primary">套用並更新目錄</button></div>
+    <div class="modal-foot"><button type="button" class="quiet" id="latest" data-i18n="scope.clear">清空條件</button><button class="primary" data-i18n="scope.apply">套用並更新目錄</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" hidden></div>

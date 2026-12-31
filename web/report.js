@@ -1,19 +1,20 @@
-import { $, request, button, copyText, date, el, error, icon, initTabs, renderGaps, setState } from './ui.js';
+import { $, request, button, copyText, date, el, error, getState, icon, initTabs, reason, renderGaps, setState } from './ui.js';
+import { say, setAttr, setText, t } from './i18n.js';
 import { modes, verdicts } from './terms.js';
 import { renderPaths } from './paths.js';
 import { sameResult } from './report-result.js';
 import { changeLabel, reportText } from './report-text.js';
 
-const aiStates = {
-  off: '已停用', queued: '排隊中', running: '判讀中', ready: '判讀完成',
-  failed: '判讀失敗', uncertain: '受理狀態不明', canceled: '已取消', invalid: '結果無效',
-  restricted: '授權或設定已變更', no_evidence: '缺少可引用證據', rejected: 'Agent 已拒絕'
-};
+const aiStates = [
+  'off', 'queued', 'running', 'ready', 'failed', 'uncertain', 'canceled', 'invalid', 'restricted', 'no_evidence', 'rejected'
+];
 const aiTones = {
   queued: 'info', running: 'info', ready: 'success', failed: 'danger', invalid: 'danger',
   uncertain: 'warning', restricted: 'warning', no_evidence: 'warning', rejected: 'warning'
 };
-const pageTitle = document.title;
+// The tab title names the open operation, if any.
+const setTitle = operation => setText(document.querySelector('title'),
+  () => (operation ? operation + ' · ' : '') + t('page.impact.title'));
 const selectTab = initTabs($('report-tabs'));
 let currentReport, shownID, reportTag, pollTimer, reportEpoch = 0;
 
@@ -21,40 +22,38 @@ let currentReport, shownID, reportTag, pollTimer, reportEpoch = 0;
 function snapshot(report) {
   const req = report.request;
   const changes = (req.changes || []).map((c, index) => {
-    const item = el('li', '', el('strong', '', '#' + (index + 1) + ' ' + changeLabel(c)));
+    const item = el('li', '', el('strong', '', () => '#' + (index + 1) + ' ' + changeLabel(c)));
     if (c.before || c.after) item.append(el('div', 'preserve', (c.before || '—') + ' → ' + (c.after || '—')));
-    if (c.example) item.append(el('div', 'hint preserve', '範例　' + c.example));
+    if (c.example) item.append(el('div', 'hint preserve', () => t('report.example', { text: c.example })));
     return item;
   });
   $('report-case').replaceChildren(
-    el('strong', 'mono', req.operation), el('span', 'ds-status', changes.length + ' 筆變更'),
-    report.ai?.status === 'off' ? el('span', 'ds-status', 'AI 已停用') : '',
-    el('span', 'hint', req.environment, ' · ', date(report.created)));
+    el('strong', 'mono', req.operation), el('span', 'ds-status', () => t('report.changeCount', { n: changes.length })),
+    report.ai?.status === 'off' ? el('span', 'ds-status', () => t('report.aiOff')) : '',
+    el('span', 'hint', req.environment, ' · ', () => date(report.created)));
   const facts = [
-    ['操作版本', el('code', '', req.version)],
-    ['部署時間', req.at ? date(req.at) : '建案時'],
-    ['報告編號', el('code', '', report.id)]
+    [() => t('report.version'), el('code', '', req.version)],
+    [() => t('report.at'), () => (req.at ? date(req.at) : t('report.atCreation'))],
+    [() => t('report.id'), el('code', '', report.id)]
   ];
-  if (Object.keys(req.versions || {}).length) facts.push(['固定版本', el('code', '', JSON.stringify(req.versions))]);
+  if (Object.keys(req.versions || {}).length) facts.push([() => t('report.pins'), el('code', '', JSON.stringify(req.versions))]);
   $('snapshot').replaceChildren(
     el('dl', 'ds-facts', ...facts.flatMap(([term, value]) => [el('dt', '', term), el('dd', '', value)])),
     el('ol', '', ...changes));
 }
 
 function renderStats(stats, showVerdict) {
-  const labels = {
-    services: ['服務', 'server'], apis: ['API', 'code'], features: ['前端功能', 'screen'],
-    affected: [verdicts.affected, 'affected'], unknown: [verdicts.unknown, 'unknown'],
-    excluded: [verdicts.excluded, 'excluded']
+  const images = {
+    services: 'server', apis: 'code', features: 'screen', affected: 'affected', unknown: 'unknown', excluded: 'excluded'
   };
-  $('stats').replaceChildren(...Object.entries(labels).map(([key, [label, image]]) => {
-    const title = el('span', '', icon(image), label);
+  $('stats').replaceChildren(...Object.entries(images).map(([key, image]) => {
+    const title = el('span', '', icon(image), () => verdicts[key] || t('stats.' + key));
     const total = stats[key] ?? 0;
     const count = el('strong', '', total);
     if (!Object.hasOwn(verdicts, key) || !total) return el('div', key, title, count);
     const action = button(key, title, () => showVerdict(key));
     action.append(count);
-    action.setAttribute('aria-label', '查看' + label + '的 ' + total + ' 條路徑');
+    setAttr(action, 'aria-label', () => t('stats.show.' + key, { n: total }));
     action.setAttribute('aria-controls', 'path-browser');
     return action;
   }));
@@ -66,11 +65,12 @@ function sourceLocation(source) {
 
 function sourceButton(id, full = false) {
   const source = evidenceById.get(id);
-  if (!source) return el('span', 'hint', '證據無法取得 · ', id);
+  if (!source) return el('span', 'hint', () => t('evidence.missing', { id }));
   const location = sourceLocation(source);
-  const link = button('source-link', full ? location : '證據 ' + id, () => showEvidence(id));
-  link.title = '查看證據 ' + id + ' · ' + location;
-  link.setAttribute('aria-label', link.title);
+  const link = button('source-link', full ? location : () => t('evidence.name', { id }), () => showEvidence(id));
+  for (const name of ['title', 'aria-label']) {
+    setAttr(link, name, () => t('evidence.open', { id, place: location }));
+  }
   link.prepend(icon('code'));
   return link;
 }
@@ -86,7 +86,7 @@ async function showEvidence(id) {
     controller.abort();
     $('source').replaceChildren();
   }, { once: true });
-  $('source').textContent = '正在核對證據讀權…';
+  setText($('source'), () => t('evidence.checking'));
   dialog.showModal();
   try {
     const { data } = await request('reports/' + encodeURIComponent(reportID),
@@ -95,18 +95,18 @@ async function showEvidence(id) {
     // A 304 is issued only after the server rechecks all pinned evidence.
     const source = data ? data.evidence.find(item => item.id === id) : evidenceById.get(id);
     if (!source) {
-      unavailable(reportID, '證據已無法取得');
+      unavailable(reportID, () => t('evidence.gone'));
       return;
     }
     $('source').replaceChildren(
       el('strong', 'mono', sourceLocation(source)),
       el('div', 'hint mono', source.symbol),
-      el('div', 'hint', '證據 ', id, ' · ', source.service, ' · ', source.version),
-      el('pre', '', el('code', '', source.excerpt || '此證據未提供程式碼節錄。')));
+      el('div', 'hint', () => t('evidence.name', { id }), ' · ', source.service, ' · ', source.version),
+      el('pre', '', el('code', '', source.excerpt || (() => t('evidence.noExcerpt')))));
   } catch (err) {
     if (epoch !== reportEpoch || controller.signal.aborted) return;
-    if (denied(err)) unavailable(reportID, err.message);
-    else $('source').textContent = '證據讀權核對失敗，請關閉後重試。';
+    if (denied(err)) unavailable(reportID, reason(err));
+    else setText($('source'), () => t('evidence.failed'));
   }
 }
 
@@ -115,29 +115,30 @@ function renderAI(report) {
   const waiting = ['queued', 'running'].includes(ai.status);
   const box = $('ai');
   const off = ai.status === 'off';
-  const status = aiStates[ai.status] || '未知狀態';
+  const code = aiStates.includes(ai.status) ? ai.status : 'other';
+  const status = () => t('ai.' + code);
   const badge = el('span', 'ds-status', status);
   badge.dataset.tone = aiTones[ai.status] || '';
   box.replaceChildren(el('div', 'row', badge,
-    el('span', 'hint', report.request.mode === 'off' ? '' : modes[report.request.mode])));
+    el('span', 'hint', report.request.mode === 'off' ? '' : () => modes[report.request.mode])));
   // The panel may be hidden, so its status is announced and shown on the tab.
-  const announcement = off ? '' : 'AI 判讀：' + status;
-  if ($('ai-status').textContent !== announcement) $('ai-status').textContent = announcement;
-  $('ai-state').textContent = status;
+  const announcement = off ? '' : () => t('ai.announce', { status: status() });
+  if ($('ai-status').textContent !== say(announcement)) setText($('ai-status'), announcement);
+  setText($('ai-state'), status);
   if (off && $('ai-tab').getAttribute('aria-selected') === 'true') selectTab($('paths-tab'));
   $('ai-tab').hidden = off;
   if (off) return;
   if (waiting) {
-    box.append(el('p', 'hint', '背景判讀中，結果將自動更新。可用報告連結稍後查看。'));
+    box.append(el('p', 'hint', () => t('ai.waiting')));
     return;
   }
   if (ai.explanation) box.append(el('p', 'preserve', ai.explanation));
   if (ai.status !== 'ready') {
-    box.append(el('p', 'hint', '未取得有效判讀，以下路徑仍保留原始判定。'));
+    box.append(el('p', 'hint', () => t('ai.none')));
     return;
   }
   if (ai.verification?.length) {
-    box.append(el('strong', '', '驗證建議'), el('ol', '', ...ai.verification.map(s => el('li', '', s))));
+    box.append(el('strong', '', () => t('ai.verify')), el('ol', '', ...ai.verification.map(s => el('li', '', s))));
   }
   if (ai.evidenceIds?.length) {
     box.append(el('div', 'citations', ...ai.evidenceIds.map(id => sourceButton(id))));
@@ -168,10 +169,10 @@ function schedulePoll(epoch, delay = 2500) {
     } catch (err) {
       if (epoch !== reportEpoch) return;
       if (denied(err)) {
-        unavailable(id, err.message);
+        unavailable(id, reason(err));
         return;
       }
-      error('poll-error', '暫時無法更新判讀，稍後會自動重試。' + err.message);
+      error('poll-error', () => t('ai.pollFailed', { reason: say(reason(err)) }));
       schedulePoll(epoch, Math.min(30000, delay * 2));
     }
   }, delay);
@@ -196,7 +197,7 @@ function clearReport() {
   currentReport = null;
   reportTag = null;
   $('report-actions').hidden = $('report').hidden = true;
-  document.title = pageTitle;
+  setTitle();
   for (const id of ['report-case', 'snapshot', 'stats', 'gaps', 'ai', 'path-browser', 'source']) $(id).replaceChildren();
   error('report-error');
 }
@@ -204,7 +205,7 @@ function clearReport() {
 function unavailable(id, message) {
   stopPolling();
   clearReport();
-  setState('讀取失敗');
+  setState('failed');
   error('report-error', message, () => openReport(id));
   $('report-title').scrollIntoView({ block: 'start' });
 }
@@ -216,8 +217,8 @@ function displayReport(data, epoch, etag) {
   for (const item of data.evidence || []) evidenceById.set(item.id, item);
   $('intro').hidden = true;
   $('report-actions').hidden = $('report').hidden = false;
-  document.title = data.request.operation + ' · ' + pageTitle;
-  setState('分析完成');
+  setTitle(data.request.operation);
+  setState('done');
   snapshot(data);
   renderGaps($('gaps'), data.gaps);
   renderAI(data);
@@ -237,28 +238,28 @@ async function openReport(id) {
   const epoch = stopPolling();
   clearReport();
   $('intro').hidden = !!id;
-  setState(id ? '讀取中…' : '尚未分析');
+  setState(id ? 'loading' : 'idle');
   if (!id) return;
   try {
     const { data, etag } = await request('reports/' + encodeURIComponent(id));
     if (epoch === reportEpoch) {
       displayReport(data, epoch, etag);
-      setState('已儲存報告');
+      setState('saved');
     }
   } catch (err) {
-    if (epoch === reportEpoch) unavailable(id, err.message);
+    if (epoch === reportEpoch) unavailable(id, reason(err));
   }
   if (epoch === reportEpoch) $('report-title').scrollIntoView({ block: 'start' });
 }
 
-$('copy').onclick = () => copyText(location.href, '已複製報告連結');
-$('copy-text').onclick = () => copyText(reportText(currentReport), '已複製報告摘要');
+$('copy').onclick = () => copyText(location.href, () => t('report.linkCopied'));
+$('copy-text').onclick = () => copyText(reportText(currentReport), () => t('report.textCopied'));
 export const currentRequest = () => currentReport.request;
 
 export async function submitReport(body) {
   const epoch = stopPolling();
-  const state = $('state').textContent;
-  setState('分析中…');
+  const state = getState();
+  setState('running');
   error('case-error');
   try {
     const { data, etag } = await request('reports', { body });
@@ -270,7 +271,7 @@ export async function submitReport(body) {
   } catch (err) {
     if (epoch === reportEpoch) {
       setState(state);
-      error('case-error', err.message);
+      error('case-error', reason(err));
       schedulePoll(epoch);
     }
   }

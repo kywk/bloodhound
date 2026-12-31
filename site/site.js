@@ -30,9 +30,9 @@ const I18N = {
     'edit': 'Change Case',
     'report': 'Impact Report',
     'graph': 'Architecture Explorer',
-    'synthetic': 'Interactive demo · Synthetic data · Chinese UI',
-    'edit.tip': 'Select 金額改為含稅 (amount includes tax), then 開始分析 (run analysis) to see how the change affects checkout.',
-    'report.tip': 'Filter by 有影響 (Affected), expand a path and select a file name to inspect the code.',
+    'synthetic': 'Interactive demo · Synthetic data',
+    'edit.tip': 'Select “Make the amount include tax”, then “Run analysis” to see how the change affects checkout.',
+    'report.tip': 'Filter by “Affected”, expand a path and select a file name to inspect the code.',
     'graph.tip': 'Select an API to trace its callers and callees.',
     'wb.openDemo': 'Full Demo',
     'wb.toastCopied': 'Copied {label}',
@@ -244,6 +244,12 @@ function applyLocale(locale, persist = true) {
   $('diag-node-screen').textContent = t('diag.screen');
 
   updateLabels();
+  for (const frame of document.querySelectorAll('iframe[data-src]')) translateFrame(frame);
+}
+
+// The embedded product follows the homepage without reloading, so its state stays.
+function translateFrame(frame) {
+  frame.contentWindow?.dogstackLocale?.set(currentLocale);
 }
 
 for (const btn of document.querySelectorAll('.locale-btn[data-locale]')) {
@@ -277,7 +283,13 @@ function selectTab(tab) {
   panel.setAttribute('aria-labelledby', tab.id);
   const frame = panel.querySelector('iframe');
   frame.dataset.view = tab.dataset.i18n;
-  if (!frame.hasAttribute('src')) frame.src = frame.dataset.src;
+  if (!frame.hasAttribute('src')) {
+    // The switch can move while the frame is still loading.
+    frame.addEventListener('load', () => translateFrame(frame));
+    const url = new URL(frame.dataset.src, location.href);
+    url.searchParams.set('lang', currentLocale);
+    frame.src = url;
+  }
   else frame.dispatchEvent(new Event('previewchange'));
   updateLabels();
 }

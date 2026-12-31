@@ -285,3 +285,8 @@ dialog label > :is(input, textarea) { margin-top: 5px }
   #legend ul { gap: 2px 8px }
   #legend li { gap: 4px }
 }
+
+/* English labels need the full width of the narrow directory. */
+@media (max-width: 360px), (min-width: 901px) and (max-width: 1180px) {
+  html:lang(en) .filters { grid-template-columns: minmax(0, 1fr) }
+}

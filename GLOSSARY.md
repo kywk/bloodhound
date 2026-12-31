@@ -132,3 +132,22 @@
 
 服務維護者為協助日後檢索而補上的描述、別名或欄位說明。它可以涵蓋多次調查共用的內容。
 服務 CI 管理這些提案，與案件判讀分開。
+
+## 英文譯名
+
+英文介面固定使用以下名稱。
+
+| 中文 | English |
+|---|---|
+| 影響分析／架構探索 | Impact analysis／Architecture explorer |
+| 變更案／欄位變更 | Change case／Field changes |
+| 上游操作 | Upstream operation |
+| 分析報告／影響路徑 | Impact report／Impact paths |
+| 有影響／待確認／已排除 | Affected／Needs review／Excluded |
+| 語意變更／操作下架 | Meaning change／Retire operation |
+| 前端功能 | UI feature |
+| 來源證據／資料缺口 | Source evidence／Data gaps |
+| AI 判讀 | AI review |
+| 呼叫端／被呼叫端 | Caller／Callee |
+| 跳 | Hop |
+| 候選版本 | Candidate version |

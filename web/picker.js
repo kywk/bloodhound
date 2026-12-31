@@ -1,4 +1,5 @@
-import { $, arrowKeys, button, clearFilters, el, options, pagedList } from './ui.js';
+import { $, arrowKeys, button, clearFilters, el, options, pagedList, reason } from './ui.js';
+import { setText, t } from './i18n.js';
 
 // Dialogs for choosing an upstream operation and one of its contract fields.
 let choice, matches = [], timer, pending;
@@ -24,7 +25,7 @@ function showMatches() {
   const module = mod.disabled ? '' : mod.value;
   const list = matches.filter(op => (!protocol || op.protocol === protocol) &&
     (!module || (op.protocol === 'sap' && op.module === module)));
-  $('matches').textContent = list.length ? list.length + ' 項操作 · 切換操作會重設變更內容' : '沒有符合的上游操作';
+  setText($('matches'), () => (list.length ? t('picker.count', { n: list.length }) : t('picker.none')));
   const filtered = $('query').value.trim() || protocol || module;
   const empty = !list.length && filtered
     ? clearFilters([$('query'), $('protocol'), mod], search) : null;
@@ -54,7 +55,7 @@ function search() {
   matches = [];
   $('results').replaceChildren();
   $('results-pages').hidden = true;
-  $('matches').textContent = '搜尋中…';
+  setText($('matches'), () => t('picker.searching'));
   pending = new AbortController();
   const { signal } = pending;
   timer = setTimeout(async () => {
@@ -64,7 +65,7 @@ function search() {
       matches = found;
       showMatches();
     } catch (err) {
-      if (!signal.aborted) $('matches').replaceChildren(err.message + ' ', button('link', '重試', search));
+      if (!signal.aborted) $('matches').replaceChildren(el('span', '', reason(err)), ' ', button('link', () => t('common.retry'), search));
     }
   }, 250);
 }
@@ -76,7 +77,7 @@ export function openPicker(next) {
   cancelSearch();
   matches = choice.operations;
   const modules = new Set(matches.filter(op => op.protocol === 'sap' && op.module).map(op => op.module));
-  options($('module'), Object.fromEntries([['', '所有 SAP 模組'], ...[...modules].map(m => [m, m])]), '');
+  options($('module'), Object.fromEntries([['', () => t('picker.modules')], ...[...modules].map(m => [m, m])]), '');
   showMatches();
   $('picker').showModal();
 }
@@ -94,13 +95,13 @@ export function openFieldPicker({ fields, describe, isCurrent, onPick }) {
     const term = query.value.toLowerCase().trim();
     const filtered = fields.filter(f => (f.path + ' ' + describe(f)).toLowerCase().includes(term));
     pagedList($('field-results'), $('field-results-pages'), filtered, f => {
-      const b = button('result', el('span', 'op-label', el('strong', 'mono', f.path), el('span', 'hint', describe(f))), () => {
+      const b = button('result', el('span', 'op-label', el('strong', 'mono', f.path), el('span', 'hint', () => describe(f))), () => {
         onPick(f);
         $('field-picker').close();
       });
       b.setAttribute('aria-pressed', isCurrent(f));
       return b;
-    }, { empty: '找不到符合的契約欄位' });
+    }, { empty: () => t('fields.none') });
   };
   query.oninput();
   $('field-picker').showModal();

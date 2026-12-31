@@ -1,4 +1,5 @@
 import { $, button, el, icon, pagedList } from './ui.js';
+import { live, setAttr, setText, t } from './i18n.js';
 import { kinds, verdicts } from './terms.js';
 
 const verdictTones = { affected: 'danger', unknown: 'warning', excluded: 'success' };
@@ -9,7 +10,7 @@ function hopRow(hop, index, sourceButton) {
       el('div', 'hop-heading', el('strong', '', hop.service), el('code', '', hop.operation),
         el('span', 'mono hint', hop.version)),
       el('p', '', hop.field ? el('code', 'field', hop.field) : null, hop.use),
-      hop.evidenceId ? sourceButton(hop.evidenceId, true) : el('span', 'hint', '此跳未附證據')));
+      hop.evidenceId ? sourceButton(hop.evidenceId, true) : el('span', 'hint', () => t('path.noEvidence'))));
 }
 
 function pathSummary(path, changes) {
@@ -17,29 +18,29 @@ function pathSummary(path, changes) {
   const hops = path.hops;
   const refs = path.changes.map(i => {
     const change = changes[i];
-    return el('span', 'change-ref', '#' + (i + 1), ' ', change.field || kinds[change.kind]);
+    return el('span', 'change-ref', '#' + (i + 1), ' ', change.field || (() => kinds[change.kind]));
   });
   const route = el('span', 'route');
   const arrow = () => {
     const node = icon('arrow');
     node.setAttribute('role', 'img');
-    node.setAttribute('aria-label', '到');
+    setAttr(node, 'aria-label', () => t('path.to'));
     node.removeAttribute('aria-hidden');
     return node;
   };
-  const badge = el('span', 'status ds-status', icon(status), verdicts[status]);
+  const badge = el('span', 'status ds-status', icon(status), () => verdicts[status]);
   badge.dataset.tone = verdictTones[status];
   const end = hops.at(-1);
   const combined = refs.length > 1;
   if (combined) {
-    route.append('共同用途', arrow(), end.service);
+    route.append(live(() => t('path.shared')), arrow(), end.service);
   } else {
     hops.forEach((hop, i) => {
       if (i) route.append(arrow());
       route.append(el('span', '', hop.service || hop.operation));
     });
   }
-  const count = combined ? refs.length + ' 條來源' : hops.length + ' 跳';
+  const count = () => (combined ? t('path.sources', { n: refs.length }) : t('path.hops', { n: hops.length }));
   return el('summary', '',
     el('span', 'path-top', badge,
       route, el('span', 'hint', count)),
@@ -50,6 +51,7 @@ function pathSummary(path, changes) {
 
 // Combined findings concatenate independent chains in change order.
 // Restart the numbering at each origin rather than implying a call between them.
+// The server marks an origin with this fixed text, whatever the interface language.
 function timelines(path, changes, sourceButton) {
   const content = document.createDocumentFragment();
   let list;
@@ -58,7 +60,7 @@ function timelines(path, changes, sourceButton) {
     if (!list || hop.use === '上游變更') {
       if (path.changes.length > 1) {
         const i = path.changes[chain++];
-        content.append(el('div', 'chain-label', '變更 ' + (i + 1), ' · ', changes[i].field));
+        content.append(el('div', 'chain-label', () => t('change.number', { number: i + 1 }), ' · ', changes[i].field));
       }
       list = el('ol', 'hops');
       content.append(list);
@@ -115,12 +117,11 @@ function pathFilters(all, select) {
   const filters = el('div', 'ds-switch');
   filters.id = 'filters';
   filters.setAttribute('role', 'group');
-  filters.setAttribute('aria-label', '篩選判定結果');
-  const labels = { all: '全部', ...verdicts };
-  if (all.risk.length) labels.risk = '有風險';
-  if (all.combined.length) labels.combined = '多欄位';
-  const buttons = Object.entries(labels).map(([key, label]) => {
-    const b = button('filter ds-option', label, () => select(key));
+  setAttr(filters, 'aria-label', () => t('path.filter'));
+  const keys = ['all', ...Object.keys(verdicts)];
+  for (const key of ['risk', 'combined']) if (all[key].length) keys.push(key);
+  const buttons = keys.map(key => {
+    const b = button('filter ds-option', () => verdicts[key] || t('path.' + key), () => select(key));
     b.append(el('span'));
     if (key === 'risk') b.prepend(icon('warn'));
     filters.append(b);
@@ -138,12 +139,12 @@ export function renderPaths(report, sourceButton) {
   const search = el('input');
   search.type = 'search';
   search.id = 'path-query';
-  search.placeholder = '搜尋服務、操作、欄位或版本';
-  search.setAttribute('aria-label', '搜尋影響路徑');
+  setAttr(search, 'placeholder', () => t('path.placeholder'));
+  setAttr(search, 'aria-label', () => t('path.search'));
   const list = el('div');
   list.id = 'paths';
   const nav = el('nav', 'page-nav');
-  nav.setAttribute('aria-label', '影響路徑分頁');
+  setAttr(nav, 'aria-label', () => t('path.pages'));
   const expand = button('quiet', '', () => {
     const open = expand.getAttribute('aria-expanded') !== 'true';
     for (const card of list.querySelectorAll('details')) card.open = open;
@@ -154,7 +155,7 @@ export function renderPaths(report, sourceButton) {
     active = key;
     refresh();
   });
-  const reset = button('link', '清除篩選', () => {
+  const reset = button('link', () => t('common.clearFilters'), () => {
     search.value = '';
     active = 'all';
     refresh();
@@ -187,7 +188,7 @@ export function renderPaths(report, sourceButton) {
     expand.hidden = !list.querySelector('details');
     const open = !expand.hidden && !list.querySelector('details:not([open])');
     expand.setAttribute('aria-expanded', open);
-    expand.textContent = (nav.hidden ? '全部' : '本頁') + (open ? '收合' : '展開');
+    setText(expand, () => t('path.' + (open ? 'collapse' : 'expand') + (nav.hidden ? 'All' : 'Page')));
   }
 
   function refresh() {
@@ -201,8 +202,8 @@ export function renderPaths(report, sourceButton) {
       b.setAttribute('aria-pressed', key === active);
       b.lastElementChild.textContent = groups[key].length;
     }
-    result.textContent = groups[active].length + ' 條';
-    const empty = el('div', 'ds-empty', paths.length ? '沒有符合條件的路徑。' : '此案沒有可列出的路徑。');
+    setText(result, () => t('path.count', { n: groups[active].length }));
+    const empty = el('div', 'ds-empty', () => t(paths.length ? 'path.noMatch' : 'path.none'));
     pagedList(list, nav, groups[active],
       path => pathCard(path, report.request.changes, expanded, sourceButton, updateExpand),
       { empty, onPage: showPage });

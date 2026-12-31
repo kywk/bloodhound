@@ -1,12 +1,14 @@
+import { bind, date as format, live, say, setText, t } from './i18n.js';
 import { modes } from './terms.js';
 
 const $ = id => document.getElementById(id);
 let toastTimer;
 
+// Children can be functions. Those follow the interface language.
 function el(tag, cls, ...children) {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
-  node.append(...children.filter(item => item != null));
+  node.append(...children.filter(item => item != null).map(item => (typeof item === 'function' ? live(item) : item)));
   return node;
 }
 
@@ -29,31 +31,39 @@ function button(cls, label, action) {
 }
 
 function options(select, entries, value) {
-  select.replaceChildren(...Object.entries(entries).map(([key, label]) => new Option(label, key)));
+  select.replaceChildren(...Object.keys(entries).map(key => {
+    const option = new Option('', key);
+    bind(option, 'text', () => { option.text = say(entries[key]); });
+    return option;
+  }));
   if (Object.hasOwn(entries, value)) select.value = value;
 }
 
 function error(id, message, retry) {
   const box = $(id);
   box.hidden = !message;
-  box.replaceChildren(message || '');
-  if (retry) box.append(button('link', '重試', retry));
+  setText(box, message || '');
+  if (retry) box.append(button('link', () => t('common.retry'), retry));
 }
+
+// Server messages have no code, so they stay as sent. Our own follow the language.
+export const reason = err => err.label || err.message;
 
 function toast(message) {
   clearTimeout(toastTimer);
-  $('toast').textContent = message;
+  setText($('toast'), message);
   $('toast').hidden = false;
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
 }
 
 const stateTones = {
-  '分析中…': 'info', '讀取中…': 'info', '分析完成': 'success', '已儲存報告': 'success',
-  '先前報告': 'warning', '讀取失敗': 'danger'
+  idle: '', running: 'info', loading: 'info', done: 'success', saved: 'success', stale: 'warning', failed: 'danger'
 };
-export function setState(text) {
-  $('state').textContent = text;
-  $('state').dataset.tone = stateTones[text] || '';
+export const getState = () => $('state').dataset.state;
+export function setState(state) {
+  setText($('state'), () => t('state.' + state));
+  $('state').dataset.state = state;
+  $('state').dataset.tone = stateTones[state];
 }
 
 // Tabs in place. Every panel stays in the DOM, so filters and input survive.
@@ -83,7 +93,7 @@ export function initTabs(list) {
 }
 
 function date(value) {
-  return value ? new Date(value).toLocaleString('zh-TW', { hour12: false }) : '目前部署';
+  return value ? format(value) : t('common.now');
 }
 
 async function api(path, body, method) {
@@ -102,7 +112,9 @@ export async function request(path, { body, method = body ? 'POST' : 'GET', sign
   if (response.status === 304 && etag) return { etag };
   const data = response.status === 204 ? {} : await response.json().catch(() => null);
   if (!response.ok || !data || data.error) {
-    const failure = new Error(data?.error || '無法取得有效回應（HTTP ' + response.status + '）');
+    const label = () => t('common.http', { status: String(response.status) });
+    const failure = new Error(data?.error || label());
+    if (!data?.error) failure.label = label;
     failure.status = response.status;
     throw failure;
   }
@@ -113,15 +125,15 @@ function renderGaps(container, gaps) {
   container.replaceChildren();
   if (!gaps?.length) return;
   const details = el('details', 'gaps',
-    el('summary', '', icon('warn'), '資料缺口 · ' + gaps.length),
+    el('summary', '', icon('warn'), () => t('common.gaps', { n: gaps.length })),
     el('ul', '', ...gaps.map(g => el('li', '', g))));
   container.append(details);
 }
 
 function modeOptions(select, enabled, value) {
-  const entries = { off: modes.off };
+  const entries = { off: () => modes.off };
   for (const key of enabled || []) {
-    if (Object.hasOwn(modes, key)) entries[key] = modes[key];
+    if (Object.hasOwn(modes, key)) entries[key] = () => modes[key];
   }
   options(select, entries, value);
 }
@@ -130,7 +142,7 @@ export { $, el, icon, button, options, error, toast, date, api, renderGaps, mode
 
 // Reset only the search inputs. Keep the selected operation, scope and sort.
 export function clearFilters(inputs, refresh) {
-  return button('outline', '清除篩選', () => {
+  return button('outline', () => t('common.clearFilters'), () => {
     for (const input of inputs) input.value = '';
     refresh();
     inputs[0].focus();
@@ -142,8 +154,8 @@ export function clearFilters(inputs, refresh) {
 export function pagedList(list, nav, items, render, { size = 20, empty, onPage } = {}) {
   let page = 0;
   const pages = Math.ceil(items.length / size);
-  const prev = button('outline', '上一頁', () => show(page - 1));
-  const next = button('outline', '下一頁', () => show(page + 1));
+  const prev = button('outline', () => t('common.previous'), () => show(page - 1));
+  const next = button('outline', () => t('common.next'), () => show(page + 1));
   const range = el('span', 'hint');
   range.setAttribute('role', 'status');
   nav.hidden = pages <= 1;
@@ -153,14 +165,15 @@ export function pagedList(list, nav, items, render, { size = 20, empty, onPage }
     page = index;
     const start = page * size;
     const visible = items.slice(start, start + size);
-    range.textContent = (start + 1) + '–' + (start + visible.length) + ' / ' + items.length;
+    const values = { from: start + 1, to: start + visible.length, total: items.length };
+    setText(range, () => t('common.range', values));
     const focused = document.activeElement;
     prev.disabled = page === 0;
     next.disabled = page >= pages - 1;
     if (nav.contains(focused) && focused.disabled) {
       (prev.disabled ? next : prev).focus();
     }
-    list.replaceChildren(...(visible.length ? visible.map(render) : [empty || '']));
+    list.replaceChildren(...(visible.length ? visible.map(render) : [typeof empty === 'function' ? live(empty) : empty || '']));
     list.scrollTop = 0;
     onPage?.();
   }
@@ -173,7 +186,7 @@ export async function copyText(text, done) {
     await navigator.clipboard.writeText(text);
     toast(done);
   } catch {
-    window.prompt('無法使用剪貼簿，請手動複製', text);
+    window.prompt(t('common.clipboard'), text);
   }
 }
 

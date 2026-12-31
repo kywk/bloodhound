@@ -1,4 +1,5 @@
-import { $, api, button, el, error, modeOptions, toast } from './ui.js';
+import { $, api, button, el, error, modeOptions, reason, toast } from './ui.js';
+import { setAttr, setText, t } from './i18n.js';
 import { modes } from './terms.js';
 
 // Only enabled providers participate in validation or the full settings update.
@@ -15,47 +16,48 @@ function providerEditor(mode, config) {
   enabled.type = 'checkbox';
   enabled.checked = !!config;
   const fields = el('fieldset', 'provider-fields stack');
-  const panel = el('section', 'provider', el('label', 'provider-head', enabled, modes[mode]), fields);
+  const panel = el('section', 'provider', el('label', 'provider-head', enabled, () => modes[mode]), fields);
   const inputs = {};
+  // Labels and placeholders are text keys. A placeholder that is an example stays as given.
   function input(name, label, placeholder, type = 'text', required = true) {
     const node = el('input');
     node.type = type;
     node.required = required;
     node.autocomplete = 'off';
     node.spellcheck = false;
-    node.placeholder = placeholder;
+    setAttr(node, 'placeholder', () => t(placeholder));
     node.value = config?.[name] ?? (name === 'timeout' ? 60 : '');
     inputs[name] = node;
-    return el('label', '', label, node);
+    return el('label', '', () => t(label), node);
   }
-  fields.append(input('url', mode === 'a2a' ? 'A2A HTTP+JSON 基底網址（含版本）' : '服務根網址（省略 /v1）', 'https://…', 'url'));
-  if (mode === 'llm') fields.append(input('model', '模型', '模型名稱'));
+  fields.append(input('url', mode === 'a2a' ? 'settings.a2aUrl' : 'settings.url', 'https://…', 'url'));
+  if (mode === 'llm') fields.append(input('model', 'settings.model', 'settings.modelPlaceholder'));
   if (mode === 'corgi') {
-    fields.append(el('div', 'pair', input('project', 'Project 正式 ID', 'prj_…'), input('alias', 'Agent 別名', '發布別名')));
+    fields.append(el('div', 'pair', input('project', 'settings.project', 'prj_…'), input('alias', 'settings.alias', 'settings.aliasPlaceholder')));
   }
   fields.append(el('div', 'pair',
-    input('keyEnv', '金鑰環境變數', 'API_KEY', 'text', mode === 'corgi'),
-    input('timeout', '逾時秒數', '60', 'number')));
+    input('keyEnv', 'settings.keyEnv', 'API_KEY', 'text', mode === 'corgi'),
+    input('timeout', 'settings.timeout', '60', 'number')));
   inputs.keyEnv.pattern = '[A-Za-z_][A-Za-z0-9_]*';
-  inputs.keyEnv.title = '請填環境變數名稱，不可輸入金鑰內容';
+  setAttr(inputs.keyEnv, 'title', () => t('settings.keyEnvHint'));
   inputs.timeout.min = '1';
   inputs.timeout.max = '3600';
   if (!inputs.timeout.valueAsNumber) inputs.timeout.value = '60';
   inputs.timeout.step = '1';
   const note = el('span', 'hint');
   note.setAttribute('role', 'status');
-  const test = button('outline', '測試連線', async () => {
+  const test = button('outline', () => t('settings.test'), async () => {
     if (Object.values(inputs).some(node => !node.reportValidity())) return;
     const payload = read();
     test.disabled = true;
-    note.textContent = '測試中…';
+    setText(note, () => t('settings.testing'));
     try {
       const result = await api('settings/test', payload);
       if (JSON.stringify(payload) === JSON.stringify(read())) {
-        note.textContent = result.message || (result.ok === false ? '連線失敗' : '連線成功');
+        setText(note, result.message || (() => t(result.ok === false ? 'settings.testFailed' : 'settings.testDone')));
       }
     } catch (err) {
-      if (JSON.stringify(payload) === JSON.stringify(read())) note.textContent = err.message;
+      if (JSON.stringify(payload) === JSON.stringify(read())) setText(note, reason(err));
     } finally {
       test.disabled = false;
     }
@@ -84,7 +86,7 @@ export async function openSettings(activeCatalog) {
     error('settings-error');
     $('save').disabled = true;
     $('default-mode').replaceChildren();
-    $('providers').replaceChildren('讀取中…');
+    setText($('providers'), () => t('state.loading'));
     try {
       const data = await api('settings');
       if (epoch !== settingsEpoch) return;
@@ -97,7 +99,7 @@ export async function openSettings(activeCatalog) {
     } catch (err) {
       if (epoch !== settingsEpoch) return;
       $('providers').replaceChildren();
-      error('settings-error', err.message, load);
+      error('settings-error', reason(err), load);
     }
   };
   $('settings').showModal();
@@ -129,11 +131,11 @@ $('settings-form').onsubmit = async event => {
     modeOptions($('mode'), catalog.modes, catalog.defaultMode);
     $('mode').disabled = !catalog.modes.length;
     $('settings').close();
-    toast('已儲存 AI 設定');
+    toast(() => t('settings.saved'));
   } catch (err) {
     if (epoch !== settingsEpoch) return;
     $('save').disabled = false;
-    error('settings-error', err.message);
+    error('settings-error', reason(err));
     $('settings-error').scrollIntoView({ block: 'nearest' });
   } finally {
     if (epoch === settingsEpoch) $('settings-form').querySelector('.modal-body').inert = false;

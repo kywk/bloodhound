@@ -1,4 +1,5 @@
 import { $, error } from './ui.js';
+import { setText, t } from './i18n.js';
 
 const service = $('pin-service');
 const version = $('pin-version');
@@ -18,11 +19,10 @@ function updateSummary() {
   error('scope-error');
   try {
     const entries = Object.values(readPins());
-    $('pin-summary').textContent = entries.length
-      ? '已指定 ' + entries.length + ' 個服務，共 ' + entries.reduce((n, list) => n + list.length, 0) + ' 個版本。'
-      : '未指定版本的服務會依部署時間查詢。';
+    const counts = { services: entries.length, versions: entries.reduce((n, list) => n + list.length, 0) };
+    setText($('pin-summary'), () => t(entries.length ? 'scope.summary' : 'scope.summaryEmpty', counts));
   } catch {
-    $('pin-summary').textContent = '版本清單尚未填寫完整。';
+    setText($('pin-summary'), () => t('scope.summaryPartial'));
   }
 }
 
@@ -37,7 +37,7 @@ function collectPins(adding) {
   try {
     pins = readPins();
   } catch {
-    error('scope-error', '請填入有效的 JSON 物件，每個服務至少需有一個版本字串。');
+    error('scope-error', () => t('scope.badJson'));
     versions.focus();
     return;
   }
@@ -45,7 +45,7 @@ function collectPins(adding) {
   const value = version.value.trim();
   if (!adding && !key && !value) return pins;
   if (!key || !value) {
-    error('scope-error', '請同時填寫服務名稱與候選版本。');
+    error('scope-error', () => t('scope.needBoth'));
     (key ? version : service).focus();
     return;
   }

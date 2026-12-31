@@ -74,7 +74,7 @@ def check_choice(browser, base):
     assert page.evaluate(GROUND) == DARK
     page.fill('[name="before"]', "尚未送出")
     page.click("#more")
-    assert page.locator("#account [aria-pressed=true]").all_inner_texts() == ["系統"]
+    assert page.locator("#account [data-theme-choice][aria-pressed=true]").all_inner_texts() == ["系統"]
     choose(page, "淺色")
     assert page.evaluate(GROUND) == LIGHT
     expect(page.locator("#account")).to_be_visible()

@@ -6,7 +6,7 @@
 |---|---|
 | 逐跳判定與報告 | `internal/impact/`、`internal/site/server.go`、`web/report*.js`、`web/paths.js` 與 [API](../docs/guides/api.md) |
 | 走訪規則 | `internal/site/walk.go` 與 `web/graph-model.js` 各有一份，須同時修改 |
-| 判定、種類或方向的名稱 | `web/terms.js` 是網頁唯一來源，另核對 [DESIGN.md](../DESIGN.md#固定文案) |
+| 判定、種類或方向的名稱 | 代碼以 `web/terms.js` 為唯一來源，中英文在 `web/text-common.js`，另核對 [DESIGN.md](../DESIGN.md#固定文案) |
 | 示範資料或轉接器 | `fixtures/`、`adapters/`、`tests/` 與 [release.py](../ci/release.py) 的打包清單 |
 | 新增 `tests/*.mjs` | 逐一列入 [check.sh](../ci/check.sh)。`graph_walk.mjs` 是量測程式，由 Go 測試另行比對 |
 

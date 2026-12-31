@@ -16,6 +16,7 @@ go test -race -count=1 ./...
 for file in web/*.js; do
     node --input-type=module --check < "$file"
 done
+node tests/i18n.mjs
 node tests/graph_model.mjs
 node tests/report_result.mjs
 node tests/report_text.mjs

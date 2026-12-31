@@ -1,5 +1,7 @@
 // A 3D call graph on Canvas 2D. Callers sit to the left, callees to the right.
 // It repaints after input, and continuously only while the flow or the orbit runs.
+import { t } from './i18n.js';
+
 const TAU = Math.PI * 2;
 const LAYER = 230;
 const VIEW = { yaw: -.4, pitch: .32 };
@@ -380,7 +382,7 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
     const [x, y, size] = compact() ? [20, height - 14, 12] : [44, height - 46, 26];
     context.font = '600 11px ' + FONT;
     context.lineWidth = 1.5;
-    for (const [dx, dy, color, text] of [[0, cp, '#6f7f9f', ''], [sy, -cy * sp, '#6f7f9f', ''], [cy, sy * sp, '#ffd23f', '被呼叫端']]) {
+    for (const [dx, dy, color, text] of [[0, cp, '#6f7f9f', ''], [sy, -cy * sp, '#6f7f9f', ''], [cy, sy * sp, '#ffd23f', t('explore.callees')]]) {
       const [ex, ey] = [x + dx * size, y + dy * size * (text ? 1 : -1)];
       context.globalAlpha = text ? .95 : .7;
       context.strokeStyle = context.fillStyle = color;
@@ -581,6 +583,7 @@ export function createGraph(canvas, { onSelect, onOpen, onZoom }) {
     draw();
     repaint();
   }).observe(canvas);
+  addEventListener('dogstack:locale', repaint);
 
   return {
     show(view, options) {
